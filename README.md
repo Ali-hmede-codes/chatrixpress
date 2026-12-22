@@ -72,7 +72,7 @@ cd /srv/chatrixpress/app
 sudo bash update.sh
 ```
 
-The scripts install Docker and all host dependencies from scratch, generate production secrets, apply migrations, create the first admin, configure automatic HTTPS with Caddy, and preserve the database and media across updates. If the VPS already runs nginx, set `WEB_SERVER_MODE=nginx` and ChatrixPress skips Caddy, exposes the app only on a loopback port, and writes an nginx reverse-proxy snippet. Read [`DEPLOYMENT.md`](DEPLOYMENT.md) first, especially the note about existing nginx/apache servers on ports 80/443.
+The scripts install Docker and all host dependencies from scratch, generate production secrets, apply migrations, create the first admin, configure automatic HTTPS with Caddy, and preserve the database and media across updates. If the VPS already runs nginx, set `WEB_SERVER_MODE=nginx` and ChatrixPress skips Caddy, exposes the app only on a loopback port, and writes Nginx + CloudPanel reverse-proxy snippets. Read [`DEPLOYMENT.md`](DEPLOYMENT.md) first, especially the note about existing nginx/apache servers on ports 80/443.
 
 The GitHub repository is currently private, so the VPS clone needs GitHub authentication (deploy key or token); [`DEPLOYMENT.md`](DEPLOYMENT.md) shows both options. Do not run the setup on a VPS that already serves another site on ports 80/443 until you decide whether to stop it or add an nginx reverse-proxy.
 

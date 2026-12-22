@@ -121,13 +121,17 @@ Choose one path:
   APP_HOST_PORT=4100
   ```
 
-  Then re-run `sudo bash setup.sh`. In this mode Caddy is **not** started; the app is published only on `127.0.0.1:4100`, and setup writes an Nginx server-block snippet to:
+  Then re-run `sudo bash setup.sh`. In this mode Caddy is **not** started; the app is published only on `127.0.0.1:4100`, and setup writes two Nginx snippets:
 
   ```text
   /srv/chatrixpress/nginx/chatrixpress.conf
+  /srv/chatrixpress/nginx/chatrixpress-cloudpanel.locations.conf
   ```
 
-  Configure your existing Nginx or CloudPanel site to reverse-proxy the ChatrixPress domain to `http://127.0.0.1:4100` using that snippet (and set the real TLS certificate paths). The certificate must be issued by your panel/certbot; setup does not modify your host Nginx configuration. This keeps existing sites such as `alburkan.chatrix.vip` running.
+  - On plain Nginx, use the full server block from `chatrixpress.conf`; replace the certificate paths with your real files.
+  - On **CloudPanel**, create the site and its SSL certificate in the panel first, then paste the location blocks from `chatrixpress-cloudpanel.locations.conf` into the site's HTTPS Vhost editor (Sites → your site → Vhost), replacing the static `location /` rules for that domain.
+
+  The certificate must be issued by your panel/certbot; setup does not modify your host Nginx configuration. This keeps existing sites such as `alburkan.chatrix.vip` running.
 
   To switch an existing Caddy deployment to Nginx mode later, edit `.env`, re-run `sudo bash setup.sh`, and configure Nginx. To switch back to Caddy, set `WEB_SERVER_MODE=caddy` and re-run setup (stop Nginx first if it owns ports 80/443).
 
@@ -197,5 +201,6 @@ Re-running `sudo bash setup.sh` is safe: it reuses `.env`, existing media and ex
 | `/srv/chatrixpress/app/.env` | Root-only production secrets (ignored by Git) |
 | `/srv/chatrixpress/deployed-version` | Last successfully deployed version |
 | `/srv/chatrixpress/nginx/chatrixpress.conf` | Generated reverse-proxy snippet when `WEB_SERVER_MODE=nginx` |
+| `/srv/chatrixpress/nginx/chatrixpress-cloudpanel.locations.conf` | CloudPanel Vhost location snippet when `WEB_SERVER_MODE=nginx` |
 
 Backups and Cloudflare setup are still incomplete compared with the production checklist in [`docs/13-deployment-and-operations.md`](docs/13-deployment-and-operations.md). Add an encrypted off-site backup before a real public launch.

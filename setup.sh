@@ -489,6 +489,36 @@ EOF
   log "Nginx snippet written to ${nginx_file}"
 }
 
+write_cloudpanel_snippet() {
+  local nginx_file="${STATE_DIR}/nginx/chatrixpress-cloudpanel.locations.conf"
+  cat > "${nginx_file}" <<EOF
+# CloudPanel: paste these locations into the site's HTTPS server block
+# (Sites -> your site -> Vhost). Keep CloudPanel's SSL, ACME, logging and
+# security settings. Remove/replace the site's existing static "location /"
+# and broad static-file rules for this domain so Next.js routes are proxied.
+location ^~ /api/internal/ {
+    return 404;
+}
+
+location ^~ / {
+    proxy_pass http://127.0.0.1:${APP_HOST_PORT};
+    proxy_http_version 1.1;
+    proxy_set_header Host \$host;
+    proxy_set_header X-Real-IP \$remote_addr;
+    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto \$scheme;
+    proxy_set_header X-Forwarded-Host \$host;
+    proxy_set_header Connection "";
+    client_max_body_size 210m;
+    proxy_request_buffering off;
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+}
+EOF
+  chmod 644 "${nginx_file}"
+  log "CloudPanel location snippet written to ${nginx_file}"
+}
+
 install_docker
 configure_swap
 
@@ -538,7 +568,11 @@ wait_for_app
 
 if [[ "${WEB_SERVER_MODE}" == "nginx" ]]; then
   write_nginx_snippet
+  write_cloudpanel_snippet
   warn "Existing Nginx must be configured with the generated snippet (or your panel's reverse-proxy UI) before the public/admin HTTPS URLs work."
+  if command -v clpctl >/dev/null 2>&1; then
+    warn "CloudPanel detected: add the locations from ${STATE_DIR}/nginx/chatrixpress-cloudpanel.locations.conf in the site's Vhost editor and issue SSL from CloudPanel."
+  fi
 else
   if wait_for_https; then
     log "HTTPS health check passed"
@@ -572,7 +606,7 @@ Keep ${ENV_FILE} and ${BOOTSTRAP_ENV_FILE} private. Do not commit them.
 EOF
 
 if [[ "${WEB_SERVER_MODE}" == "nginx" ]]; then
-  printf '\nNginx reverse-proxy snippet: %s/nginx/chatrixpress.conf\n' "${STATE_DIR}"
+  printf '\nNginx reverse-proxy snippets: %s/nginx/\n  - chatrixpress.conf (full server block)\n  - chatrixpress-cloudpanel.locations.conf (CloudPanel Vhost locations)\n' "${STATE_DIR}"
 fi
 
 if [[ "${ADMIN_CREDENTIALS_CREATED}" == "1" ]]; then
