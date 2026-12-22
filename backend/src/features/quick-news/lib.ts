@@ -1,0 +1,102 @@
+import { isSafeNavUrl } from '../../lib/validation'
+
+export const QUICK_NEWS_TTL_HOURS = 24
+const HOUR_MS = 60 * 60 * 1000
+
+export type QuickNewsItem = {
+  id: string
+  title: string
+  href: string | null
+}
+
+function dateMs(value: unknown): number | null {
+  if (value instanceof Date) {
+    const ms = value.getTime()
+    return Number.isFinite(ms) ? ms : null
+  }
+  if (typeof value === 'string' || typeof value === 'number') {
+    const ms = new Date(value).getTime()
+    return Number.isFinite(ms) ? ms : null
+  }
+  return null
+}
+
+/** True when a manual quick-news row is at least 24 hours old. */
+export function isQuickNewsExpired(
+  row: unknown,
+  now: Date = new Date(),
+  ttlHours: number = QUICK_NEWS_TTL_HOURS,
+): boolean {
+  if (!row || typeof row !== 'object') return false
+  const addedAt = dateMs((row as { addedAt?: unknown }).addedAt)
+  if (addedAt === null) return false
+  const hours = Number.isFinite(ttlHours) && ttlHours > 0 ? ttlHours : QUICK_NEWS_TTL_HOURS
+  return now.getTime() - addedAt >= hours * HOUR_MS
+}
+
+/** Remove expired manual quick-news rows while keeping their order. */
+export function filterActiveQuickNewsRows<T>(
+  rows: T[],
+  now: Date = new Date(),
+  ttlHours: number = QUICK_NEWS_TTL_HOURS,
+): T[] {
+  if (!Array.isArray(rows)) return []
+  return rows.filter((row) => !isQuickNewsExpired(row, now, ttlHours))
+}
+
+/**
+ * Stamp new rows once and preserve the original timestamp when an existing row
+ * is edited. Missing timestamps on older rows fall back to the current time.
+ */
+export function stampQuickNewsAddedAt<T extends Record<string, unknown>>(
+  items: T[],
+  previousItems: Array<Record<string, unknown>> = [],
+  now: Date = new Date(),
+): T[] {
+  const previousById = new Map<string, Record<string, unknown>>()
+  for (const row of previousItems ?? []) {
+    if (row && (typeof row.id === 'string' || typeof row.id === 'number')) {
+      previousById.set(String(row.id), row)
+    }
+  }
+  return (items ?? []).map((item) => {
+    if (!item || typeof item !== 'object') return item
+    if (item.addedAt) return item
+    const id = item.id
+    const previous = id !== undefined ? previousById.get(String(id)) : undefined
+    return {
+      ...item,
+      addedAt: previous?.addedAt ?? now.toISOString(),
+    } as T
+  })
+}
+
+/** Normalize manually managed ticker/breaking rows for public rendering. */
+export function normalizeQuickNewsItems(
+  rows: unknown,
+  prefix: 'ticker' | 'breaking',
+): QuickNewsItem[] {
+  if (!Array.isArray(rows)) return []
+  const items: QuickNewsItem[] = []
+  for (const [index, row] of rows.entries()) {
+    if (!row || typeof row !== 'object') continue
+    const record = row as {
+      id?: unknown
+      headline?: unknown
+      url?: unknown
+      addedAt?: unknown
+    }
+    if (record.addedAt && isQuickNewsExpired(record)) continue
+    const title =
+      typeof record.headline === 'string' ? record.headline.trim() : ''
+    if (!title) continue
+    const rawUrl = typeof record.url === 'string' ? record.url.trim() : ''
+    const href = rawUrl && isSafeNavUrl(rawUrl) ? rawUrl : null
+    const rowId =
+      typeof record.id === 'string' || typeof record.id === 'number'
+        ? String(record.id)
+        : String(index)
+    items.push({ id: `${prefix}-${rowId}`, title, href })
+  }
+  return items
+}

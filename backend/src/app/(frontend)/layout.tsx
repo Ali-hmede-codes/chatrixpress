@@ -1,0 +1,84 @@
+import '@fontsource-variable/noto-sans-arabic'
+import '@fontsource-variable/noto-kufi-arabic'
+import './globals.css'
+
+import type { CSSProperties, ReactNode } from 'react'
+import type { Metadata, Viewport } from 'next'
+
+import { SiteFooter } from '@/components/SiteFooter'
+import { SiteHeader } from '@/components/SiteHeader'
+import { buildDesignCssVariables, designDataAttributes } from '@/design/presets'
+import { getDesignSettings } from '@/lib/design.server'
+import { getFeatureFlags } from '@/lib/flags.server'
+import { findGlobalDoc, getAllCategories, getSiteContext } from '@/lib/public'
+
+// Public pages are rendered dynamically on the origin and cached at the edge
+// (docs/09, ADR-0002). Reading globals must never be baked at build time.
+export const dynamic = 'force-dynamic'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const ctx = await getSiteContext()
+  const { siteName, siteDescription } = ctx.site
+  return {
+    metadataBase: new URL(ctx.baseUrl),
+    title: {
+      default: siteName,
+      template: `%s | ${siteName}`,
+    },
+    description: siteDescription,
+    applicationName: siteName,
+    openGraph: {
+      siteName,
+      type: 'website',
+      locale: ctx.ogLocale ?? undefined,
+    },
+    formatDetection: { telephone: false, email: false, address: false },
+  }
+}
+
+export async function generateViewport(): Promise<Viewport> {
+  const design = await getDesignSettings()
+  const tokens = buildDesignCssVariables(design)
+  return {
+    width: 'device-width',
+    initialScale: 1,
+    colorScheme: 'light',
+    themeColor: tokens['--color-bg'],
+  }
+}
+
+export default async function FrontendLayout({ children }: { children: ReactNode }) {
+  const [design, flags, ctx, header, footer, categories] = await Promise.all([
+    getDesignSettings(),
+    getFeatureFlags(),
+    getSiteContext(),
+    findGlobalDoc('header'),
+    findGlobalDoc('footer'),
+    getAllCategories(),
+  ])
+
+  const cssVariables = buildDesignCssVariables(design) as CSSProperties
+  const dataAttributes = designDataAttributes(design)
+  const siteName = ctx.site.siteName
+  const siteDescription = ctx.site.siteDescription
+
+  return (
+    <html lang="ar" dir="rtl" style={cssVariables} {...dataAttributes}>
+      <body>
+        <a href="#main" className="skip-link">
+          تجاوز إلى المحتوى
+        </a>
+        <SiteHeader
+          siteName={siteName}
+          siteDescription={siteDescription}
+          header={header}
+          footer={footer}
+          flags={flags}
+          categories={categories}
+        />
+        {children}
+        <SiteFooter siteName={siteName} siteDescription={siteDescription} footer={footer} />
+      </body>
+    </html>
+  )
+}

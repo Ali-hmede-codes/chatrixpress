@@ -1,0 +1,138 @@
+import path from 'path'
+import { fileURLToPath } from 'url'
+
+import { postgresAdapter } from '@payloadcms/db-postgres'
+import {
+  BlocksFeature,
+  FixedToolbarFeature,
+  lexicalEditor,
+} from '@payloadcms/richtext-lexical'
+import { ar } from '@payloadcms/translations/languages/ar'
+import { buildConfig } from 'payload'
+import sharp from 'sharp'
+
+import { isAdminUser } from './access'
+import { adminBrand } from './components/admin/brand'
+import { Articles } from './collections/Articles'
+import { Categories } from './collections/Categories'
+import { Media } from './collections/Media'
+import { Pages } from './collections/Pages'
+import { Users } from './collections/Users'
+import { Videos } from './features/article-video/collections/Videos'
+import { Tags } from './features/tags/collections/Tags'
+import { getHashtags, resolveHashtags } from './features/tags/endpoints/hashtags'
+import { videoEmbedBlock } from './features/article-video/videoEmbedBlock'
+import { DesignSettings } from './globals/DesignSettings'
+import { FeatureFlags } from './globals/FeatureFlags'
+import { Footer } from './globals/Footer'
+import { Header } from './globals/Header'
+import { Homepage } from './globals/Homepage'
+import { BreakingNewsSettings } from './globals/BreakingNewsSettings'
+import { SiteSettings } from './globals/SiteSettings'
+import { plugins } from './plugins'
+
+const filename = fileURLToPath(import.meta.url)
+const dirname = path.dirname(filename)
+
+const serverURL = (process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000').replace(/\/+$/, '')
+
+const secret = process.env.PAYLOAD_SECRET
+if (!secret && process.env.NODE_ENV === 'production') {
+  throw new Error('PAYLOAD_SECRET is required in production')
+}
+
+export default buildConfig({
+  admin: {
+    user: Users.slug,
+    theme: 'light',
+    avatar: 'default',
+    importMap: {
+      baseDir: path.resolve(dirname),
+    },
+    components: {
+      graphics: {
+        Logo: {
+          path: '@/components/admin/AdminBranding',
+          exportName: 'AdminLogo',
+        },
+        Icon: {
+          path: '@/components/admin/AdminBranding',
+          exportName: 'AdminIcon',
+        },
+      },
+      Nav: {
+        path: '@/components/admin/AdminNav',
+        exportName: 'AdminNav',
+      },
+      views: {
+        dashboard: {
+          Component: {
+            path: '@/components/admin/AdminHome',
+            exportName: 'AdminHome',
+          },
+        },
+      },
+    },
+    meta: {
+      titleSuffix: `- ${adminBrand.name}`,
+    },
+  },
+  collections: [Users, Media, Videos, Categories, Tags, Articles, Pages],
+  globals: [
+    Homepage,
+    BreakingNewsSettings,
+    Header,
+    Footer,
+    SiteSettings,
+    DesignSettings,
+    FeatureFlags,
+  ],
+  plugins,
+  endpoints: [
+    { path: '/hashtags', method: 'get', handler: getHashtags },
+    { path: '/hashtags', method: 'post', handler: resolveHashtags },
+  ],
+  editor: lexicalEditor({
+    admin: {
+      placeholder: 'ابدأ بكتابة الخبر، أو اكتب / لإدراج عنوان أو قائمة أو صورة أو فيديو.',
+    },
+    features: ({ defaultFeatures }) => [
+      ...defaultFeatures,
+      FixedToolbarFeature(),
+      BlocksFeature({ blocks: [videoEmbedBlock] }),
+    ],
+  }),
+  secret: secret || 'local-dev-placeholder-secret',
+  // Payload 3.97: cookiePrefix is a top-level config option (not auth.cookiePrefix).
+  cookiePrefix: 'chatrixpress',
+  typescript: {
+    outputFile: path.resolve(dirname, 'payload-types.ts'),
+  },
+  db: postgresAdapter({
+    pool: {
+      connectionString: process.env.DATABASE_URI || '',
+    },
+    push: process.env.NODE_ENV !== 'production',
+  }),
+  sharp,
+  // Payload auto-adds the built-in `schedulePublish` task because Articles and
+  // Pages enable drafts.schedulePublish. The single app process must run that
+  // task (docs/02); the HTTP runner endpoint stays admin-only.
+  jobs: {
+    access: {
+      run: ({ req }) => isAdminUser(req.user),
+    },
+    autoRun: [{ cron: '* * * * *', queue: 'default' }],
+  },
+  i18n: {
+    supportedLanguages: { ar },
+    fallbackLanguage: 'ar',
+  },
+  graphQL: {
+    disable: true,
+  },
+  telemetry: false,
+  cors: [serverURL],
+  csrf: [serverURL],
+  serverURL,
+})

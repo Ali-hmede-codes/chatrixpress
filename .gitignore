@@ -1,0 +1,34 @@
+# Local deployment/runtime secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data and backups
+backups/
+.deploy/
+.local-*/
+*.dump
+*.sql
+*.log
+
+# Node/Next output
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local uploads
+backend/.media/
+backend/media/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

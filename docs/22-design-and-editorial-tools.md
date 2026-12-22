@@ -1,0 +1,239 @@
+# 22 - Design presets and editorial tools
+
+**Status:** Decided by [ADR-0008](adr/0008-curated-design-and-editorial-trending.md).
+**Goal:** the owner can change the look and homepage focus safely from admin, and editors get practical tools for writing and promoting articles, without view counters, likes, or third-party tracking.
+**Verify at build:** Payload custom admin components/actions in 3.97, CSS variable injection with CSP, `articleType` schema subtypes in Rich Results Test, `@fontsource-variable/noto-kufi-arabic` availability/build size.
+**Related:** [`04-data-model.md`](04-data-model.md), [`06-frontend-blueprint.md`](06-frontend-blueprint.md), [`21-seo-automation-and-schemas.md`](21-seo-automation-and-schemas.md), [`09-caching-and-performance.md`](09-caching-and-performance.md).
+
+## 1. Design settings (admin-controlled theme)
+
+Global `design-settings` (public read, admin-only update; Arabic labels). No drafts; save hook calls `purgeEverything()` and logs failures without failing the save. The settings are not secrets; server components read them through a memoized helper (`overrideAccess: false`).
+
+### Fields
+
+| Field | Type | Default | Options (Arabic labels) |
+| --- | --- | --- | --- |
+| `preset` | select | `classic` | `classic` كلاسيكي, `modern` عصري, `bold` جريء |
+| `primaryColor` | text, optional | empty (use preset) | custom `#RRGGBB` with a native color picker; overrides `--color-primary` |
+| `secondaryColor` | text, optional | empty (use preset) | custom `#RRGGBB` with a native color picker; overrides `--color-accent` (secondary accent) |
+| `fontPairing` | select | `sans` | `sans` خط واحد (Noto Sans Arabic), `kufiHeadings` عناوين كوفية (Noto Kufi Arabic + Noto Sans Arabic) |
+| `density` | select | `comfortable` | `comfortable` مريح, `compact` مضغوط |
+| `headerStyle` | select | `standard` | `standard` قياسي, `centered` موسّط |
+| `cardStyle` | select | `flat` | `bordered` بإطار, `elevated` بظل, `flat` مسطّح |
+
+The owner can pick custom primary and secondary colors (optional `#RRGGBB` overrides with a native color picker and hex field). Raw CSS, HTML, font uploads, or scripts are still not allowed. No public dark mode; the admin uses the separate light ChatrixPress theme documented in [`24-frontend-editorial-redesign.md`](24-frontend-editorial-redesign.md).
+
+### Curated presets (initial token values; tune with contrast tests)
+
+| Token | Classic (default) | Modern | Bold |
+| --- | --- | --- | --- |
+| `--color-primary` | `#1F4E5F` | `#0E4FBF` | `#111827` |
+| `--color-accent` | `#B42318` | `#B93815` | `#D92D20` |
+| `--color-bg` | `#FAFAF8` | `#FFFFFF` | `#FFFDF8` |
+| `--color-surface` | `#FFFFFF` | `#F7F8FA` | `#FFFFFF` |
+| `--color-text` | `#14181C` | `#111827` | `#111111` |
+| `--color-muted` | `#5B6470` | `#4B5563` | `#525252` |
+| `--color-border` | `#E3E6EA` | `#E5E7EB` | `#E7E0D5` |
+| `--radius` | `0.375rem` | `0.75rem` | `0.25rem` |
+| Character | Calm newspaper, compact headings | Clean, rounded cards, blue links | Strong black headlines, warm paper, red accent |
+
+- Presets must pass automated contrast checks: body text on bg/surface ≥ 4.5:1, large text ≥ 3:1, primary button text on primary ≥ 4.5:1, accent/white (breaking badge) ≥ 4.5:1 or use white text on accent; borders/inputs ≥ 3:1 where needed. Adjust values with tests, record final tokens.
+- Custom primary/secondary colors are validated as `#RRGGBB` and must meet 4.5:1 contrast against the selected preset's background and surface (the same requirement as presets); invalid or low-contrast values are rejected in admin and ignored at runtime in favor of the preset color. The secondary override maps to the existing accent token used by active section chips, breaking badges and highlight accents.
+- Accent is for breaking badges/highlights only; do not use color alone to convey status (add text/label or icon).
+- Density: CSS variables for section spacing, card padding, line-height (`comfortable` uses the current body line-height 1.75-1.9; `compact` tightens spacing but never below readable line-height ~1.6 for Arabic body).
+- Header style: `standard` = logo/site name at start, nav inline, actions at end; `centered` = centered logo/site name row with nav below (still RTL logical, mobile Sheet unchanged).
+- Header automatic categories: top-level categories appear from the Categories collection (maximum 8, remainder in **المزيد**), with recursive parent/child dropdowns on desktop and nested accordions on mobile. Header `showCategories`/`categoriesPosition` control the category group and each category's `navOrder` controls its position; manual links that duplicate category paths are hidden while automatic categories are enabled (ADR-0025).
+- Card style: CSS variables/surface treatment in `ArticleCard`; no per-preset component forks. `flat` is the default and now uses the borderless editorial treatment: no outer card box/border, 3:2 media with larger smooth corners, clamped titles/excerpts, and metadata anchored at the bottom. `bordered` and `elevated` remain available for boxed treatments.
+- Admin panel: separate from the public design presets. It is fixed to light mode (`admin.theme: 'light'`) with its own small token set in `src/app/(payload)/admin-theme.css`, branded logo/icon, a plain default login form with only the site-name wordmark, a site-name nav brand, and dashboard quick links. Admin branding follows `site-settings.siteName`; the API tab is hidden on every collection/global. Change admin styling in those files, not in public preset tokens.
+
+### Fonts
+
+- `sans`: `@fontsource-variable/noto-sans-arabic` (5.3.1, OFL-1.1) for body/headings.
+- `kufiHeadings`: add `@fontsource-variable/noto-kufi-arabic` (5.3.1, OFL-1.1, checked 18 Dec 2026) for headings and keep Noto Sans Arabic for body. Import its CSS only when needed (or always import with minimal weights if conditional CSS is awkward; measure bundle/CLS). No Google Fonts or external CDN; self-hosted, `font-display: swap`, preload only needed file(s). If the extra font hurts the performance budget, keep `sans` only and remove the option (update 03/06/22 and tests).
+
+### How it is applied
+
+1. `src/design/presets.ts` defines tokens and variant metadata; `src/design/registry.ts` lists presets. Components use CSS variables/Tailwind theme tokens (e.g., `bg-[var(--color-primary)]` through theme aliases), not hard-coded hex.
+2. Root layout reads `getDesignSettings()` (memoized), writes CSS variables and `data-density`, `data-font-pairing`, `data-header-style`, `data-card-style` on `<html>` (inline style attribute or a tiny server stylesheet). Verify CSP: if `style-src` blocks inline attributes, use a nonce/hash or a generated CSS route; record the chosen method. No layout shift: variables are present in the first HTML response.
+3. Header/card components read data attributes/CSS vars only; no client JS needed for theming. No cookies set for design.
+4. Admin UI: a simple group with Arabic labels/help and a short note: "الحفظ يطبّق التصميم على كل الصفحات بعد مسح الكاش." Optional preview thumbnails/swatches are a Should item; plain labels work at launch.
+5. Caching: public HTML is cached at Cloudflare; `design-settings` save calls `purgeEverything()`. Sitemaps/schema unaffected. If purge fails, 300s TTL bounds staleness.
+6. Adding a preset: add token set + metadata in `presets.ts`, unit contrast tests, RTL/manual screenshot at 320/desktop, docs update; no component edits. Hard removal of design settings: remove global/migration and registry, fall back to the Classic tokens in code; purge everything.
+
+## 2. Editorial trending (no views, no likes)
+
+### 2.1 Article fields
+
+| Field | Type | Default | Access | Notes |
+| --- | --- | --- | --- | --- |
+| `trending` | checkbox | false | admin-only update (authors cannot set) | Editorial "رائج الآن" flag. |
+| `trendingUntil` | date | none | admin-only update | Optional expiry; if empty, active for 48h from `publishedAt`. Timezone-aware picker; stored UTC. |
+| `articleType` | select | `news` | staff (authors can set on own articles) | `news` أخبار, `analysis` تحليل, `opinion` رأي, `interview` مقابلة; maps to schema type per doc 21. |
+
+Add to `articles` fields with Arabic labels/help in the advanced tab (trending/type). `featured` and `breaking` remain admin-only update fields. Admin-only article fields are hidden from authors with an admin-only field visibility condition (ADR-0010).
+
+### 2.2 Active trending helper
+
+`src/features/trending/lib/trending.ts`:
+
+```ts
+isTrendingActive(article, now) =
+  article._status === 'published' &&
+  article.trending === true &&
+  article.publishedAt <= now &&
+  now <= (article.trendingUntil ?? addHours(article.publishedAt, 48))
+```
+
+- `getTrendingArticles()` returns `{ pinned, active, combined }`:
+  - `pinned`: `homepage.trendingStories` resolved published-only, order preserved, deduplicated, max 5; unpublished/missing skipped.
+  - `active`: published articles where `isTrendingActive` (optionally excluding pinned IDs), sorted by `trendingUntil` (or publishedAt+48h) descending, then `publishedAt` descending, limit 5 for home fill or paginated for `/trending`.
+  - `combined` (home): pinned first, then active fill up to `TRENDING_LIMIT = 5`; if empty, fallback latest published 5 (excluding duplicates) so the section is useful on day one; if site has no published articles, skip section.
+  - `/trending` page: pinned published + active flagged (deduped) sorted as above; paginate 10/page; if none, empty state, `noindex, follow`; if at least 1 item and flag on, indexable + sitemap entry. Manual pinned articles do **not** need to be flagged `trending`: pinning is editorial selection, and active flagged articles without pinning also appear. Document this in admin help.
+- Query rules: published-only via access; `overrideAccess: false`; one query for pinned (by IDs, preserve order in memory), one query for active with `where` on `_status`, `trending`, `publishedAt`/`trendingUntil`; avoid N+1; add index for trending listing (`_status + trending + trendingUntil`, `_status + trending + publishedAt`; verify query plan and which index helps).
+- Time is injected (`now`) so tests freeze time. Timezone display uses `SITE_TIMEZONE`.
+- Expiry needs no cron: queries filter by `now`; however cached home/trending HTML can show an expired item for up to the 300s TTL after expiry. That is acceptable; publish/flag changes purge immediately.
+
+### 2.3 Homepage global additions
+
+Add to `homepage`:
+
+| Field | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `showTrending` | checkbox | true | Effective only if `trending` flag on and content exists. |
+| `trendingStories` | relationship `articles`, hasMany, max 5 | none | Manual pinned list in display order; unpublished skipped. |
+
+Home section order (updated from 06, owner revisions 19 Dec 2026): **animated top news bar** → **top layout** (`homepage.topLayout`; default `leadListCards` = main feature right + three "أخبار أخرى" rows left + four cards below, no visible heading; optional `classic` = main story right + transparent **"على مدار الساعة" ticker rail** left, no container background/border, plain red label on the left, then the **"أخبار أخرى"** secondary strip). In the new layout, **"على مدار الساعة"** is a transparent left rail beside the top block on desktop (above 1100px; it stacks below the top block on narrower screens), showing up to five ticker rows to match the top height; classic keeps its own left rail → **trending "رائج الآن"** → category sections → **"كتّاب المنصة"** author strip (up to 4 staff with published works, linked to `/authors` and author profiles). The animated bar is the single allowed auto-moving element: transparent/no container background or border, server-rendered CSS marquee moving left-to-right (owner-requested opposite direction), no visible pause button per owner, pause on hover/focus, `aria-hidden`/non-focusable duplicate track, and static scrollable fallback under `prefers-reduced-motion`. The ticker itself is static and text-first (latest + manual quick headlines + breaking markers, newest breaking highlighted; plain red labels, no pill backgrounds). Trending section layout: compact numbered list, max 5; RTL order; two columns on desktop; no auto-moving carousel; each item links to article; include "المزيد" link to `/trending` only when `trendingPage` flag is on. No engagement numbers.
+
+### 2.4 Trending page `/trending`
+
+- Wrapper route checks `trending` + `trendingPage` flags; otherwise 404.
+- H1 and breadcrumb label: **رائج الآن** (use this Arabic label consistently). Visible breadcrumb الرئيسية > رائج الآن. Intro line: "أبرز الموضوعات التي يتابعها المحررون الآن."
+- Grid/list of trending articles, 10 per page, pagination; empty state.
+- Metadata: title `رائج الآن - {siteName}`, description auto; canonical `/trending`; `noindex, follow` when fewer than 1 item; indexable + sitemap when >=1 item; page N self-canonical.
+- Schema: CollectionPage + ItemList + BreadcrumbList.
+- Purge `/trending` on: article publish/unpublish/delete, changes to `trending`/`trendingUntil`/title/excerpt/cover/category/publishedAt on published articles, homepage changes (`showTrending`, `trendingStories`), flag changes (`purgeEverything`). Draft-only saves purge nothing. Expiry bounded by 300s TTL.
+- Removal: disable `trendingPage` (keeps home section); hard remove per doc 19 (delete route wrapper, sitemap/schema provider, homepage/global fields if desired; article fields stay if `trending` stays).
+
+### 2.5 Homepage section design layouts (19 Dec 2026 owner reference designs)
+
+The owner supplied six section-design references. They are implemented as six **allowlisted, per-section display designs** (not a page builder and not arbitrary CSS), selected by the new `homepage.sections[].layout` field:
+
+| Key | Admin label | Shape | Articles |
+| --- | --- | --- | --- |
+| `cards` | بطاقات (الافتراضي) | Existing adaptive card grid | Manual `limit` (2–8) |
+| `featureListCards` | تصميم 1: خبر رئيسي + قائمة + بطاقات | Large feature + 3 side rows + 4 cards | Automatic 8 |
+| `mixedMedia` | تصميم 2: واجهة مختلطة | 2 large overlay cards + 4 compact rows + 2 video cards | Automatic 8 |
+| `pressPanels` | تصميم 3: صحافة + قسمان جانبيان | 3×2 press grid + two optional side category panels (2 cards each) | Automatic 6 main (+2 per side) |
+| `videoMosaic` | تصميم 4: الفيديو | Large video feature + 2×2 tiles + chips from child categories | Automatic 5 |
+| `documentary` | تصميم 5: وثائقيات | Large feature + 3 excerpt rows | Automatic 4 |
+| `podcastCarousel` | تصميم 6: بودكاست | Chips + manual, no-autoplay cyclic 3D coverflow; active slide lit, side slides rotated/dimmed; square flank buttons | Automatic 5 |
+
+- Registry: `src/features/homepage-sections/layouts.ts`; renderer/components: `src/features/homepage-sections/components/`. `cards` stays the default and the renderer keeps the existing category grid behavior.
+- New designs own their article count (`autoItems` in the registry): the server ignores the stored `limit` and fetches exactly that count, so the selected shape is complete. The admin `limit` field is shown only when `layout` is `cards` (2–8, clamped); for new designs it is hidden and its stored value is unused. Empty sections are skipped when the category has no published articles.
+- Optional `sideCategoryOne` / `sideCategoryTwo` fields are shown only for `pressPanels`; when omitted, the first two child categories are used, and side panels with no published articles are omitted. Both selected side categories now render even if one matches the main category (previously the matching one was silently dropped, leaving only one panel).
+- A section may target any category, including a child category. Its article query uses the selected category plus its descendants only (never the parent or sibling categories). The common `showSubcategories` checkbox (default on) controls child-category navigation chips. Every section design renders the shared chip row: main category active, then immediate child categories when enabled. If the selected category is itself a child with no children of its own, its sibling categories under the same parent are used as chips so a child-only section can still link to the other subcategories at that level. Designs without base chips show no row when there are no child/sibling categories to navigate to; `videoMosaic` and `podcastCarousel` always keep the main chip and show "كل الفيديوهات"/"كل البودكاست" when no child chips are visible. The earlier arbitrary latest-site filler for podcast slides was removed so sections no longer display unrelated categories.
+- Play badges appear only for articles where `articleHasVideo()` is true: an article-level uploaded/URL video **or an inline `videoEmbed` block inside the Lexical content**. The badge is a non-interactive marker: it passes clicks through to the card image link, and the card/title opens the article normally, where the existing click-to-play video player handles playback. The cards still render without a play badge when no video exists.
+- The podcast carousel is the only client-side carousel: manual square previous/next buttons only, no autoplay, cyclic 3D coverflow, honours `prefers-reduced-motion`, and keeps article links keyboard-accessible. The active card is centered and lit (full opacity, white ring/shadow); the previous/next cards are rotated in 3D, desaturated and dim; hidden cards leave the tab order. Next moves the old center left and brings the right card to the center; the following card appears on the right; previous reverses this and the sequence wraps. It shows only the selected category and its descendants; when fewer than three posts exist, only the available slides render. All other designs are server-rendered.
+- Colors/radii come from the existing design tokens (`--color-*`, `--radius`, `--section-gap`); no per-reference palette is hard-coded. The dark image scrims are neutral translucent overlays for text contrast.
+- Schema is additive: `homepage_sections.layout` enum default `'cards'` plus two nullable category relationships and indexes, plus `show_subcategories` boolean default true in migration `20261220_182044_add_section_subcategories_and_custom_colors`. Existing rows backfill to `cards` and subcategory display on.
+- Verification: unit tests in `tests/unit/homepage-sections.test.ts` cover the automatic counts and shared chip logic; `tests/unit/video-upload.test.ts` covers article-level and inline-block video detection; `tests/unit/presets.test.ts` covers custom color normalization, contrast validation and CSS-variable overrides. The HTTP test selects all six layouts with a stored `limit` of 2 (proving automatic counts) and a temporary video article, checks the play-indicator markup, and restores the original homepage/article. Chrome/CDP checks at 1440 and 390 (no horizontal overflow, podcast active slide centred, play indicators only on video articles, indicator click passes through to the article link, and no video/iframe/dialog loads on the homepage); Chrome also verified the subcategory chip toggle, a child-category-only section, the podcast parent+child chips, and admin color picker saving. Screenshots are in `docs/assets/frontend-2026-12-19-section-designs/`.
+
+### 2.6 Homepage top design: main story + أخبار أخرى + cards (19 Dec 2026 owner reference)
+
+The owner asked for the top of the homepage — the first big article and the "أخبار أخرى" area — to use the same reference composition as design 1.
+
+- New required `homepage.topLayout` select, default `leadListCards`. Admin path: **الصفحة الرئيسية → تصميم أعلى الصفحة**.
+- `leadListCards` (default): main story as the large feature on the right, up to three secondary rows on the left, then up to four cards below. The three side rows are top-aligned with a compact `0.65rem` gap instead of being spread to the feature height, and on desktop the feature card height is driven by the stacked side rows, so its bottom matches the 3 rows. Data is automatic: the newest published articles from all categories, de-duplicated, up to 8 articles; active breaking stories are skipped for the main/secondary slots so they are not repeated against the ticker highlight. It reuses the design-1 `OverlayCard`/`MediaRow`/`MediaCard` primitives and classes and has no visible heading, matching the supplied top reference. The main feature image gets `priority`. The old hero ticker rail and separate "أخبار أخرى" strip are replaced in this mode; the ticker returns as a left rail beside the top block on desktop (below 1100px it stacks below, max five rows).
+- `classic`: preserves the prior hero + **"على مدار الساعة"** ticker rail + **"أخبار أخرى"** strip. The animated top breaking bar renders in both layouts.
+- Schema: `top_layout` enum (`leadListCards`, `classic`) default `'leadListCards'`, added by migration `20261219_134729_add_homepage_top_layout` (the generated migration also drops `NOT NULL` from `homepage_sections.limit` to match the conditional count field). The old admin `mainStory` / `secondaryStories` fields and their stored selections were removed by migration `20261220_194827_remove_homepage_manual_top_stories`; the top lead now always uses newest published articles from any category.
+- Verification: unit tests for normalization and automatic lead selection; the integration homepage suite asserts the manual fields are gone, switches to `classic`, checks the old rail/strip, then switches to `leadListCards`, checks the new top classes, and restores the original homepage. Chrome/CDP at 1440 and 390: three side rows, four bottom cards, main feature title, no horizontal overflow, no video/dialog loaded on the homepage. Screenshots: `docs/assets/frontend-2026-12-19-home-top/home-top-desktop.png` and `home-top-mobile.png`.
+
+### 2.7 Manual breaking headlines (one source for bar + ticker, 19 Dec 2026 owner request)
+
+The owner asked to bring back "على مدار الساعة", create breaking headlines without publishing an article, and then merge the two admin pages so the ticker uses the same breaking news.
+
+- Single admin-only global under **المحتوى**: **الأخبار العاجلة** (`breaking-news`). Its ordered `items` array has `headline` (required, max 220), optional `url` (site-relative `/...` or https), and a server-managed `addedAt` timestamp. The same rows appear in the animated top bar and the "على مدار الساعة" ticker with the "عاجل" marker, without requiring an article page. Each manual row expires automatically 24 hours after `addedAt`: the public read and admin read hide expired rows, and the next save prunes them from the stored array. Article-based breaking markers keep their existing 24-hour `publishedAt` window.
+- Manual breaking rows only show when the `breaking` feature flag is on and **الصفحة الرئيسية → إبراز عاجل** is not off. They are followed by the existing article-derived latest/breaking rows in the ticker; an empty array leaves the article-driven behavior unchanged.
+- The separate **على مدار الساعة** admin page/global (`news-ticker`) was removed so editors do not enter headlines twice. Links are optional; a row without a headline is skipped, and unsafe URL schemes are rejected on save and ignored on render. Quick rows appear server-rendered, require no new client JS, and the global triggers a homepage cache purge on save.
+- Schema: added by migration `20261219_142213_add_quick_news_globals`; the old ticker page is retired and its empty `news_ticker` tables are dropped by migration `20261219_173441_merge_ticker_into_breaking_news`; per-row expiry timestamps are added by migration `20261220_190741_add_breaking_news_expiry`. Existing rows are backfilled from the global's `updatedAt` so stale headlines disappear immediately.
+- Placement: in `leadListCards` mode the ticker is a transparent left rail beside the top block on desktop (above 1100px, max five rows) and stacks below the top block on narrower screens; classic keeps the left rail. The left column inside the new top block remains the 3 "أخبار أخرى" rows.
+- Verification: unit tests cover quick-item normalization, 24-hour expiry and timestamp stamping; the HTTP integration test saves linked/unlinked rows from the single `breaking-news` list, checks invalid-URL 400, adds an expired row and verifies it never reaches the homepage, confirms the removed ticker page is 404, and restores the global. All thirteen migrations applied cleanly on a fresh database.
+
+## 3. Article type display
+
+- `articleType` controls schema subtype (doc 21) and an optional small label/badge next to the category or title: `analysis` → "تحليل", `opinion` → "رأي", `interview` → "مقابلة"; `news` shows no badge (default). Badge is text, not color-only; RTL logical.
+- Fallback if Rich Results Test rejects subtypes: all articles use `NewsArticle` schema; `articleType` remains an editorial label. Record in research log.
+- No separate URL or archive per type in v1.
+
+## 4. Editorial toolkit (admin)
+
+### 4.1 Pre-publish checklist and effective SEO preview
+
+- Implemented with `auditArticle()` + `getEffectiveSeo()` (doc 21 section 4) in a custom article edit panel/field in the SEO/main tab. Shows warnings/OK states; required-field errors remain Payload validation. Arabic labels, plain language, no blocking on warnings.
+- **Current fallback (19 Dec 2026):** the custom article SEO preview/checklist panel is deferred. The SEO fields auto-fill on save (see 4.6), the server logs non-blocking `auditArticle` warnings on publish, field help descriptions remain, and the admin Preview button opens the shared effective-SEO draft page. The fallback must never block publishing a valid article. See [`23-implementation-review.md`](23-implementation-review.md).
+
+### 4.2 Duplicate as draft (Should item; cuttable)
+
+- **Implemented via Payload's built-in Duplicate action/endpoint.** `POST /api/articles/{id}/duplicate` (and Payload's admin Duplicate control) creates a new draft copy. The create hooks set `author`/`authorName` from the acting staff user and force `_status: 'draft'`; field `beforeDuplicate` hooks append " - نسخة" to the title, clear the slug so it is regenerated from that title, and clear `publishedAt`, `featured`, `breaking`, `trending`, `trendingUntil`, the legacy hidden `relatedArticles`, and the SEO `meta` overrides. Version history is not copied. Authors can duplicate only their own articles (server read access returns 403 for another author's article); admins can duplicate any readable article. The copy is a draft, so there is no public effect or purge.
+- Tests: the HTTP integration suite covers the admin duplicate reset and author-other denial. The built-in control is shown by Payload where applicable; no custom "Duplicate as draft" admin action was added.
+
+### 4.3 Reading time
+
+- Helper `calculateReadingTime(lexical)` from plain text word count (e.g., 200 words/min, rounded up, min 1) and `formatReadingTime(n)` with Arabic pluralization tested. Display in article meta only when `readingTime` flag on: e.g., "قراءة في 3 دقائق". Computed at render, not stored. No view counts.
+
+### 4.4 Share row
+
+- Plain links to X, Facebook, Telegram, WhatsApp using `encodeURIComponent(canonicalUrl)` + copy-link client button with accessible Arabic status; hidden when `shareButtons` flag off. No third-party share SDK/scripts, no share counts. Existing feature; now flagged.
+
+### 4.5 Already-supported workflow
+
+Preview, revisions, scheduled publish/unpublish, pending draft approval, automatic related articles, tags, search, automatic SEO preview. No newsletter, comments, reader accounts, analytics at launch.
+
+### 4.6 Easier writing and automatic SEO metadata (19 Dec 2026 owner request)
+
+- The article body uses a persistent formatting toolbar plus the `/` command menu: headings, bold/italic/underline, links, ordered/unordered/checklists, quotes, horizontal rules, media uploads, and the `videoEmbed` block.
+- The article editor shows live word/character/reading-time stats and a taller desktop writing surface; the existing alignment and indentation choices render on the public article through stable lexical classes.
+- Images can be inserted anywhere in the body through the insert/upload menu or `/` → «تحميل»; the cover-image field is an upload field with a direct dropzone/create-drawer and accepts a new upload. Media/video upload fields share the light dropzone treatment.
+- The `videoEmbed` Lexical block accepts an uploaded `videos` document or the same validated YouTube/Vimeo/direct HTTPS URLs, plus optional title/caption, and renders inline with the click-to-play facade. Arbitrary HTML/iframe blocks are still disallowed.
+- The article form is tabbed (content / advanced / SEO) so ordinary editors see only title, optional auto-filled excerpt, cover, body, category, hashtags, and optional uploaded video. Free-form hashtag entry uses a custom chip input with existing-tag suggestions and alias-aware reuse before creating a missing tag; related articles are fully automatic. See ADR-0010 and ADR-0025.
+- On article save, `meta.title`, `meta.description`, `meta.keywords`, and `meta.image` are auto-filled from title, excerpt, tag titles and cover image. Fields stay in sync while untouched; manual edits are preserved; clearing a field returns it to automatic. The auto-filled `<meta name="keywords">` is an owner request (major engines ignore it). The separate custom pre-publish SEO panel remains deferred.
+- Slugs, author/authorName, first-publish time, reading time, search sync, automatic related articles, the excerpt when left empty, and scheduled publishing remain automatic. SEO audit warnings stay non-blocking.
+
+## 5. Explicitly not built (v1)
+
+- No view counters, pageview tracking, like/reaction buttons, star ratings, share counts, reading history, or trending by traffic.
+- No `interactionStatistic`, `aggregateRating`, or fake engagement data in JSON-LD.
+- No third-party analytics scripts, ad pixels, chat widgets, or social embeds at launch (privacy and performance; feature playbook required to add later).
+- No drag-and-drop page builder or arbitrary CSS/theme editor; presets + homepage controls are the bounded design system.
+
+## 6. Design & editorial tests
+
+### Unit
+
+| Area | Cases |
+| --- | --- |
+| Presets/tokens | Every preset has all required tokens; contrast ratios pass thresholds; invalid preset/field falls back to default; no component hard-coded color test (grep/lint rule optional). |
+| Reading time | Word count examples, min 1, Arabic plural forms for 1/2/3-10/11+, empty body, plain-text extraction ignores media. |
+| Trending helper | Active window: flagged + published + within 48h default; `trendingUntil` future/past; empty until; unpublished/draft ignored; future publishedAt ignored; pinned order/dedupe/unpublished skipped; home fill max 5; fallback latest; `/trending` pagination/empty; timezone-independent UTC comparisons. |
+| Type labels/schema map | articleType → class/badge/schema type mapping; fallback path. |
+| Checklist/audit | Missing/short/long title, excerpt, tags, meta overrides, no headings, cover missing alt; warnings vs errors correct. |
+| SEO autofill | Derived title/description/keywords/image; create fill; sync while untouched; custom values preserved; cleared and legacy blanks reset; keyword list parsing/dedupe. |
+
+### Integration / E2E
+
+- Admin updates `design-settings` → response 200, `purgeEverything` spy called; public HTML includes new token variables/data attributes; no FOUC; no console/CSP errors; author/anonymous update rejected 403.
+- All 3 presets render home/article/category/tag/trending/pages in RTL at 320px/desktop without overflow; Playwright screenshots for review (not pixel snapshots).
+- Trending: admin flags article + sets `trendingUntil`; home section + `/trending` show it; expiry test with frozen clock removes it; pinned order respected; unpublished pinned skipped; flag off 404/hidden; purge targets checked.
+- Article type badge and schema subtype (if accepted); no `interactionStatistic`; page has no view/like/reaction elements or network requests to analytics.
+- Admin checklist panel visible with warnings; publishing valid article still succeeds; duplicate-as-draft (if built) respects ownership, resets fields, creates draft only, no purge.
+- Share row flag on/off; copy button accessible status; canonical URL encoded Arabic.
+- Article save auto-fills SEO fields; manual SEO overrides persist and clear resets; authors can edit SEO on own drafts; inline video block renders with facade and rejects invalid URLs; fixed toolbar and `/` command menu appear.
+
+## 7. Verification queue
+
+- Payload 3.97 custom admin components/actions and form-state hooks; route/endpoint for duplicate-as-draft.
+- CSS variables injection vs CSP (`style-src`/`style-src-attr`), first-paint variables, no flash.
+- `@fontsource-variable/noto-kufi-arabic` 5.3.1 Alpine build and font loading; performance budget impact.
+- Rich Results Test for `AnalysisNewsArticle`/`OpinionNewsArticle`; fallback to `NewsArticle` if rejected.
+- Homepage/trending query plans/indexes; expiry behavior with cached edge HTML (300s TTL).
+- Tag/trending/home purge targets with spy tests and real Cloudflare cache test.

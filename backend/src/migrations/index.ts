@@ -1,0 +1,87 @@
+import * as migration_20261218_222827_initial from './20261218_222827_initial';
+import * as migration_20261219_004344_add_author_profile_fields from './20261219_004344_add_author_profile_fields';
+import * as migration_20261219_004842_add_article_video_fields from './20261219_004842_add_article_video_fields';
+import * as migration_20261219_095000_set_flat_card_default from './20261219_095000_set_flat_card_default';
+import * as migration_20261219_103156_add_video_uploads from './20261219_103156_add_video_uploads';
+import * as migration_20261219_110021_add_article_seo_keywords from './20261219_110021_add_article_seo_keywords';
+import * as migration_20261219_120124_add_homepage_section_designs from './20261219_120124_add_homepage_section_designs';
+import * as migration_20261219_134729_add_homepage_top_layout from './20261219_134729_add_homepage_top_layout';
+import * as migration_20261219_142213_add_quick_news_globals from './20261219_142213_add_quick_news_globals';
+import * as migration_20261219_173441_merge_ticker_into_breaking_news from './20261219_173441_merge_ticker_into_breaking_news';
+import * as migration_20261220_182044_add_section_subcategories_and_custom_colors from './20261220_182044_add_section_subcategories_and_custom_colors';
+import * as migration_20261220_190741_add_breaking_news_expiry from './20261220_190741_add_breaking_news_expiry';
+import * as migration_20261220_194827_remove_homepage_manual_top_stories from './20261220_194827_remove_homepage_manual_top_stories';
+import * as migration_20261222_124445_add_header_categories_and_nav_order from './20261222_124445_add_header_categories_and_nav_order';
+
+export const migrations = [
+  {
+    up: migration_20261218_222827_initial.up,
+    down: migration_20261218_222827_initial.down,
+    name: '20261218_222827_initial',
+  },
+  {
+    up: migration_20261219_004344_add_author_profile_fields.up,
+    down: migration_20261219_004344_add_author_profile_fields.down,
+    name: '20261219_004344_add_author_profile_fields',
+  },
+  {
+    up: migration_20261219_004842_add_article_video_fields.up,
+    down: migration_20261219_004842_add_article_video_fields.down,
+    name: '20261219_004842_add_article_video_fields',
+  },
+  {
+    up: migration_20261219_095000_set_flat_card_default.up,
+    down: migration_20261219_095000_set_flat_card_default.down,
+    name: '20261219_095000_set_flat_card_default',
+  },
+  {
+    up: migration_20261219_103156_add_video_uploads.up,
+    down: migration_20261219_103156_add_video_uploads.down,
+    name: '20261219_103156_add_video_uploads',
+  },
+  {
+    up: migration_20261219_110021_add_article_seo_keywords.up,
+    down: migration_20261219_110021_add_article_seo_keywords.down,
+    name: '20261219_110021_add_article_seo_keywords',
+  },
+  {
+    up: migration_20261219_120124_add_homepage_section_designs.up,
+    down: migration_20261219_120124_add_homepage_section_designs.down,
+    name: '20261219_120124_add_homepage_section_designs',
+  },
+  {
+    up: migration_20261219_134729_add_homepage_top_layout.up,
+    down: migration_20261219_134729_add_homepage_top_layout.down,
+    name: '20261219_134729_add_homepage_top_layout',
+  },
+  {
+    up: migration_20261219_142213_add_quick_news_globals.up,
+    down: migration_20261219_142213_add_quick_news_globals.down,
+    name: '20261219_142213_add_quick_news_globals',
+  },
+  {
+    up: migration_20261219_173441_merge_ticker_into_breaking_news.up,
+    down: migration_20261219_173441_merge_ticker_into_breaking_news.down,
+    name: '20261219_173441_merge_ticker_into_breaking_news',
+  },
+  {
+    up: migration_20261220_182044_add_section_subcategories_and_custom_colors.up,
+    down: migration_20261220_182044_add_section_subcategories_and_custom_colors.down,
+    name: '20261220_182044_add_section_subcategories_and_custom_colors',
+  },
+  {
+    up: migration_20261220_190741_add_breaking_news_expiry.up,
+    down: migration_20261220_190741_add_breaking_news_expiry.down,
+    name: '20261220_190741_add_breaking_news_expiry',
+  },
+  {
+    up: migration_20261220_194827_remove_homepage_manual_top_stories.up,
+    down: migration_20261220_194827_remove_homepage_manual_top_stories.down,
+    name: '20261220_194827_remove_homepage_manual_top_stories',
+  },
+  {
+    up: migration_20261222_124445_add_header_categories_and_nav_order.up,
+    down: migration_20261222_124445_add_header_categories_and_nav_order.down,
+    name: '20261222_124445_add_header_categories_and_nav_order'
+  },
+];

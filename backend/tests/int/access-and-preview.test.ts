@@ -1,0 +1,1582 @@
+/**
+ * HTTP integration checks for the guest/author/admin boundaries found during
+ * the backend review. Runs against a real app + seeded PostgreSQL database:
+ *
+ *   npm run seed
+ *   npm run dev            # or npm run start after a build
+ *   npm run test:int
+ *
+ * It is read-mostly and removes the one temporary draft it creates.
+ */
+
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+try {
+  process.loadEnvFile('.env')
+} catch {
+  // .env is optional when variables are already exported by the shell.
+}
+
+const BASE = (process.env.TEST_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '')
+const PASSWORD = process.env.SEED_PASSWORD || 'ChatrixPress#2026'
+const PREVIEW_SECRET = process.env.PREVIEW_SECRET || ''
+
+type Json = Record<string, any>
+type Auth = { token: string; cookie: string; user: { id: string | number; role: string } }
+
+type ApiResponse = {
+  status: number
+  body: Json | null
+  headers: Headers
+  location: string | null
+}
+
+function setCookies(response: Response): string[] {
+  const headers = response.headers as Headers & { getSetCookie?: () => string[] }
+  return headers.getSetCookie?.() ?? []
+}
+
+async function api(
+  path: string,
+  options: {
+    method?: string
+    token?: string
+    cookie?: string
+    body?: unknown
+    headers?: Record<string, string>
+  } = {},
+): Promise<ApiResponse> {
+  const headers: Record<string, string> = { ...(options.headers ?? {}) }
+  if (options.token) headers.authorization = `JWT ${options.token}`
+  if (options.cookie) headers.cookie = options.cookie
+  if (options.body !== undefined) headers['content-type'] = 'application/json'
+
+  const response = await fetch(`${BASE}${path}`, {
+    method: options.method ?? 'GET',
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    redirect: 'manual',
+  })
+  let body: Json | null = null
+  try {
+    body = (await response.json()) as Json
+  } catch {
+    body = null
+  }
+  return {
+    status: response.status,
+    body,
+    headers: response.headers,
+    location: response.headers.get('location'),
+  }
+}
+
+async function html(path: string, cookie?: string): Promise<{ status: number; text: string }> {
+  const headers: Record<string, string> = {}
+  if (cookie) {
+    headers.cookie = cookie
+    headers['sec-fetch-site'] = 'same-origin'
+  }
+  const response = await fetch(`${BASE}${path}`, { headers, redirect: 'manual' })
+  return { status: response.status, text: await response.text() }
+}
+
+function mp4Bytes(size = 64): Buffer {
+  const buffer = Buffer.alloc(Math.max(size, 32))
+  buffer.writeUInt32BE(0x20, 0)
+  buffer.write('ftyp', 4, 'ascii')
+  buffer.write('isom', 8, 'ascii')
+  return buffer
+}
+
+async function uploadVideo(
+  token: string,
+  filename: string,
+  bytes: Buffer = mp4Bytes(),
+): Promise<ApiResponse> {
+  const form = new FormData()
+  form.append('file', new Blob([new Uint8Array(bytes)], { type: 'video/mp4' }), filename)
+  const response = await fetch(`${BASE}/api/videos`, {
+    method: 'POST',
+    headers: { authorization: `JWT ${token}` },
+    body: form,
+  })
+  let body: Json | null = null
+  try {
+    body = (await response.json()) as Json
+  } catch {
+    body = null
+  }
+  return { status: response.status, body, headers: response.headers, location: null }
+}
+
+async function login(email: string): Promise<Auth> {
+  const response = await fetch(`${BASE}/api/users/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email, password: PASSWORD }),
+  })
+  const body = (await response.json()) as Json
+  if (!response.ok || !body.token) {
+    throw new Error(`Login failed for ${email} with HTTP ${response.status}`)
+  }
+  return {
+    token: body.token,
+    cookie: setCookies(response)
+      .map((value) => value.split(';')[0])
+      .join('; '),
+    user: body.user,
+  }
+}
+
+function authorIdOf(value: unknown): string | number | null {
+  if (typeof value === 'string' || typeof value === 'number') return value
+  if (value && typeof value === 'object') {
+    const record = value as { id?: unknown; value?: unknown }
+    if (typeof record.id === 'string' || typeof record.id === 'number') return record.id
+    if (typeof record.value === 'string' || typeof record.value === 'number') return record.value
+  }
+  return null
+}
+
+const createdArticle = {
+  id: null as string | number | null,
+  title: '',
+}
+let admin: Auth
+let authorA: Auth
+let otherAuthorDraftId: string | number | null = null
+
+beforeAll(async () => {
+  const health = await fetch(`${BASE}/api/health`)
+  if (!health.ok) {
+    throw new Error(
+      `Integration tests need a running app at ${BASE} with a migrated/seeded database (health ${health.status}).`,
+    )
+  }
+
+  admin = await login('admin@chatrixpress.local')
+  authorA = await login('author.a@chatrixpress.local')
+  await login('author.b@chatrixpress.local')
+
+  const drafts = await api('/api/articles?where[_status][equals]=draft&limit=100&depth=0', {
+    token: admin.token,
+  })
+  const otherDraft = (drafts.body?.docs as Json[] | undefined)?.find(
+    (doc) => String(authorIdOf(doc.author)) !== String(authorA.user.id),
+  )
+  if (otherDraft) {
+    otherAuthorDraftId = otherDraft.id as string | number
+  }
+
+  createdArticle.title = `اختبار صلاحيات النشر ${Date.now()}`
+  const created = await api('/api/articles', {
+    method: 'POST',
+    token: authorA.token,
+    body: {
+      title: createdArticle.title,
+      excerpt: 'مسودة اختبار تلقائي لحماية صلاحيات الكاتب.',
+      slug: `access-test-${Date.now()}`,
+      articleType: 'news',
+    },
+  })
+  if (created.status !== 201) {
+    throw new Error(`Could not create the integration-test draft (HTTP ${created.status}).`)
+  }
+  createdArticle.id = created.body?.doc?.id as string | number
+})
+
+afterAll(async () => {
+  if (createdArticle.id !== null) {
+    await api(`/api/articles/${createdArticle.id}`, {
+      method: 'DELETE',
+      token: admin?.token,
+    })
+  }
+})
+
+describe('anonymous guest reads', () => {
+  it('health check reports database reachability', async () => {
+    const response = await api('/api/health')
+    expect(response.status).toBe(200)
+    expect(response.body?.ok).toBe(true)
+  })
+
+  it('only returns published articles, even when draft filters are supplied', async () => {
+    const response = await api('/api/articles?where[_status][equals]=draft&limit=100&depth=0')
+    expect(response.status).toBe(200)
+    const docs = (response.body?.docs ?? []) as Json[]
+    expect(docs.every((doc) => doc._status === 'published')).toBe(true)
+  })
+
+  it('denies every admin-only collection or write surface', async () => {
+    for (const path of [
+      '/api/users',
+      '/api/redirects',
+      '/api/form-submissions',
+      '/api/articles/versions?limit=1',
+    ]) {
+      const response = await api(path)
+      expect(response.status, path).toBe(403)
+    }
+    const createUser = await api('/api/users', {
+      method: 'POST',
+      body: {
+        name: 'Guest',
+        email: `guest-${Date.now()}@example.com`,
+        password: 'Guest#1234567890',
+        role: 'admin',
+      },
+    })
+    expect(createUser.status).toBe(403)
+  })
+
+  it('keeps public globals, search endpoints, and the search index readable', async () => {
+    expect((await api('/api/globals/feature-flags')).status).toBe(200)
+    expect((await api('/api/globals/design-settings')).status).toBe(200)
+    expect((await api('/api/site-search?q=%D8%A7%D9%82%D8%AA%D8%B5%D8%A7%D8%AF')).status).toBe(200)
+
+    const index = await api('/api/search?limit=1&depth=0')
+    expect(index.status).toBe(200)
+    expect(Array.isArray(index.body?.docs)).toBe(true)
+  })
+
+  it('renders encoded Arabic article, category, and tag routes without redirect loops/404s', async () => {
+    const articles = await api('/api/articles?limit=1&depth=0')
+    const article = (articles.body?.docs as Json[] | undefined)?.[0]
+    if (!article || article.id === undefined || typeof article.slug !== 'string') {
+      throw new Error('Integration tests require at least one seeded published article.')
+    }
+    const articleUrl = `/article/${encodeURIComponent(String(article.id))}/${encodeURIComponent(String(article.slug))}`
+    expect((await html(articleUrl)).status).toBe(200)
+
+    const categories = await api('/api/categories?limit=1&depth=0')
+    const category = (categories.body?.docs as Json[] | undefined)?.[0]
+    if (category?.slug) {
+      expect((await html(`/category/${encodeURIComponent(String(category.slug))}`)).status).toBe(200)
+    }
+
+    const tags = await api('/api/tags?limit=1&depth=0')
+    const tag = (tags.body?.docs as Json[] | undefined)?.[0]
+    if (tag?.slug) {
+      expect((await html(`/tag/${encodeURIComponent(String(tag.slug))}`)).status).toBe(200)
+    }
+  })
+
+  it('sends non-canonical article URL variants to the exact canonical path with 308', async () => {
+    const articles = await api('/api/articles?limit=1&depth=0')
+    const article = (articles.body?.docs as Json[] | undefined)?.[0]
+    if (!article || article.id === undefined || typeof article.slug !== 'string') {
+      throw new Error('Integration tests require at least one seeded published article.')
+    }
+    const canonical = `/article/${article.id}/${encodeURIComponent(String(article.slug))}`
+    for (const variant of [
+      `/article/0${article.id}/${encodeURIComponent(String(article.slug))}`,
+      `/article/${article.id}/wrong-old-slug`,
+      `/article/${article.id}`,
+      `${canonical}/extra-segment`,
+    ]) {
+      const response = await fetch(`${BASE}${variant}`, { redirect: 'manual' })
+      expect(response.status, variant).toBe(308)
+      const location = response.headers.get('location')
+      expect(location, variant).not.toBeNull()
+      expect(new URL(location as string, BASE).pathname, variant).toBe(canonical)
+    }
+  })
+
+  it('hides the temporary draft and future/unpublished API records from guests', async () => {
+    expect(createdArticle.id).not.toBeNull()
+    expect((await api(`/api/articles/${createdArticle.id}`)).status).toBe(404)
+    expect((await html(`/article/${createdArticle.id}`)).status).toBe(404)
+  })
+})
+
+describe('author permissions', () => {
+  it('lists only the author’s own articles', async () => {
+    const response = await api('/api/articles?limit=100&depth=0', { token: authorA.token })
+    expect(response.status).toBe(200)
+    const docs = (response.body?.docs ?? []) as Json[]
+    expect(docs.length).toBeGreaterThan(0)
+    expect(
+      docs.every((doc) => String(authorIdOf(doc.author)) === String(authorA.user.id)),
+    ).toBe(true)
+  })
+
+  it('cannot read another author’s draft or versions', async () => {
+    if (otherAuthorDraftId === null) return
+    expect((await api(`/api/articles/${otherAuthorDraftId}`, { token: authorA.token })).status).toBe(
+      404,
+    )
+    expect((await api('/api/articles/versions?limit=1', { token: authorA.token })).status).toBe(403)
+    expect((await api('/api/pages/versions?limit=1', { token: authorA.token })).status).toBe(403)
+  })
+
+  it('cannot publish, run jobs, change globals, or manage taxonomy', async () => {
+    const publishAttempt = await api('/api/articles', {
+      method: 'POST',
+      token: authorA.token,
+      body: {
+        title: 'محاولة نشر من كاتب',
+        _status: 'published',
+      },
+    })
+    expect(publishAttempt.status).toBe(403)
+    expect((await api('/api/payload-jobs/run', { token: authorA.token })).status).toBe(401)
+
+    const flagAttempt = await api('/api/globals/feature-flags', {
+      method: 'POST',
+      token: authorA.token,
+      body: { search: false },
+    })
+    expect(flagAttempt.status).toBe(403)
+
+    const categoryAttempt = await api('/api/categories', {
+      method: 'POST',
+      token: authorA.token,
+      body: { title: 'تصنيف غير مسموح' },
+    })
+    expect(categoryAttempt.status).toBe(403)
+  })
+
+  it('forces a newly created article to draft with the session author', async () => {
+    const response = await api(`/api/articles/${createdArticle.id}`, { token: authorA.token })
+    expect(response.status).toBe(200)
+    expect(response.body?._status).toBe('draft')
+    expect(String(authorIdOf(response.body?.author))).toBe(String(authorA.user.id))
+  })
+
+  it('validates and stores supported article video URLs', async () => {
+    const invalid = await api(`/api/articles/${createdArticle.id}`, {
+      method: 'PATCH',
+      token: authorA.token,
+      body: { videoUrl: 'http://cdn.example.com/video.mp4' },
+    })
+    expect(invalid.status).toBe(400)
+
+    const valid = await api(`/api/articles/${createdArticle.id}`, {
+      method: 'PATCH',
+      token: authorA.token,
+      body: {
+        videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        videoTitle: 'فيديو تجريبي',
+      },
+    })
+    expect(valid.status).toBe(200)
+    expect(valid.body?.doc?.videoUrl).toBe(
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    )
+
+    const saved = await api(`/api/articles/${createdArticle.id}?draft=true`, {
+      token: authorA.token,
+    })
+    expect(saved.body?.videoUrl).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+    expect(saved.body?.videoTitle).toBe('فيديو تجريبي')
+  })
+
+  it('lets an author edit the SEO fields on their own draft', async () => {
+    const updated = await api(`/api/articles/${createdArticle.id}`, {
+      method: 'PATCH',
+      token: authorA.token,
+      body: {
+        meta: {
+          title: 'عنوان SEO من الكاتب',
+          description: 'وصف SEO من الكاتب',
+          keywords: 'كلمة الكاتب، كلمة ثانية',
+        },
+      },
+    })
+    expect(updated.status).toBe(200)
+    expect(updated.body?.doc?.meta?.title).toBe('عنوان SEO من الكاتب')
+    expect(updated.body?.doc?.meta?.description).toBe('وصف SEO من الكاتب')
+    expect(updated.body?.doc?.meta?.keywords).toBe('كلمة الكاتب, كلمة ثانية')
+    expect(updated.body?.doc?._status).toBe('draft')
+  })
+
+  it('cannot publish by update or delete its own article', async () => {
+    const publishUpdate = await api(`/api/articles/${createdArticle.id}`, {
+      method: 'PATCH',
+      token: authorA.token,
+      body: { _status: 'published' },
+    })
+    expect(publishUpdate.status).toBe(403)
+
+    const stillDraft = await api(`/api/articles/${createdArticle.id}`, { token: authorA.token })
+    expect(stillDraft.body?._status).toBe('draft')
+
+    const deleteAttempt = await api(`/api/articles/${createdArticle.id}`, {
+      method: 'DELETE',
+      token: authorA.token,
+    })
+    expect(deleteAttempt.status).toBe(403)
+  })
+
+  it('can create a tag but cannot update or delete it', async () => {
+    const title = `وسم اختبار ${Date.now()}`
+    let tagId: string | number | null = null
+    try {
+      const created = await api('/api/tags', {
+        method: 'POST',
+        token: authorA.token,
+        body: { title },
+      })
+      expect(created.status).toBe(201)
+      tagId = created.body?.doc?.id as string | number
+      expect(tagId).toBeDefined()
+      expect(String(created.body?.doc?.key ?? '')).not.toBe('')
+      expect(String(created.body?.doc?.slug ?? '')).not.toBe('')
+
+      const update = await api(`/api/tags/${tagId}`, {
+        method: 'PATCH',
+        token: authorA.token,
+        body: { title: `${title} معدل` },
+      })
+      expect(update.status).toBe(403)
+
+      const deleteAttempt = await api(`/api/tags/${tagId}`, {
+        method: 'DELETE',
+        token: authorA.token,
+      })
+      expect(deleteAttempt.status).toBe(403)
+    } finally {
+      if (tagId !== null) {
+        expect(
+          (
+            await api(`/api/tags/${tagId}`, {
+              method: 'DELETE',
+              token: admin.token,
+            })
+          ).status,
+        ).toBe(200)
+      }
+    }
+  })
+
+  it('previews only its own draft through authenticated draft mode', async () => {
+    expect(PREVIEW_SECRET).not.toBe('')
+    const entry = await fetch(
+      `${BASE}/next/preview?secret=${encodeURIComponent(PREVIEW_SECRET)}&path=${encodeURIComponent(
+        `/article/${createdArticle.id}`,
+      )}`,
+      {
+        headers: { cookie: authorA.cookie, 'sec-fetch-site': 'same-origin' },
+        redirect: 'manual',
+      },
+    )
+    expect(entry.status).toBe(307)
+    const previewCookies = setCookies(entry)
+    expect(previewCookies.some((cookie) => cookie.startsWith('__prerender_bypass='))).toBe(true)
+    expect(entry.headers.get('location')).toContain(`/article/${createdArticle.id}/`)
+
+    const combinedCookie = previewCookies
+      .map((cookie) => cookie.split(';')[0])
+      .join('; ')
+      .replace(/^/, '')
+    const cookieJar = [authorA.cookie, combinedCookie].filter(Boolean).join('; ')
+    const page = await html(
+      new URL(entry.headers.get('location') as string, BASE).pathname,
+      cookieJar,
+    )
+    expect(page.status).toBe(200)
+    expect(page.text).toContain(createdArticle.title)
+    expect(page.text).not.toContain('application/ld+json')
+    expect(page.text).toContain('وضع المعاينة')
+
+    if (otherAuthorDraftId !== null) {
+      const other = await fetch(
+        `${BASE}/next/preview?secret=${encodeURIComponent(PREVIEW_SECRET)}&path=${encodeURIComponent(
+          `/article/${otherAuthorDraftId}`,
+        )}`,
+        {
+          headers: { cookie: authorA.cookie, 'sec-fetch-site': 'same-origin' },
+          redirect: 'manual',
+        },
+      )
+      expect(other.status).toBe(403)
+    }
+  })
+})
+
+describe('admin permissions', () => {
+  it('reads all users, articles, and the search collection/index', async () => {
+    expect((await api('/api/users?limit=100', { token: admin.token })).status).toBe(200)
+    expect((await api('/api/articles?limit=100&depth=0', { token: admin.token })).status).toBe(200)
+
+    const index = await api('/api/search?limit=1&depth=0', { token: admin.token })
+    expect(index.status).toBe(200)
+    expect(Array.isArray(index.body?.docs)).toBe(true)
+  })
+
+  it('renders the light branded admin login and authenticated dashboard shell', async () => {
+    const site = await api('/api/globals/site-settings?depth=0')
+    const siteName = String(site.body?.siteName ?? '').trim()
+    expect(siteName).not.toBe('')
+
+    const loginPage = await html('/admin/login')
+    expect(loginPage.status).toBe(200)
+    expect(loginPage.text).toContain('data-theme="light"')
+    expect(loginPage.text).toContain('admin-logo')
+    expect(loginPage.text).toContain(siteName)
+    expect(loginPage.text).not.toContain('admin-login-intro')
+    expect(loginPage.text).not.toContain('admin-login-footer')
+    expect(loginPage.text).not.toContain('أهلًا بعودتك')
+    expect(/<title>([\s\S]*?)<\/title>/.exec(loginPage.text)?.[1]).toContain(siteName)
+
+    const dashboard = await html('/admin', admin.cookie)
+    expect(dashboard.status).toBe(200)
+    expect(dashboard.text).toContain('data-theme="light"')
+    expect(dashboard.text).toContain('cp-dashboard')
+    expect(dashboard.text).toContain('cp-nav')
+    expect(dashboard.text).toContain(siteName)
+    expect(dashboard.text).toContain('أهلًا،')
+    expect(dashboard.text).toContain('مدير التحرير')
+    expect(dashboard.text).toContain('/admin/collections/articles/create')
+
+    const siteSettingsPage = await html('/admin/globals/site-settings', admin.cookie)
+    expect(siteSettingsPage.status).toBe(200)
+    expect(siteSettingsPage.text).not.toContain('/admin/globals/site-settings/api')
+    const articleEditPage = await html(`/admin/collections/articles/${createdArticle.id}`, admin.cookie)
+    expect(articleEditPage.status).toBe(200)
+    expect(articleEditPage.text).not.toContain(
+      `/admin/collections/articles/${createdArticle.id}/api`,
+    )
+
+    const icon = await fetch(`${BASE}/admin-icons/upload.svg`)
+    expect(icon.status).toBe(200)
+    expect(icon.headers.get('content-type')).toContain('image/svg+xml')
+
+    const authorDashboard = await fetch(`${BASE}/admin`, {
+      headers: { cookie: authorA.cookie, 'sec-fetch-site': 'same-origin' },
+      redirect: 'manual',
+    })
+    expect(authorDashboard.status).toBe(307)
+    expect(authorDashboard.headers.get('location')).toBe('/admin/collections/articles')
+
+    const authorArticles = await html('/admin/collections/articles', authorA.cookie)
+    expect(authorArticles.status).toBe(200)
+    expect(authorArticles.text).toContain('cp-nav')
+    expect(authorArticles.text).toContain('nav-articles')
+    expect(authorArticles.text).not.toContain('nav-media')
+    expect(authorArticles.text).not.toContain('nav-categories')
+    expect(authorArticles.text).not.toContain('nav-tags')
+    expect(authorArticles.text).not.toContain('nav-global-homepage')
+    expect(authorArticles.text).not.toContain('nav-global-design-settings')
+    expect(authorArticles.text).not.toContain('nav-global-feature-flags')
+
+    const authorCreate = await html('/admin/collections/articles/create', authorA.cookie)
+    expect(authorCreate.status).toBe(200)
+
+    const authorMedia = await fetch(`${BASE}/admin/collections/media`, {
+      headers: { cookie: authorA.cookie, 'sec-fetch-site': 'same-origin' },
+      redirect: 'manual',
+    })
+    expect(authorMedia.status).toBe(307)
+    expect(authorMedia.headers.get('location')).toBe('/admin/collections/articles')
+
+    const authorSettings = await fetch(`${BASE}/admin/globals/feature-flags`, {
+      headers: { cookie: authorA.cookie, 'sec-fetch-site': 'same-origin' },
+      redirect: 'manual',
+    })
+    expect(authorSettings.status).toBe(307)
+    expect(authorSettings.headers.get('location')).toBe('/admin/collections/articles')
+  })
+
+  it('is allowed to run jobs while the author is not', async () => {
+    expect((await api('/api/payload-jobs/run', { token: admin.token })).status).toBe(200)
+  })
+
+  it('previews another author’s draft', async () => {
+    if (otherAuthorDraftId === null) return
+    const entry = await fetch(
+      `${BASE}/next/preview?secret=${encodeURIComponent(PREVIEW_SECRET)}&path=${encodeURIComponent(
+        `/article/${otherAuthorDraftId}`,
+      )}`,
+      {
+        headers: { cookie: admin.cookie, 'sec-fetch-site': 'same-origin' },
+        redirect: 'manual',
+      },
+    )
+    expect(entry.status).toBe(307)
+  })
+
+  it('duplicates a published article as an unflagged draft and can delete it', async () => {
+    const articles = await api('/api/articles?limit=1&where[_status][equals]=published&depth=0', {
+      token: admin.token,
+    })
+    const original = (articles.body?.docs as Json[] | undefined)?.[0]
+    if (!original) return
+
+    const duplicate = await api(`/api/articles/${original.id}/duplicate`, {
+      method: 'POST',
+      token: admin.token,
+      body: {},
+    })
+    expect(duplicate.status).toBe(200)
+    const doc = duplicate.body?.doc as Json | undefined
+    expect(doc?._status).toBe('draft')
+    expect(doc?.featured).toBe(false)
+    expect(doc?.breaking).toBe(false)
+    expect(doc?.trending).toBe(false)
+    expect(doc?.trendingUntil ?? null).toBeNull()
+    expect(doc?.publishedAt ?? null).toBeNull()
+    expect(Array.isArray(doc?.relatedArticles) ? doc.relatedArticles.length : 0).toBe(0)
+    expect(String(doc?.title)).toMatch(/ - نسخة$/)
+    expect(doc?.slug).not.toBe(original.slug)
+    expect(String(authorIdOf(doc?.author))).toBe(String(admin.user.id))
+
+    if (doc?.id !== undefined) {
+      expect(
+        (
+          await api(`/api/articles/${doc.id}`, {
+            method: 'DELETE',
+            token: admin.token,
+          })
+        ).status,
+      ).toBe(200)
+    }
+  })
+})
+
+describe('article inline images', () => {
+  it('renders two inline upload nodes inside one published article', async () => {
+    const mediaRes = await api('/api/media?limit=2&depth=0&sort=id')
+    const mediaDocs = (mediaRes.body?.docs ?? []) as Json[]
+    if (mediaDocs.length < 2) {
+      throw new Error('Integration tests require at least two seeded media documents.')
+    }
+    const categories = await api('/api/categories?limit=1&depth=0')
+    const category = (categories.body?.docs as Json[] | undefined)?.[0]
+    if (!category?.id) throw new Error('Integration tests require a seeded category.')
+
+    const stamp = Date.now()
+    const title = `اختبار صورتين داخل المقال ${stamp}`
+    const slug = `inline-images-test-${stamp}`
+    let articleId: string | number | null = null
+    try {
+      const created = await api('/api/articles', {
+        method: 'POST',
+        token: admin.token,
+        body: {
+          title,
+          slug,
+          excerpt: 'اختبار إدراج أكثر من صورة داخل نص المقال.',
+          category: category.id,
+          coverImage: mediaDocs[0].id,
+          articleType: 'news',
+          _status: 'published',
+          content: {
+            root: {
+              type: 'root',
+              format: '',
+              indent: 0,
+              version: 1,
+              direction: 'rtl',
+              children: [
+                {
+                  type: 'paragraph',
+                  format: '',
+                  indent: 0,
+                  version: 1,
+                  direction: 'rtl',
+                  textFormat: 0,
+                  textStyle: '',
+                  children: [
+                    {
+                      type: 'text',
+                      detail: 0,
+                      format: 0,
+                      mode: 'normal',
+                      style: '',
+                      text: 'فقرة اختبار قبل الصورتين.',
+                      version: 1,
+                    },
+                  ],
+                },
+                {
+                  type: 'upload',
+                  version: 1,
+                  relationTo: 'media',
+                  value: mediaDocs[0].id,
+                  fields: {},
+                  format: '',
+                  id: 'integration-inline-image-1',
+                },
+                {
+                  type: 'upload',
+                  version: 1,
+                  relationTo: 'media',
+                  value: mediaDocs[1].id,
+                  fields: {},
+                  format: '',
+                  id: 'integration-inline-image-2',
+                },
+              ],
+            },
+          },
+        },
+      })
+      expect(created.status).toBe(201)
+      articleId = created.body?.doc?.id as string | number
+      expect(articleId).toBeDefined()
+
+      const page = await html(
+        `/article/${articleId}/${encodeURIComponent(slug)}`,
+      )
+      expect(page.status).toBe(200)
+      expect((page.text.match(/<figure/g) ?? []).length).toBeGreaterThanOrEqual(3)
+      for (const media of mediaDocs) {
+        expect(page.text).toContain(String(media.alt))
+      }
+    } finally {
+      if (articleId !== null) {
+        await api(`/api/articles/${articleId}`, {
+          method: 'DELETE',
+          token: admin.token,
+        })
+      }
+    }
+  })
+})
+
+describe('article inline video blocks', () => {
+  it('publishes a validated video embed inside the body and rejects bad URLs', async () => {
+    const mediaRes = await api('/api/media?limit=1&depth=0&sort=id')
+    const media = (mediaRes.body?.docs as Json[] | undefined)?.[0]
+    const categories = await api('/api/categories?limit=1&depth=0')
+    const category = (categories.body?.docs as Json[] | undefined)?.[0]
+    if (!media?.id || !category?.id) {
+      throw new Error('Integration tests require seeded media and a category.')
+    }
+
+    const stamp = Date.now()
+    const title = `اختبار فيديو داخل المقال ${stamp}`
+    const slug = `inline-video-test-${stamp}`
+    let articleId: string | number | null = null
+    try {
+      const created = await api('/api/articles', {
+        method: 'POST',
+        token: admin.token,
+        body: {
+          title,
+          slug,
+          excerpt: 'اختبار إدراج مشغّل فيديو داخل نص المقال.',
+          category: category.id,
+          coverImage: media.id,
+          articleType: 'news',
+          _status: 'published',
+          content: {
+            root: {
+              type: 'root',
+              format: '',
+              indent: 0,
+              version: 1,
+              direction: 'rtl',
+              children: [
+                {
+                  type: 'paragraph',
+                  format: '',
+                  indent: 0,
+                  version: 1,
+                  direction: 'rtl',
+                  textFormat: 0,
+                  textStyle: '',
+                  children: [
+                    {
+                      type: 'text',
+                      detail: 0,
+                      format: 0,
+                      mode: 'normal',
+                      style: '',
+                      text: 'فقرة قبل مشغل الفيديو.',
+                      version: 1,
+                    },
+                  ],
+                },
+                {
+                  type: 'block',
+                  format: '',
+                  version: 2,
+                  fields: {
+                    id: 'integration-video-block-1',
+                    blockName: '',
+                    blockType: 'videoEmbed',
+                    url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+                    title: 'فيديو داخل الخبر',
+                    caption: 'تعليق فيديو تجريبي',
+                  },
+                },
+              ],
+            },
+          },
+        },
+      })
+      expect(created.status).toBe(201)
+      articleId = created.body?.doc?.id as string | number
+      expect(articleId).toBeDefined()
+
+      const page = await html(`/article/${articleId}/${encodeURIComponent(slug)}`)
+      expect(page.status).toBe(200)
+      expect(page.text).toContain('article-inline-video')
+      expect(page.text).toContain('فيديو داخل الخبر')
+      expect(page.text).toContain('تعليق فيديو تجريبي')
+      expect(page.text).not.toMatch(
+        /<iframe[^>]+(?:youtube-nocookie\.com|player\.vimeo\.com)/,
+      )
+    } finally {
+      if (articleId !== null) {
+        await api(`/api/articles/${articleId}`, {
+          method: 'DELETE',
+          token: admin.token,
+        })
+      }
+    }
+
+    const invalid = await api('/api/articles', {
+      method: 'POST',
+      token: admin.token,
+      body: {
+        title: `فيديو غير صالح ${stamp}`,
+        slug: `invalid-video-test-${stamp}`,
+        excerpt: 'اختبار رفض رابط الفيديو غير المدعوم.',
+        content: {
+          root: {
+            type: 'root',
+            format: '',
+            indent: 0,
+            version: 1,
+            direction: 'rtl',
+            children: [
+              {
+                type: 'block',
+                format: '',
+                version: 2,
+                fields: {
+                  id: 'integration-invalid-video',
+                  blockName: '',
+                  blockType: 'videoEmbed',
+                  url: 'http://cdn.example.com/not-allowed.mp4',
+                },
+              },
+            ],
+          },
+        },
+      },
+    })
+    expect(invalid.status).toBe(400)
+    expect(JSON.stringify(invalid.body)).toContain('رابط الفيديو')
+  })
+})
+
+describe('automatic article SEO metadata', () => {
+  it('fills SEO fields from article content, syncs them, and keeps custom overrides', async () => {
+    const mediaRes = await api('/api/media?limit=1&depth=0&sort=id')
+    const media = (mediaRes.body?.docs as Json[] | undefined)?.[0]
+    const tagsRes = await api('/api/tags?limit=1&depth=0')
+    const tag = (tagsRes.body?.docs as Json[] | undefined)?.[0]
+    if (!media?.id || !tag?.id) {
+      throw new Error('Integration tests require seeded media and a tag.')
+    }
+
+    const stamp = Date.now()
+    const slug = `seo-auto-test-${stamp}`
+    let title = `اختبار SEO التلقائي ${stamp}`
+    const excerpt = 'ملخص اختبار SEO التلقائي الذي يشرح توليد الحقول تلقائيًا.'
+    let articleId: string | number | null = null
+    try {
+      const created = await api('/api/articles', {
+        method: 'POST',
+        token: admin.token,
+        body: {
+          title,
+          slug,
+          excerpt,
+          tags: [tag.id],
+          coverImage: media.id,
+        },
+      })
+      expect(created.status).toBe(201)
+      articleId = created.body?.doc?.id as string | number
+      expect(articleId).toBeDefined()
+      expect(created.body?.doc?.meta?.title).toBe(title)
+      expect(created.body?.doc?.meta?.description).toBe(excerpt)
+      expect(created.body?.doc?.meta?.keywords).toContain(String(tag.title))
+      expect(String(authorIdOf(created.body?.doc?.meta?.image))).toBe(String(media.id))
+
+      title = `${title} المحدث`
+      const synced = await api(`/api/articles/${articleId}`, {
+        method: 'PATCH',
+        token: admin.token,
+        body: { title },
+      })
+      expect(synced.status).toBe(200)
+      expect(synced.body?.doc?.meta?.title).toBe(title)
+
+      const custom = await api(`/api/articles/${articleId}`, {
+        method: 'PATCH',
+        token: admin.token,
+        body: {
+          meta: {
+            title: 'عنوان SEO مخصص',
+            description: 'وصف SEO مخصص',
+            keywords: 'كلمة أولى، كلمة ثانية',
+          },
+        },
+      })
+      expect(custom.status).toBe(200)
+      expect(custom.body?.doc?.meta?.title).toBe('عنوان SEO مخصص')
+      expect(custom.body?.doc?.meta?.description).toBe('وصف SEO مخصص')
+      expect(custom.body?.doc?.meta?.keywords).toBe('كلمة أولى, كلمة ثانية')
+
+      const laterTitle = `${title} مرة أخرى`
+      const preserved = await api(`/api/articles/${articleId}`, {
+        method: 'PATCH',
+        token: admin.token,
+        body: { title: laterTitle },
+      })
+      expect(preserved.status).toBe(200)
+      expect(preserved.body?.doc?.meta?.title).toBe('عنوان SEO مخصص')
+      expect(preserved.body?.doc?.meta?.keywords).toBe('كلمة أولى, كلمة ثانية')
+
+      const cleared = await api(`/api/articles/${articleId}`, {
+        method: 'PATCH',
+        token: admin.token,
+        body: {
+          meta: { title: '', description: '', keywords: '', image: null },
+        },
+      })
+      expect(cleared.status).toBe(200)
+      expect(cleared.body?.doc?.meta?.title).toBe(laterTitle)
+      expect(cleared.body?.doc?.meta?.description).toBe(excerpt)
+      expect(cleared.body?.doc?.meta?.keywords).toContain(String(tag.title))
+      expect(String(authorIdOf(cleared.body?.doc?.meta?.image))).toBe(String(media.id))
+    } finally {
+      if (articleId !== null) {
+        await api(`/api/articles/${articleId}`, {
+          method: 'DELETE',
+          token: admin.token,
+        })
+      }
+    }
+  })
+})
+
+describe('editorial homepage', () => {
+  it('keeps the classic ticker hero and أخبار أخرى as an option', async () => {
+    const originalResponse = await api('/api/globals/homepage?depth=0')
+    expect(originalResponse.status).toBe(200)
+    const original = originalResponse.body as Json
+    expect(original).not.toHaveProperty('mainStory')
+    expect(original).not.toHaveProperty('secondaryStories')
+    const originalBreakingResponse = await api('/api/globals/breaking-news?depth=0')
+    expect(originalBreakingResponse.status).toBe(200)
+    const originalBreakingItems =
+      (originalBreakingResponse.body?.items as Json[] | undefined) ?? []
+    const testBreakingHeadline = `عاجل اختبار كلاسيكي ${Date.now()}`
+    try {
+      const breakingUpdate = await api('/api/globals/breaking-news', {
+        method: 'POST',
+        token: admin.token,
+        body: {
+          items: [...originalBreakingItems, { headline: testBreakingHeadline }],
+        },
+      })
+      expect(breakingUpdate.status).toBe(200)
+
+      const update = await api('/api/globals/homepage', {
+        method: 'POST',
+        token: admin.token,
+        body: {
+          showBreaking: original.showBreaking,
+          topLayout: 'classic',
+          showTrending: original.showTrending,
+          trendingStories: original.trendingStories,
+          sections: original.sections,
+        },
+      })
+      expect(update.status).toBe(200)
+
+      const page = await html('/')
+      expect(page.status).toBe(200)
+      expect(page.text).toContain('class="news-ticker-bar"')
+      expect(page.text).toContain('news-ticker-bar-track')
+      expect(page.text).not.toContain('news-ticker-bar-toggle')
+      expect(page.text).toContain('news-ticker-rail')
+      expect(page.text).toContain('class="home-top"')
+      expect(page.text).toContain('home-secondary')
+      expect(page.text).toContain('class="news-ticker news-ticker-rail"')
+      expect(page.text).toContain('على مدار الساعة')
+      expect(page.text).toContain('آخر الأخبار العاجلة')
+      expect(page.text).toContain('أخبار أخرى')
+      expect(page.text).toContain('رائج الآن')
+      expect(page.text).toContain('news-ticker-flag')
+      expect(page.text).toContain(testBreakingHeadline)
+      expect(page.text).toContain('social-links-header')
+      expect(page.text).toContain('aria-label="X (يفتح في تبويب جديد)"')
+      expect(page.text).toContain('كتّاب المنصة')
+      expect(page.text).toContain('href="/author/')
+      expect(page.text).not.toContain('breaking-board')
+    } finally {
+      const restore = await api('/api/globals/homepage', {
+        method: 'POST',
+        token: admin.token,
+        body: {
+          showBreaking: original.showBreaking,
+          topLayout: original.topLayout ?? 'leadListCards',
+          showTrending: original.showTrending,
+          trendingStories: original.trendingStories,
+          sections: original.sections,
+        },
+      })
+      expect(restore.status).toBe(200)
+      const restoreBreaking = await api('/api/globals/breaking-news', {
+        method: 'POST',
+        token: admin.token,
+        body: { items: originalBreakingItems },
+      })
+      expect(restoreBreaking.status).toBe(200)
+    }
+  })
+
+  it('renders all six selectable homepage section designs and restores the original layout', async () => {
+    const originalResponse = await api('/api/globals/homepage?depth=0')
+    expect(originalResponse.status).toBe(200)
+    const original = originalResponse.body as Json
+    const originalLayouts = ((original.sections as Json[] | undefined) ?? []).map(
+      (section) => section.layout,
+    )
+    const editable = {
+      showBreaking: original.showBreaking,
+      topLayout: original.topLayout,
+      showTrending: original.showTrending,
+      trendingStories: original.trendingStories,
+      sections: original.sections,
+    }
+    const articleResponse = await api(
+      '/api/articles?limit=1&depth=0&sort=-publishedAt&where[category][equals]=2',
+    )
+    const videoArticle = (articleResponse.body?.docs as Json[] | undefined)?.[0]
+    const originalVideoUrl =
+      typeof videoArticle?.videoUrl === 'string' ? videoArticle.videoUrl : null
+
+    try {
+      if (videoArticle) {
+        const patch = await api(`/api/articles/${videoArticle.id}`, {
+          method: 'PATCH',
+          token: admin.token,
+          body: { videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
+        })
+        expect(patch.status).toBe(200)
+      }
+
+      const update = await api('/api/globals/homepage', {
+        method: 'POST',
+        token: admin.token,
+        body: {
+          ...editable,
+          topLayout: 'leadListCards',
+          sections: [
+            { category: 1, layout: 'featureListCards', limit: 2 },
+            { category: 1, layout: 'mixedMedia', limit: 2 },
+            {
+              category: 1,
+              layout: 'pressPanels',
+              limit: 2,
+              sideCategoryOne: 1,
+              sideCategoryTwo: 4,
+            },
+            { category: 2, layout: 'videoMosaic', limit: 2 },
+            { category: 2, layout: 'documentary', limit: 2 },
+            { category: 2, layout: 'podcastCarousel', limit: 2 },
+          ],
+        },
+      })
+      expect(update.status).toBe(200)
+
+      const page = await html('/')
+      expect(page.status).toBe(200)
+      for (const layout of [
+        'featureListCards',
+        'mixedMedia',
+        'pressPanels',
+        'videoMosaic',
+        'documentary',
+        'podcastCarousel',
+      ]) {
+        expect(page.text).toContain(`data-section-layout="${layout}"`)
+      }
+      expect(page.text).toContain('layout-feature-list-cards')
+      expect(page.text).toContain('data-home-top-layout="leadListCards"')
+      expect(page.text).toContain('home-top-reference')
+      expect(page.text).toContain('home-top-shell')
+      expect(page.text).toContain('home-top-shell-side')
+      expect(page.text).toContain('layout-mixed-bottom')
+      expect(page.text).toContain('layout-press-sides')
+      expect((page.text.match(/class="layout-press-panel"/g) ?? []).length).toBe(2)
+      expect(page.text).toContain('layout-video-mosaic-grid')
+      expect(page.text).toContain('layout-documentary-grid')
+      expect(page.text).toContain('podcast-stage')
+      expect(page.text).toContain('podcast-card-active')
+      expect((page.text.match(/class="podcast-card-link"/g) ?? []).length).toBeGreaterThanOrEqual(3)
+      if (videoArticle) {
+        expect(page.text).toContain('media-play')
+        expect(page.text).not.toContain('video-lightbox')
+      }
+    } finally {
+      if (videoArticle) {
+        const restoreArticle = await api(`/api/articles/${videoArticle.id}`, {
+          method: 'PATCH',
+          token: admin.token,
+          body: { videoUrl: originalVideoUrl },
+        })
+        expect(restoreArticle.status).toBe(200)
+      }
+      const restore = await api('/api/globals/homepage', {
+        method: 'POST',
+        token: admin.token,
+        body: editable,
+      })
+      expect(restore.status).toBe(200)
+    }
+
+    const restored = await api('/api/globals/homepage?depth=0')
+    expect(restored.status).toBe(200)
+    const sections = restored.body?.sections as Json[] | undefined
+    expect(sections?.map((section) => section.layout)).toEqual(originalLayouts)
+  })
+})
+
+describe('manual breaking headlines', () => {
+  it('uses the same non-article headline list for the breaking bar and ticker', async () => {
+    const breakingResponse = await api('/api/globals/breaking-news?depth=0')
+    expect(breakingResponse.status).toBe(200)
+    const oldTickerPage = await api('/api/globals/news-ticker?depth=0')
+    expect(oldTickerPage.status).toBe(404)
+    const originalBreaking = (breakingResponse.body?.items as Json[] | undefined) ?? []
+    const stamp = Date.now()
+    const linkedHeadline = `اختبار على مدار الساعة ${stamp}`
+    const plainHeadline = `عنوان بدون رابط ${stamp}`
+    const expiredHeadline = `عنوان منتهي ${stamp}`
+    const expiredAt = new Date(stamp - 25 * 60 * 60 * 1000).toISOString()
+
+    try {
+      const authorUpdate = await api('/api/globals/breaking-news', {
+        method: 'POST',
+        token: authorA.token,
+        body: { items: [{ headline: 'محاولة كاتب' }] },
+      })
+      expect(authorUpdate.status).toBe(403)
+
+      const invalid = await api('/api/globals/breaking-news', {
+        method: 'POST',
+        token: admin.token,
+        body: { items: [{ headline: 'رابط غير آمن', url: 'javascript:alert(1)' }] },
+      })
+      expect(invalid.status).toBe(400)
+
+      const breakingUpdate = await api('/api/globals/breaking-news', {
+        method: 'POST',
+        token: admin.token,
+        body: {
+          items: [
+            { headline: linkedHeadline, url: '/trending' },
+            { headline: plainHeadline },
+            { headline: expiredHeadline, addedAt: expiredAt },
+          ],
+        },
+      })
+      expect(breakingUpdate.status).toBe(200)
+
+      const page = await html('/')
+      expect(page.status).toBe(200)
+      expect(page.text).toContain('news-ticker-rail')
+      expect(page.text).toContain('news-ticker-link-static')
+      expect(page.text).toContain('news-ticker-bar-urgent')
+      expect(page.text).toContain('news-ticker-flag')
+      expect(page.text).toContain(linkedHeadline)
+      expect(page.text).toContain(plainHeadline)
+      expect(page.text).not.toContain(expiredHeadline)
+    } finally {
+      const restoreBreaking = await api('/api/globals/breaking-news', {
+        method: 'POST',
+        token: admin.token,
+        body: { items: originalBreaking },
+      })
+      expect(restoreBreaking.status).toBe(200)
+    }
+  })
+})
+
+describe('public author pages', () => {
+  it('renders the directory and a canonical author profile with works and no private account data', async () => {
+    const directory = await html('/authors')
+    expect(directory.status).toBe(200)
+    expect(directory.text).toContain('الكتّاب')
+
+    const listing = await api('/api/articles?limit=1&depth=0')
+    const article = (listing.body?.docs as Json[] | undefined)?.[0]
+    const authorId = authorIdOf(article?.author)
+    expect(authorId).not.toBeNull()
+
+    const bare = await api(`/author/${authorId}`)
+    expect(bare.status).toBe(308)
+    expect(bare.location).toBeTruthy()
+    expect(bare.location).toContain(`/author/${authorId}/`)
+
+    const wrongSlug = await api(`/author/${authorId}/wrong-slug`)
+    expect(wrongSlug.status).toBe(308)
+    expect(wrongSlug.location).toBe(bare.location)
+
+    const canonicalPath = new URL(bare.location as string, BASE).pathname
+    const page = await html(canonicalPath)
+    expect(page.status).toBe(200)
+    expect(page.text).toContain('مقالات الكاتب')
+    expect(page.text).toContain('/article/')
+    expect(page.text).not.toContain('@chatrixpress.local')
+    expect(page.text).not.toContain('loginAttempts')
+    const script = page.text.match(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
+    )?.[1]
+    expect(script).toBeTruthy()
+    const graph = JSON.parse(script as string) as {
+      '@graph'?: Array<Record<string, any>>
+    }
+    const nodes = graph['@graph'] ?? []
+    const profilePage = nodes.find((node) => node['@type'] === 'ProfilePage')
+    const person = nodes.find((node) => node['@type'] === 'Person')
+    expect(profilePage).toBeTruthy()
+    expect(person?.name).toBeTruthy()
+    expect(String(person?.url)).toContain(`/author/${authorId}/`)
+    expect(JSON.stringify(person)).not.toContain('@chatrixpress.local')
+  })
+
+  it('adds the author profile URL to the public author projection and sitemap', async () => {
+    const listing = await api('/api/articles?limit=1&depth=2')
+    const article = (listing.body?.docs as Json[] | undefined)?.[0]
+    expect(article).toBeTruthy()
+    expect(JSON.stringify(article)).not.toContain('@chatrixpress.local')
+    expect(JSON.stringify(article)).not.toContain('loginAttempts')
+
+    const authorId = authorIdOf(article?.author)
+    expect(authorId).not.toBeNull()
+    const articlePath = `/article/${article?.id}/${encodeURIComponent(String(article?.slug))}`
+    const articlePage = await html(articlePath)
+    expect(articlePage.status).toBe(200)
+    const script = articlePage.text.match(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
+    )?.[1]
+    expect(script).toBeTruthy()
+    const graph = JSON.parse(script as string) as {
+      '@graph'?: Array<Record<string, any>>
+    }
+    const articleNode = graph['@graph']?.find((node) =>
+      ['NewsArticle', 'AnalysisNewsArticle', 'OpinionNewsArticle'].includes(String(node['@type'])),
+    )
+    expect(articleNode?.author?.[0]?.url).toContain(`/author/${authorId}/`)
+    expect(String(articleNode?.author?.[0]?.url)).toMatch(/^https?:\/\//)
+
+    const sitemap = await fetch(`${BASE}/sitemap.xml`)
+    expect(sitemap.status).toBe(200)
+    const xml = await sitemap.text()
+    expect(xml).toContain('/authors</loc>')
+    expect(xml).toContain(`/author/${authorId}/`)
+  })
+})
+
+describe('simplified article editor and direct video upload', () => {
+  it('resolves free-form hashtags and creates missing tags for staff only', async () => {
+    const stamp = Date.now()
+    const tags: Array<string | number> = []
+    try {
+      const guest = await api('/api/hashtags', {
+        method: 'POST',
+        body: { values: [`وسم زائر ${stamp}`] },
+      })
+      expect(guest.status).toBe(403)
+
+      const created = await api('/api/hashtags', {
+        method: 'POST',
+        token: authorA.token,
+        body: { values: [`#وسم محرر ${stamp}`, `وسم محرر ${stamp}`, `وسم ثانٍ ${stamp}`] },
+      })
+      expect(created.status).toBe(200)
+      const returned = (created.body?.tags ?? []) as Json[]
+      expect(returned).toHaveLength(2)
+      expect(returned[0]?.title).toBe(`وسم محرر ${stamp}`)
+      for (const tag of returned) {
+        tags.push(tag.id as string | number)
+        expect(String(tag.slug)).not.toBe('')
+      }
+
+      const resolved = await api(
+        `/api/hashtags?ids=${encodeURIComponent(tags.join(','))}`,
+        { token: authorA.token },
+      )
+      expect(resolved.status).toBe(200)
+      const titles = ((resolved.body?.tags ?? []) as Json[]).map((tag) => tag.title)
+      expect(titles).toEqual([`وسم محرر ${stamp}`, `وسم ثانٍ ${stamp}`])
+    } finally {
+      for (const id of tags) {
+        await api(`/api/tags/${id}`, { method: 'DELETE', token: admin.token })
+      }
+    }
+  })
+
+  it('suggests existing tags and reuses an alias instead of creating a duplicate', async () => {
+    const stamp = Date.now()
+    const title = `وسم اقتراح ${stamp}`
+    const alias = `اسم بديل ${stamp}`
+    let tagId: string | number | null = null
+    try {
+      const created = await api('/api/tags', {
+        method: 'POST',
+        token: admin.token,
+        body: { title, aliases: [alias] },
+      })
+      expect(created.status).toBe(201)
+      tagId = (created.body?.doc?.id as string | number) ?? null
+      expect(tagId).not.toBeNull()
+
+      const suggestions = await api(`/api/hashtags?q=${encodeURIComponent(alias)}`, {
+        token: authorA.token,
+      })
+      expect(suggestions.status).toBe(200)
+      expect(
+        ((suggestions.body?.tags ?? []) as Json[]).some(
+          (tag) => String(tag.id) === String(tagId),
+        ),
+      ).toBe(true)
+
+      const before = await api('/api/tags?limit=1&depth=0', { token: admin.token })
+      const resolved = await api('/api/hashtags', {
+        method: 'POST',
+        token: authorA.token,
+        body: { values: [`#${alias}`] },
+      })
+      expect(resolved.status).toBe(200)
+      const resolvedTag = ((resolved.body?.tags ?? []) as Json[])[0]
+      expect(String(resolvedTag?.id)).toBe(String(tagId))
+
+      const after = await api('/api/tags?limit=1&depth=0', { token: admin.token })
+      expect(after.body?.totalDocs).toBe(before.body?.totalDocs)
+    } finally {
+      if (tagId !== null) {
+        await api(`/api/tags/${tagId}`, { method: 'DELETE', token: admin.token })
+      }
+    }
+  })
+
+  it('accepts a direct video upload, serves byte ranges, and restricts editing', async () => {
+    const stamp = Date.now()
+    const bytes = mp4Bytes(1024)
+    let adminVideoId: string | number | null = null
+    let authorVideoId: string | number | null = null
+    try {
+      const uploaded = await uploadVideo(admin.token, `اختبار-فيديو-${stamp}.mp4`, bytes)
+      expect(uploaded.status).toBe(201)
+      const doc = uploaded.body?.doc as Json | undefined
+      adminVideoId = (doc?.id as string | number) ?? null
+      expect(adminVideoId).not.toBeNull()
+      expect(doc?.mimeType).toBe('video/mp4')
+      expect(Number(doc?.filesize)).toBe(bytes.length)
+      expect(String(doc?.title)).toContain('اختبار فيديو')
+      expect(String(doc?.url)).toContain('/api/videos/file/')
+
+      const range = await fetch(`${BASE}${String(doc?.url)}`, {
+        headers: { range: 'bytes=0-9' },
+      })
+      expect(range.status).toBe(206)
+      expect(range.headers.get('content-range')).toContain('/')
+      expect(range.headers.get('accept-ranges')).toBe('bytes')
+
+      const byAuthor = await uploadVideo(authorA.token, `فيديو-كاتب-${stamp}.mp4`, bytes)
+      expect(byAuthor.status).toBe(201)
+      authorVideoId = (byAuthor.body?.doc?.id as string | number) ?? null
+      expect(
+        (
+          await api(`/api/videos/${authorVideoId}`, {
+            method: 'PATCH',
+            token: authorA.token,
+            body: { title: 'تعديل غير مسموح' },
+          })
+        ).status,
+      ).toBe(403)
+      expect(
+        (
+          await api(`/api/videos/${authorVideoId}`, {
+            method: 'DELETE',
+            token: authorA.token,
+          })
+        ).status,
+      ).toBe(403)
+    } finally {
+      for (const id of [adminVideoId, authorVideoId]) {
+        if (id !== null) {
+          await api(`/api/videos/${id}`, { method: 'DELETE', token: admin.token })
+        }
+      }
+    }
+  })
+
+  it('does not truncate an 11 MB video through the proxy matcher', async () => {
+    const stamp = Date.now()
+    const bytes = mp4Bytes(11 * 1024 * 1024)
+    let videoId: string | number | null = null
+    try {
+      const uploaded = await uploadVideo(admin.token, `حجم-${stamp}.mp4`, bytes)
+      expect(uploaded.status).toBe(201)
+      const doc = uploaded.body?.doc as Json | undefined
+      videoId = (doc?.id as string | number) ?? null
+      expect(Number(doc?.filesize)).toBe(bytes.length)
+    } finally {
+      if (videoId !== null) {
+        await api(`/api/videos/${videoId}`, { method: 'DELETE', token: admin.token })
+      }
+    }
+  })
+
+  it('rejects a non-video file disguised as an upload', async () => {
+    const form = new FormData()
+    form.append(
+      'file',
+      new Blob([new Uint8Array(Buffer.from('hello'))], { type: 'video/mp4' }),
+      'fake.mp4',
+    )
+    const response = await fetch(`${BASE}/api/videos`, {
+      method: 'POST',
+      headers: { authorization: `JWT ${admin.token}` },
+      body: form,
+    })
+    expect(response.status).toBe(400)
+  })
+
+  it('auto-fills the excerpt and renders an uploaded hero and inline video', async () => {
+    const stamp = Date.now()
+    const mediaRes = await api('/api/media?limit=1&depth=0&sort=id')
+    const media = (mediaRes.body?.docs as Json[] | undefined)?.[0]
+    const categories = await api('/api/categories?limit=1&depth=0')
+    const category = (categories.body?.docs as Json[] | undefined)?.[0]
+    if (!media?.id || !category?.id) {
+      throw new Error('Integration tests require seeded media and a category.')
+    }
+
+    let videoId: string | number | null = null
+    const articleIds: Array<string | number> = []
+    try {
+      const uploaded = await uploadVideo(admin.token, `فيديو-مقال-${stamp}.mp4`)
+      expect(uploaded.status).toBe(201)
+      videoId = (uploaded.body?.doc?.id as string | number) ?? null
+      expect(videoId).not.toBeNull()
+
+      const bodyText = `نص تجريبي ${stamp} لاختبار الملخص التلقائي.`
+      const content = (paragraph: string, extra: Json[] = []) => ({
+        root: {
+          type: 'root',
+          format: '',
+          indent: 0,
+          version: 1,
+          direction: 'rtl',
+          children: [
+            {
+              type: 'paragraph',
+              format: '',
+              indent: 0,
+              version: 1,
+              direction: 'rtl',
+              textFormat: 0,
+              textStyle: '',
+              children: [
+                {
+                  type: 'text',
+                  detail: 0,
+                  format: 0,
+                  mode: 'normal',
+                  style: '',
+                  text: paragraph,
+                  version: 1,
+                },
+              ],
+            },
+            ...extra,
+          ],
+        },
+      })
+
+      const created = await api('/api/articles', {
+        method: 'POST',
+        token: admin.token,
+        body: {
+          title: `تحقق الفيديو المرفوع ${stamp}`,
+          slug: `video-upload-test-${stamp}`,
+          category: category.id,
+          coverImage: media.id,
+          videoFile: videoId,
+          articleType: 'news',
+          _status: 'published',
+          content: content(bodyText),
+        },
+      })
+      expect(created.status).toBe(201)
+      const article = created.body?.doc as Json
+      articleIds.push(article.id as string | number)
+      expect(article.excerpt).toBe(bodyText)
+
+      const pagePath = `/article/${article.id}/${encodeURIComponent(String(article.slug))}`
+      const page = await html(pagePath)
+      expect(page.status).toBe(200)
+      expect(page.text).toContain('video-frame-facade')
+      expect(page.text).toContain('video-badge')
+      expect(page.text).toContain(`فيديو مقال ${stamp}`)
+      expect(page.text).toContain('مقالات ذات صلة')
+
+      const inline = await api('/api/articles', {
+        method: 'POST',
+        token: admin.token,
+        body: {
+          title: `تحقق فيديو داخل النص ${stamp}`,
+          slug: `video-inline-test-${stamp}`,
+          category: category.id,
+          coverImage: media.id,
+          articleType: 'news',
+          _status: 'published',
+          content: content('فقرة قبل الفيديو المرفوع.', [
+            {
+              type: 'block',
+              format: '',
+              version: 2,
+              fields: {
+                id: `video-inline-${stamp}`,
+                blockName: '',
+                blockType: 'videoEmbed',
+                video: videoId,
+                title: `فيديو مرفوع داخل النص ${stamp}`,
+                caption: 'تعليق',
+              },
+            },
+          ]),
+        },
+      })
+      expect(inline.status).toBe(201)
+      const inlineArticle = inline.body?.doc as Json
+      articleIds.push(inlineArticle.id as string | number)
+      const inlinePage = await html(
+        `/article/${inlineArticle.id}/${encodeURIComponent(String(inlineArticle.slug))}`,
+      )
+      expect(inlinePage.status).toBe(200)
+      expect(inlinePage.text).toContain('article-inline-video')
+      expect(inlinePage.text).toContain(`فيديو مرفوع داخل النص ${stamp}`)
+
+      // A video still used by an article cannot be deleted.
+      const blocked = await api(`/api/videos/${videoId}`, {
+        method: 'DELETE',
+        token: admin.token,
+      })
+      expect(blocked.status).toBe(400)
+    } finally {
+      for (const id of articleIds) {
+        await api(`/api/articles/${id}`, { method: 'DELETE', token: admin.token })
+      }
+      if (videoId !== null) {
+        await api(`/api/videos/${videoId}`, { method: 'DELETE', token: admin.token })
+      }
+    }
+  })
+})

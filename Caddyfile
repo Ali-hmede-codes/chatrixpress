@@ -1,0 +1,44 @@
+{
+	admin off
+	email {$ACME_EMAIL}
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "SAMEORIGIN"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		-Server
+	}
+
+	@internal path /api/internal/*
+	respond @internal 404
+
+	@uploads {
+		path /api/media /api/media/* /api/videos /api/videos/*
+		method POST PUT PATCH
+	}
+
+	handle @uploads {
+		request_body {
+			max_size 210MB
+		}
+		reverse_proxy app:3000
+	}
+
+	handle {
+		request_body {
+			max_size 16MB
+		}
+		reverse_proxy app:3000
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}
