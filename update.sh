@@ -3,7 +3,8 @@
 # ChatrixPress VPS updater.
 #
 # Pulls the current Git branch, builds new images, backs up PostgreSQL,
-# applies new migrations, restarts app + Caddy, and waits for the health check.
+# applies new migrations, restarts app (and Caddy in caddy mode), and waits
+# for the health check.
 # It never deletes the database or the media directory.
 #
 # Run from the cloned repo:
@@ -65,6 +66,10 @@ env_value() {
   sed -n "s/^${key}=//p" "$file" | tail -n 1
 }
 
+compose() {
+  docker compose "${COMPOSE_FILES[@]}" --project-directory "${REPO_DIR}" "$@"
+}
+
 while (( $# > 0 )); do
   case "$1" in
     --force) FORCE=1 ;;
@@ -100,11 +105,26 @@ SITE_DOMAIN="$(env_value SITE_DOMAIN "${ENV_FILE}")"
 POSTGRES_USER="$(env_value POSTGRES_USER "${ENV_FILE}")"
 POSTGRES_DB="$(env_value POSTGRES_DB "${ENV_FILE}")"
 ENV_VERSION="$(env_value APP_VERSION "${ENV_FILE}")"
+WEB_SERVER_MODE="$(env_value WEB_SERVER_MODE "${ENV_FILE}")"
+APP_HOST_PORT="$(env_value APP_HOST_PORT "${ENV_FILE}")"
 
 [[ -n "${SITE_DOMAIN}" ]] || die "SITE_DOMAIN is missing from ${ENV_FILE}."
 [[ -n "${POSTGRES_USER}" ]] || die "POSTGRES_USER is missing from ${ENV_FILE}."
 [[ -n "${POSTGRES_DB}" ]] || die "POSTGRES_DB is missing from ${ENV_FILE}."
 ENV_VERSION="${ENV_VERSION:-local}"
+WEB_SERVER_MODE="${WEB_SERVER_MODE:-caddy}"
+APP_HOST_PORT="${APP_HOST_PORT:-4100}"
+case "${WEB_SERVER_MODE}" in
+  caddy|nginx) ;;
+  *) die "WEB_SERVER_MODE must be caddy or nginx (got: ${WEB_SERVER_MODE})." ;;
+esac
+[[ "${APP_HOST_PORT}" =~ ^[0-9]+$ ]] || die "APP_HOST_PORT must be numeric."
+
+COMPOSE_FILES=(-f "${REPO_DIR}/compose.yaml")
+if [[ "${WEB_SERVER_MODE}" == "nginx" ]]; then
+  [[ -f "${REPO_DIR}/compose.nginx.yaml" ]] || die "compose.nginx.yaml is missing."
+  COMPOSE_FILES+=(-f "${REPO_DIR}/compose.nginx.yaml")
+fi
 
 cd "${REPO_DIR}"
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "Not a Git working tree."
@@ -137,8 +157,7 @@ log "Update available: ${local_version} -> ${remote_version}"
 
 wait_for_postgres() {
   for _ in $(seq 1 60); do
-    if docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" \
-      exec -T postgres pg_isready -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" >/dev/null 2>&1; then
+    if compose exec -T postgres pg_isready -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" >/dev/null 2>&1; then
       return 0
     fi
     sleep 2
@@ -148,13 +167,12 @@ wait_for_postgres() {
 
 wait_for_app() {
   for _ in $(seq 1 90); do
-    if docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" \
-      exec -T app node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" >/dev/null 2>&1; then
+    if compose exec -T app node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" >/dev/null 2>&1; then
       return 0
     fi
     sleep 2
   done
-  docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" logs --tail=120 app || true
+  compose logs --tail=120 app || true
   return 1
 }
 
@@ -163,13 +181,11 @@ backup_database() {
   stamp="$(date -u +%Y%m%d-%H%M%S)"
   dump="${STATE_DIR}/backups/predeploy/chatrixpress-${stamp}.dump"
   log "Taking a pre-deploy PostgreSQL backup"
-  docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" up -d postgres
+  compose up -d postgres
   wait_for_postgres
   umask 077
-  docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" \
-    exec -T postgres pg_dump -U "${POSTGRES_USER}" -Fc -d "${POSTGRES_DB}" > "${dump}"
-  if [[ ! -s "${dump}" ]] || ! docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" \
-    exec -T postgres pg_restore -l < "${dump}" >/dev/null; then
+  compose exec -T postgres pg_dump -U "${POSTGRES_USER}" -Fc -d "${POSTGRES_DB}" > "${dump}"
+  if [[ ! -s "${dump}" ]] || ! compose exec -T postgres pg_restore -l < "${dump}" >/dev/null; then
     umask 022
     die "Pre-deploy PostgreSQL backup verification failed; aborting update."
   fi
@@ -196,12 +212,10 @@ previous_version="${ENV_VERSION}"
 printf '%s\n' "${previous_version}" > "${STATE_DIR}/previous-version"
 
 log "Building images for version ${new_version}"
-APP_VERSION="${new_version}" docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" \
-  build app migrator
+APP_VERSION="${new_version}" compose build app migrator
 
 log "Applying database migrations"
-APP_VERSION="${new_version}" docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" \
-  --profile tools run --rm --no-deps migrator npm run migrate
+APP_VERSION="${new_version}" compose --profile tools run --rm --no-deps migrator npm run migrate
 
 if grep -q '^APP_VERSION=' "${ENV_FILE}"; then
   sed -i "s/^APP_VERSION=.*/APP_VERSION=${new_version}/" "${ENV_FILE}"
@@ -210,9 +224,14 @@ else
 fi
 chmod 600 "${ENV_FILE}"
 
-log "Restarting app and Caddy with version ${new_version}"
-APP_VERSION="${new_version}" docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" \
-  up -d app caddy
+if [[ "${WEB_SERVER_MODE}" == "nginx" ]]; then
+  log "Restarting app for existing Nginx mode with version ${new_version}"
+  APP_VERSION="${new_version}" compose --profile caddy stop caddy >/dev/null 2>&1 || true
+  APP_VERSION="${new_version}" compose up -d app
+else
+  log "Restarting app and Caddy with version ${new_version}"
+  APP_VERSION="${new_version}" compose up -d app caddy
+fi
 
 if ! wait_for_app; then
   die "The new app did not become healthy. Old container logs were printed above; inspect with: docker compose logs app"
@@ -228,15 +247,21 @@ else
 fi
 
 log "Update complete: ${previous_version} -> ${new_version}"
+if [[ "${WEB_SERVER_MODE}" == "nginx" ]]; then
+  rollback_compose="docker compose -f \"${REPO_DIR}/compose.yaml\" -f \"${REPO_DIR}/compose.nginx.yaml\" --project-directory \"${REPO_DIR}\" up -d app"
+else
+  rollback_compose="docker compose -f \"${REPO_DIR}/compose.yaml\" --project-directory \"${REPO_DIR}\" up -d app caddy"
+fi
 cat <<EOF
 
 Version: ${new_version}
 Previous version: ${previous_version}
+Mode: ${WEB_SERVER_MODE}
 Repo: ${REPO_DIR}
 
 Rollback (only if the new database migration is backward-compatible):
   sed -i 's/^APP_VERSION=.*/APP_VERSION=${previous_version}/' "${ENV_FILE}"
-  APP_VERSION=${previous_version} docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" up -d app caddy
+  APP_VERSION=${previous_version} ${rollback_compose}
 
 If a migration is incompatible, restore the matching pre-deploy dump from:
   ${STATE_DIR}/backups/predeploy

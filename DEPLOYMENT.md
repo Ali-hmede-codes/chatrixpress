@@ -2,7 +2,7 @@
 
 This repository can be deployed to a fresh Ubuntu/Debian VPS with two scripts:
 
-- `setup.sh` — first-time installation. Installs Docker and the needed Linux packages, configures the firewall/swap, creates secrets, builds the app, starts PostgreSQL, runs migrations, creates the first admin, and starts the site behind Caddy with automatic HTTPS.
+- `setup.sh` — first-time installation. Installs Docker and the needed Linux packages, configures the firewall/swap, creates secrets, builds the app, starts PostgreSQL, runs migrations, creates the first admin, and starts the site behind Caddy with automatic HTTPS (or behind an existing host nginx when `WEB_SERVER_MODE=nginx`).
 - `update.sh` — pulls the latest GitHub code, makes a PostgreSQL backup, rebuilds the images, runs new migrations, restarts the app, and checks health.
 
 GitHub repository:
@@ -15,7 +15,7 @@ https://github.com/Ali-hmede-codes/chatrixpress
 
 1. Point your domain (for example `news.example.com`) to the VPS with an `A` record.
 2. Open inbound ports `80` and `443` in your VPS provider firewall.
-3. If the VPS already runs nginx/apache using ports 80/443, stop it first or configure it as the reverse proxy. `setup.sh` deliberately does **not** kill an existing web server. It will stop with a clear error if port 80 or 443 is busy.
+3. If the VPS already runs nginx/apache using ports 80/443, stop it first (Caddy mode) or use `WEB_SERVER_MODE=nginx` for coexistence mode. `setup.sh` deliberately does **not** kill an existing web server. It stops with a clear error if port 80 or 443 is busy in Caddy mode.
 4. The repository is currently private. On the VPS, clone it with your GitHub account/token or a deploy key:
 
 ```bash
@@ -98,7 +98,7 @@ At the end it prints the site URL, admin URL, admin email, and the admin-passwor
 
 ## Existing web server / existing site
 
-The setup uses Caddy directly on ports 80 and 443. If nginx is already serving another site on this VPS, `setup.sh` will stop with:
+The default setup uses Caddy directly on ports 80 and 443. If nginx is already serving another site on this VPS, `setup.sh` will stop with:
 
 ```text
 Port 80 or 443 is already in use by another web server ...
@@ -114,7 +114,22 @@ Choose one path:
   sudo bash setup.sh
   ```
 
-- **Keep the existing nginx site:** do not run Caddy. Configure nginx to reverse-proxy the new domain to the ChatrixPress app, or use a separate subdomain/server. This needs an nginx server block for ChatrixPress and an app port exposed on localhost. That integration is separate from the default Caddy path and should be planned before replacing an existing site.
+- **Keep the existing nginx site:** use the built-in Nginx mode. Set these values in `.env` (or in the first-run environment):
+
+  ```dotenv
+  WEB_SERVER_MODE=nginx
+  APP_HOST_PORT=4100
+  ```
+
+  Then re-run `sudo bash setup.sh`. In this mode Caddy is **not** started; the app is published only on `127.0.0.1:4100`, and setup writes an Nginx server-block snippet to:
+
+  ```text
+  /srv/chatrixpress/nginx/chatrixpress.conf
+  ```
+
+  Configure your existing Nginx or CloudPanel site to reverse-proxy the ChatrixPress domain to `http://127.0.0.1:4100` using that snippet (and set the real TLS certificate paths). The certificate must be issued by your panel/certbot; setup does not modify your host Nginx configuration. This keeps existing sites such as `alburkan.chatrix.vip` running.
+
+  To switch an existing Caddy deployment to Nginx mode later, edit `.env`, re-run `sudo bash setup.sh`, and configure Nginx. To switch back to Caddy, set `WEB_SERVER_MODE=caddy` and re-run setup (stop Nginx first if it owns ports 80/443).
 
 ## Updating
 
@@ -181,5 +196,6 @@ Re-running `sudo bash setup.sh` is safe: it reuses `.env`, existing media and ex
 | `/srv/chatrixpress/bootstrap.env` | Root-only first-admin bootstrap values |
 | `/srv/chatrixpress/app/.env` | Root-only production secrets (ignored by Git) |
 | `/srv/chatrixpress/deployed-version` | Last successfully deployed version |
+| `/srv/chatrixpress/nginx/chatrixpress.conf` | Generated reverse-proxy snippet when `WEB_SERVER_MODE=nginx` |
 
 Backups and Cloudflare setup are still incomplete compared with the production checklist in [`docs/13-deployment-and-operations.md`](docs/13-deployment-and-operations.md). Add an encrypted off-site backup before a real public launch.

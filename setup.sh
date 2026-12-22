@@ -4,7 +4,8 @@
 #
 # Installs Docker Engine + Compose, configures the host, generates secrets,
 # builds the app, starts PostgreSQL, applies migrations, creates the first
-# admin, and starts ChatrixPress behind Caddy with automatic HTTPS.
+# admin, and starts ChatrixPress behind Caddy (automatic HTTPS) or an existing
+# host Nginx reverse proxy (WEB_SERVER_MODE=nginx).
 #
 # Run from a cloned repo:
 #   sudo bash setup.sh
@@ -17,6 +18,8 @@
 #   ADMIN_PASSWORD="a-long-password"
 #   SETUP_FIREWALL=0
 #   SETUP_SWAP=0
+#   WEB_SERVER_MODE=caddy|nginx
+#   APP_HOST_PORT=4100
 #   CHATRIXPRESS_STATE_DIR=/srv/chatrixpress
 
 set -Eeuo pipefail
@@ -43,9 +46,12 @@ CLOUDFLARE_ZONE_ID="${CLOUDFLARE_ZONE_ID:-}"
 CLOUDFLARE_API_TOKEN="${CLOUDFLARE_API_TOKEN:-}"
 SETUP_FIREWALL="${SETUP_FIREWALL:-1}"
 SETUP_SWAP="${SETUP_SWAP:-1}"
+WEB_SERVER_MODE="${WEB_SERVER_MODE:-caddy}"
+APP_HOST_PORT="${APP_HOST_PORT:-4100}"
 
 FIRST_ENV_RUN=0
 ADMIN_CREDENTIALS_CREATED=0
+COMPOSE_FILES=()
 
 log() {
   printf '\n\033[1;36m==> %s\033[0m\n' "$*"
@@ -72,6 +78,21 @@ env_value() {
   local key="$1"
   local file="$2"
   sed -n "s/^${key}=//p" "$file" | tail -n 1
+}
+
+validate_web_mode() {
+  case "${WEB_SERVER_MODE}" in
+    caddy|nginx) ;;
+    *) die "WEB_SERVER_MODE must be caddy or nginx (got: ${WEB_SERVER_MODE})." ;;
+  esac
+  [[ "${APP_HOST_PORT}" =~ ^[0-9]+$ ]] || die "APP_HOST_PORT must be a numeric port."
+  if (( APP_HOST_PORT < 1024 || APP_HOST_PORT > 65535 )); then
+    die "APP_HOST_PORT must be between 1024 and 65535."
+  fi
+}
+
+compose() {
+  docker compose "${COMPOSE_FILES[@]}" --project-directory "${REPO_DIR}" "$@"
 }
 
 if [[ "${EUID}" -ne 0 ]]; then
@@ -238,6 +259,7 @@ create_env_file() {
   fi
   validate_email "${ACME_EMAIL}" "ACME_EMAIL"
   validate_email "${ADMIN_EMAIL:-admin@${SITE_DOMAIN}}" "ADMIN_EMAIL"
+  validate_web_mode
 
   local app_version
   app_version="$(git -C "${REPO_DIR}" rev-parse --short=12 HEAD 2>/dev/null || date -u +%Y%m%d%H%M%S)"
@@ -255,6 +277,8 @@ SITE_DOMAIN=${SITE_DOMAIN}
 ACME_EMAIL=${ACME_EMAIL}
 NEXT_PUBLIC_SERVER_URL=${next_public_url}
 APP_VERSION=${app_version}
+WEB_SERVER_MODE=${WEB_SERVER_MODE}
+APP_HOST_PORT=${APP_HOST_PORT}
 
 NODE_ENV=production
 PAYLOAD_SECRET=${payload_secret}
@@ -288,6 +312,12 @@ load_env_file() {
   POSTGRES_USER="$(env_value POSTGRES_USER "${ENV_FILE}")"
   POSTGRES_DB="$(env_value POSTGRES_DB "${ENV_FILE}")"
   MEDIA_HOST_PATH="$(env_value MEDIA_HOST_PATH "${ENV_FILE}")"
+  local configured_mode configured_port
+  configured_mode="$(env_value WEB_SERVER_MODE "${ENV_FILE}")"
+  configured_port="$(env_value APP_HOST_PORT "${ENV_FILE}")"
+  [[ -n "${configured_mode}" ]] && WEB_SERVER_MODE="${configured_mode}"
+  [[ -n "${configured_port}" ]] && APP_HOST_PORT="${configured_port}"
+  validate_web_mode
 
   validate_domain "${SITE_DOMAIN}"
   validate_email "${ACME_EMAIL}" "ACME_EMAIL"
@@ -296,6 +326,12 @@ load_env_file() {
     [[ -n "$(env_value "${key}" "${ENV_FILE}")" ]] || die "Missing or empty ${key} in ${ENV_FILE}."
   done
   APP_VERSION="${APP_VERSION:-local}"
+
+  COMPOSE_FILES=(-f "${REPO_DIR}/compose.yaml")
+  if [[ "${WEB_SERVER_MODE}" == "nginx" ]]; then
+    [[ -f "${REPO_DIR}/compose.nginx.yaml" ]] || die "compose.nginx.yaml is missing."
+    COMPOSE_FILES+=(-f "${REPO_DIR}/compose.nginx.yaml")
+  fi
 }
 
 create_bootstrap_admin_file() {
@@ -330,12 +366,21 @@ EOF
 }
 
 check_web_ports() {
-  if docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" ps --status running --services 2>/dev/null | grep -qx 'caddy'; then
+  if [[ "${WEB_SERVER_MODE}" == "nginx" ]]; then
+    if command -v ss >/dev/null 2>&1 && ss -ltnH 2>/dev/null | awk '{print $4}' | grep -Eq ":${APP_HOST_PORT}$"; then
+      if ! compose ps --status running --services 2>/dev/null | grep -qx 'app'; then
+        die "APP_HOST_PORT ${APP_HOST_PORT} is already in use. Set APP_HOST_PORT in .env to a free localhost port."
+      fi
+    fi
+    log "Web server mode: existing Nginx; Caddy will not be started. App loopback port: ${APP_HOST_PORT}"
+    return 0
+  fi
+  if compose ps --status running --services 2>/dev/null | grep -qx 'caddy'; then
     log "Existing ChatrixPress Caddy container is already using ports 80/443"
     return 0
   fi
   if command -v ss >/dev/null 2>&1 && ss -ltnH 2>/dev/null | awk '{print $4}' | grep -Eq ':(80|443)$'; then
-    die "Port 80 or 443 is already in use by another web server (for example nginx). Stop/remove it or point its config at ChatrixPress, then re-run setup.sh."
+    die "Port 80 or 443 is already in use by another web server (for example nginx). Stop it, or set WEB_SERVER_MODE=nginx in .env (or in the first-run environment), re-run setup.sh, and configure Nginx from the generated snippet."
   fi
 }
 
@@ -354,25 +399,23 @@ warn_if_dns_differs() {
 
 wait_for_postgres() {
   for _ in $(seq 1 60); do
-    if docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" \
-      exec -T postgres pg_isready -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" >/dev/null 2>&1; then
+    if compose exec -T postgres pg_isready -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" >/dev/null 2>&1; then
       return 0
     fi
     sleep 2
   done
-  docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" logs --tail=80 postgres || true
+  compose logs --tail=80 postgres || true
   die "PostgreSQL did not become ready in time."
 }
 
 wait_for_app() {
   for _ in $(seq 1 90); do
-    if docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" \
-      exec -T app node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" >/dev/null 2>&1; then
+    if compose exec -T app node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" >/dev/null 2>&1; then
       return 0
     fi
     sleep 2
   done
-  docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" logs --tail=120 app || true
+  compose logs --tail=120 app || true
   die "The app did not become healthy in time."
 }
 
@@ -384,6 +427,66 @@ wait_for_https() {
     sleep 3
   done
   return 1
+}
+
+write_nginx_snippet() {
+  local nginx_dir="${STATE_DIR}/nginx"
+  local nginx_file="${nginx_dir}/chatrixpress.conf"
+  install -d -m 755 "${nginx_dir}" "${STATE_DIR}/acme/.well-known/acme-challenge"
+  cat > "${nginx_file}" <<EOF
+# Generated by ChatrixPress setup.sh (${SITE_DOMAIN}).
+# Use this server block in your existing Nginx/CloudPanel configuration,
+# or copy its location blocks into the site's reverse-proxy config.
+# Replace the certificate paths with the files created by your panel/certbot.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${SITE_DOMAIN};
+
+    location /.well-known/acme-challenge/ {
+        root ${STATE_DIR}/acme;
+    }
+    location / {
+        return 301 https://\$host\$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name ${SITE_DOMAIN};
+
+    ssl_certificate     /etc/letsencrypt/live/${SITE_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${SITE_DOMAIN}/privkey.pem;
+
+    client_max_body_size 210m;
+
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+
+    location /api/internal/ {
+        return 404;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:${APP_HOST_PORT};
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_set_header X-Forwarded-Host \$host;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+        proxy_request_buffering off;
+    }
+}
+EOF
+  chmod 644 "${nginx_file}"
+  log "Nginx snippet written to ${nginx_file}"
 }
 
 install_docker
@@ -403,16 +506,14 @@ warn_if_dns_differs
 configure_firewall
 
 log "Building ChatrixPress images (version ${APP_VERSION})"
-docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" \
-  build --pull app migrator
+compose build --pull app migrator
 
 log "Starting PostgreSQL"
-docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" up -d postgres
+compose up -d postgres
 wait_for_postgres
 
 log "Applying database migrations"
-docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" \
-  --profile tools run --rm --no-deps migrator npm run migrate
+compose --profile tools run --rm --no-deps migrator npm run migrate
 
 if [[ -f "${BOOTSTRAP_ENV_FILE}" ]]; then
   ADMIN_NAME="$(env_value ADMIN_NAME "${BOOTSTRAP_ENV_FILE}")"
@@ -420,20 +521,30 @@ if [[ -f "${BOOTSTRAP_ENV_FILE}" ]]; then
   ADMIN_PASSWORD="$(env_value ADMIN_PASSWORD "${BOOTSTRAP_ENV_FILE}")"
   export ADMIN_NAME ADMIN_EMAIL ADMIN_PASSWORD
   log "Checking the first admin account"
-  docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" \
-    --profile tools run --rm --no-deps \
+  compose --profile tools run --rm --no-deps \
     -e ADMIN_NAME -e ADMIN_EMAIL -e ADMIN_PASSWORD \
     migrator npm run bootstrap:admin
 fi
 
-log "Starting app and Caddy"
-docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" up -d app caddy
+if [[ "${WEB_SERVER_MODE}" == "nginx" ]]; then
+  log "Starting app for existing Nginx mode (loopback port ${APP_HOST_PORT})"
+  compose --profile caddy stop caddy >/dev/null 2>&1 || true
+  compose up -d app
+else
+  log "Starting app and Caddy"
+  compose up -d app caddy
+fi
 wait_for_app
 
-if wait_for_https; then
-  log "HTTPS health check passed"
+if [[ "${WEB_SERVER_MODE}" == "nginx" ]]; then
+  write_nginx_snippet
+  warn "Existing Nginx must be configured with the generated snippet (or your panel's reverse-proxy UI) before the public/admin HTTPS URLs work."
 else
-  warn "Could not reach https://${SITE_DOMAIN}/api/health yet. Check that DNS points to this server and that ports 80/443 are open; Caddy will keep retrying TLS."
+  if wait_for_https; then
+    log "HTTPS health check passed"
+  else
+    warn "Could not reach https://${SITE_DOMAIN}/api/health yet. Check that DNS points to this server and that ports 80/443 are open; Caddy will keep retrying TLS."
+  fi
 fi
 
 printf '%s\n' "${APP_VERSION}" > "${DEPLOYED_FILE}"
@@ -444,6 +555,7 @@ cat <<EOF
 
 Site:      https://${SITE_DOMAIN}
 Admin:     https://${SITE_DOMAIN}/admin
+Mode:      ${WEB_SERVER_MODE}
 Admin email: ${ADMIN_EMAIL:-see ${BOOTSTRAP_ENV_FILE}}
 Admin password file: ${BOOTSTRAP_ENV_FILE}
 Media:     ${MEDIA_HOST_PATH}
@@ -458,6 +570,10 @@ Useful commands (from ${REPO_DIR}):
 
 Keep ${ENV_FILE} and ${BOOTSTRAP_ENV_FILE} private. Do not commit them.
 EOF
+
+if [[ "${WEB_SERVER_MODE}" == "nginx" ]]; then
+  printf '\nNginx reverse-proxy snippet: %s/nginx/chatrixpress.conf\n' "${STATE_DIR}"
+fi
 
 if [[ "${ADMIN_CREDENTIALS_CREATED}" == "1" ]]; then
   printf '\n\033[1;33mFirst admin password (save it now): %s\033[0m\n' "${ADMIN_PASSWORD}"

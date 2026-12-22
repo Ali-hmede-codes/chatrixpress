@@ -1,0 +1,9 @@
+# Extra Compose file used only when WEB_SERVER_MODE=nginx.
+# The existing host nginx terminates TLS and proxies to the loopback app port.
+services:
+  app:
+    ports:
+      - "127.0.0.1:${APP_HOST_PORT:-4100}:3000"
+
+  caddy:
+    profiles: ["caddy"]

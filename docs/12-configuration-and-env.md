@@ -25,6 +25,8 @@ Placeholders use `<...>`. Generate random secrets with a password manager or `op
 | `APP_VERSION` | compose | no | `2026.12.18-1` or git SHA | Image tag for rollback |
 | `SITE_DOMAIN` | caddy + Compose/setup | yes in production | `news.example.com` | Domain used by Caddy for automatic HTTPS; no scheme/path |
 | `ACME_EMAIL` | caddy + Compose/setup | yes | `admin@example.com` | Let's Encrypt account contact |
+| `WEB_SERVER_MODE` | compose/setup/update | no | `caddy` | `caddy` (default, ports 80/443) or `nginx` (existing host nginx, app published on loopback only) |
+| `APP_HOST_PORT` | nginx mode | no | `4100` | Localhost port for the app in `nginx` mode (`127.0.0.1:4100` → container `3000`) |
 | `NEXT_PUBLIC_SERVER_URL` | app (build-time inline + runtime) | yes | `https://<domain>` | No trailing slash. Used for canonical URLs/metadata/robots. Changing it requires image rebuild. |
 | `PAYLOAD_SECRET` | app | yes | 48+ random bytes | Signs Payload tokens. Rotating invalidates sessions. Never commit/log. |
 | `DATABASE_URI` | app | yes | `postgresql://chatrixpress:<url-encoded-db-password>@postgres:5432/chatrixpress` | Internal Compose hostname `postgres`. Prefer URL-safe DB password chars; if special chars, percent-encode. |
@@ -122,6 +124,8 @@ SITE_DOMAIN=example.com
 ACME_EMAIL=admin@example.com
 NEXT_PUBLIC_SERVER_URL=https://example.com
 APP_VERSION=local
+WEB_SERVER_MODE=caddy
+APP_HOST_PORT=4100
 
 # ---- App runtime ----
 NODE_ENV=production
