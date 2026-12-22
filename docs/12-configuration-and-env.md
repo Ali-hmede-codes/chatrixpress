@@ -1,17 +1,17 @@
 # 12 - Configuration and environment variables
 
 **Status:** Decided names and defaults. No real secrets in this file.
-**Rule:** `.env.example` mirrors this list with placeholders. Real values live in `/srv/chatrixpress/.env` (root/app group read-only) and `/etc/chatrixpress/backup.env` (root only) on the VPS, never in git.
+**Rule:** `.env.example` mirrors this list with placeholders. Real values live in `/srv/chatrixpress/app/.env` (root-only, `600`) and `/srv/chatrixpress/bootstrap.env` (root only, `600`) on the VPS, never in git. Off-site backup configuration is still pending.
 
 ## 1. Environment files on the VPS
 
 | File | Owner / mode | Read by | Contents |
 | --- | --- | --- | --- |
-| `/srv/chatrixpress/.env` | root:root or deploy user, `600` | Docker Compose interpolation, `app` via `env_file` | Runtime app + Postgres + Cloudflare purge secrets; Compose interpolation vars |
-| `/srv/chatrixpress/.env.build` (optional) | root, `600` | deploy script only | Public build arg values (e.g. `NEXT_PUBLIC_SERVER_URL`) if not exported from main env; no secrets |
+| `/srv/chatrixpress/app/.env` | root:root, `600` | Docker Compose interpolation, `app`/`migrator` via `env_file`, setup/update scripts | Runtime app + Postgres + Cloudflare purge + Compose interpolation vars |
+| `/srv/chatrixpress/bootstrap.env` | root:root, `600` | setup.sh / migrator `bootstrap:admin` | First-admin bootstrap values; not passed to the long-running app |
 | `/etc/chatrixpress/backup.env` | root:root, `600` | root backup script/timer | `PG*` connection values or DB container name, bucket repo URL, bucket keys, restic password file path |
 | `/etc/chatrixpress/restic-password` | root:root, `600` | restic via `--password-file` | restic repository password; copy stored off VPS in owner's password manager/offline sealed copy |
-| `/etc/chatrixpress/certs/origin.pem`, `origin-key.pem` | root, `644`/`600` | Caddy (mounted read-only) | Cloudflare Origin CA certificate and key |
+| `/etc/chatrixpress/certs/origin.pem`, `origin-key.pem` | optional future Cloudflare hardening | Caddy (mounted read-only in a future config) | Not used by the current automatic Let's Encrypt deployment |
 
 Do not reuse the backup env in the app container. The app's Cloudflare token can purge cache; backup keys can delete backups. Keep them separate.
 
@@ -23,6 +23,8 @@ Placeholders use `<...>`. Generate random secrets with a password manager or `op
 | --- | --- | --- | --- | --- |
 | `NODE_ENV` | app | yes (set by image/compose) | `production` | Do not override to development in prod |
 | `APP_VERSION` | compose | no | `2026.12.18-1` or git SHA | Image tag for rollback |
+| `SITE_DOMAIN` | caddy + Compose/setup | yes in production | `news.example.com` | Domain used by Caddy for automatic HTTPS; no scheme/path |
+| `ACME_EMAIL` | caddy + Compose/setup | yes | `admin@example.com` | Let's Encrypt account contact |
 | `NEXT_PUBLIC_SERVER_URL` | app (build-time inline + runtime) | yes | `https://<domain>` | No trailing slash. Used for canonical URLs/metadata/robots. Changing it requires image rebuild. |
 | `PAYLOAD_SECRET` | app | yes | 48+ random bytes | Signs Payload tokens. Rotating invalidates sessions. Never commit/log. |
 | `DATABASE_URI` | app | yes | `postgresql://chatrixpress:<url-encoded-db-password>@postgres:5432/chatrixpress` | Internal Compose hostname `postgres`. Prefer URL-safe DB password chars; if special chars, percent-encode. |
@@ -107,15 +109,17 @@ Record these in `payload.config.ts` / code and verify at build:
 | --- | --- | --- |
 | `APP_IMAGE` | `chatrixpress-app:${APP_VERSION:-local}` | Rollback by changing `APP_VERSION` |
 | `MEDIA_HOST_PATH` | `/srv/chatrixpress/media` | Bind mount source |
-| `CADDY_CERTS_DIR` | `/etc/chatrixpress/certs` | Mounted read-only |
+| `SITE_DOMAIN` / `ACME_EMAIL` | `news.example.com` / `admin@example.com` | Passed to Caddy; it obtains certificates automatically |
 | `CADDYFILE_PATH` | `./Caddyfile` | Or config path |
 | `POSTGRES_PORT` | not set in production | Never publish DB in production Compose |
-| `APP_BUILD_CONTEXT` | `.` | |
+| `APP_BUILD_CONTEXT` | `./backend` | |
 
 ## 6. `.env.example` (names only; implementation creates this)
 
 ```dotenv
 # ---- Public / build-time ----
+SITE_DOMAIN=example.com
+ACME_EMAIL=admin@example.com
 NEXT_PUBLIC_SERVER_URL=https://example.com
 APP_VERSION=local
 

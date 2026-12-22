@@ -77,7 +77,7 @@ done
 
 if [[ "${EUID}" -ne 0 ]]; then
   if command -v sudo >/dev/null 2>&1; then
-    exec sudo -E bash "$0" "$@"
+    exec sudo -E bash "${REPO_DIR}/update.sh" "$@"
   fi
   die "Run this script as root (or with sudo)."
 fi

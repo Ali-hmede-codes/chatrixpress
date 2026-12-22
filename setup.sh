@@ -76,7 +76,7 @@ env_value() {
 
 if [[ "${EUID}" -ne 0 ]]; then
   if command -v sudo >/dev/null 2>&1; then
-    exec sudo -E bash "$0" "$@"
+    exec sudo -E bash "${REPO_DIR}/setup.sh" "$@"
   fi
   die "Run this script as root (or with sudo)."
 fi
@@ -222,18 +222,18 @@ create_env_file() {
     return 0
   fi
   FIRST_ENV_RUN=1
-  if [[ ! -t 0 ]]; then
-    die ".env does not exist and stdin is not interactive. Re-run in a terminal or pre-create .env."
-  fi
 
   log "Configuring the production environment"
   if [[ -z "${SITE_DOMAIN}" ]]; then
+    [[ -t 0 ]] || die "SITE_DOMAIN is required when stdin is not interactive. Example: sudo -E SITE_DOMAIN=news.example.com bash setup.sh"
     read -r -p "Public domain (for example news.example.com): " SITE_DOMAIN
   fi
   SITE_DOMAIN="$(printf '%s' "${SITE_DOMAIN}" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
   validate_domain "${SITE_DOMAIN}"
   if [[ -z "${ACME_EMAIL}" ]]; then
-    read -r -p "Let's Encrypt email [admin@${SITE_DOMAIN}]: " ACME_EMAIL
+    if [[ -t 0 ]]; then
+      read -r -p "Let's Encrypt email [admin@${SITE_DOMAIN}]: " ACME_EMAIL
+    fi
     ACME_EMAIL="${ACME_EMAIL:-admin@${SITE_DOMAIN}}"
   fi
   validate_email "${ACME_EMAIL}" "ACME_EMAIL"
@@ -339,6 +339,19 @@ check_web_ports() {
   fi
 }
 
+warn_if_dns_differs() {
+  local resolved public_ip
+  resolved="$(getent ahostsv4 "${SITE_DOMAIN}" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ' || true)"
+  if [[ -z "${resolved}" ]]; then
+    warn "DNS for ${SITE_DOMAIN} does not resolve yet. Caddy cannot issue TLS until the domain points to this server."
+    return 0
+  fi
+  public_ip="$(curl -fsS --max-time 8 https://api.ipify.org 2>/dev/null || true)"
+  if [[ -n "${public_ip}" && " ${resolved} " != *" ${public_ip} "* ]]; then
+    warn "DNS for ${SITE_DOMAIN} resolves to [${resolved% }], but this server's public IPv4 is ${public_ip}. Ignore this if you use Cloudflare/a proxy."
+  fi
+}
+
 wait_for_postgres() {
   for _ in $(seq 1 60); do
     if docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" \
@@ -375,7 +388,6 @@ wait_for_https() {
 
 install_docker
 configure_swap
-configure_firewall
 
 create_env_file
 load_env_file
@@ -387,6 +399,8 @@ chown -R 1000:1000 "${MEDIA_HOST_PATH}"
 install -d -m 700 "${STATE_DIR}/backups/predeploy"
 
 check_web_ports
+warn_if_dns_differs
+configure_firewall
 
 log "Building ChatrixPress images (version ${APP_VERSION})"
 docker compose -f "${REPO_DIR}/compose.yaml" --project-directory "${REPO_DIR}" \

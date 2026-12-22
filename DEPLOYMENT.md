@@ -27,6 +27,30 @@ cd /srv/chatrixpress/app
 
 If you make the repository public, the same clone command works without GitHub credentials.
 
+### Private-repository authentication on the VPS
+
+If the clone asks for a password or fails, use one of these:
+
+**Option A — read-only deploy key (recommended):**
+
+```bash
+sudo ssh-keygen -t ed25519 -C "chatrixpress-vps" -f /root/.ssh/chatrixpress_deploy -N ""
+sudo cat /root/.ssh/chatrixpress_deploy.pub
+```
+
+Add that public key in GitHub: repository → **Settings → Deploy keys → Add deploy key** (read-only). Then:
+
+```bash
+sudo env GIT_SSH_COMMAND='ssh -i /root/.ssh/chatrixpress_deploy' \
+  git clone git@github.com:Ali-hmede-codes/chatrixpress.git /srv/chatrixpress/app
+cd /srv/chatrixpress/app
+sudo git config core.sshCommand 'ssh -i /root/.ssh/chatrixpress_deploy'
+```
+
+**Option B — HTTPS token:** use your GitHub username and a fine-grained personal access token as the password when cloning. The token needs read access to the `chatrixpress` repository.
+
+After either option, `update.sh` can fetch from `origin` without extra setup.
+
 ## First-time setup (from a bare VPS)
 
 Run as root:
@@ -48,6 +72,17 @@ It asks for:
 
 - your public domain;
 - the Let's Encrypt email address (defaults to `admin@<domain>`).
+
+For a fully non-interactive install, provide the values through the environment:
+
+```bash
+cd /srv/chatrixpress/app
+sudo -E SITE_DOMAIN=news.example.com ACME_EMAIL=admin@example.com \
+  ADMIN_EMAIL=owner@example.com ADMIN_PASSWORD='a-long-strong-password' \
+  bash setup.sh
+```
+
+Optional switches: `SETUP_FIREWALL=0` and `SETUP_SWAP=0` skip those host steps. `SITE_TIMEZONE` defaults to `UTC`.
 
 Then it:
 

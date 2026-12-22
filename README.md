@@ -74,6 +74,8 @@ sudo bash update.sh
 
 The scripts install Docker and all host dependencies from scratch, generate production secrets, apply migrations, create the first admin, configure automatic HTTPS with Caddy, and preserve the database and media across updates. Read [`DEPLOYMENT.md`](DEPLOYMENT.md) first, especially the note about existing nginx/apache servers on ports 80/443.
 
+The GitHub repository is currently private, so the VPS clone needs GitHub authentication (deploy key or token); [`DEPLOYMENT.md`](DEPLOYMENT.md) shows both options. Do not run the setup on a VPS that already serves another site on ports 80/443 until you decide whether to stop it or add an nginx reverse-proxy.
+
 ## Decisions the reader must know first
 
 These differ from, or add to, the original brief. Each is recorded as an ADR and a conflict resolution.
@@ -97,6 +99,7 @@ These differ from, or add to, the original brief. Each is recorded as an ADR and
 | Simpler article editor | Tabbed content/advanced/SEO form, automatic excerpt/related articles/slug/date/SEO, free-form hashtag input with existing-tag suggestions and alias-aware reuse before creation, direct video upload, admin-only fields hidden from authors, legacy manual related field hidden. | Owner said the previous form was too detailed and asked for automatic related articles, custom hashtags, and direct video upload (ADR-0010, ADR-0025). |
 | Admin shell | Plain Payload login form with only the site-name wordmark; custom grouped navigation and dashboard; API tab/view hidden on every collection and global; iPhone-style field switches; authors see only Articles while other admin content routes redirect to Articles; mobile nav is a full-screen overlay with its own close button; less-used settings sit under collapsed advanced groups; Media opens as an image-card gallery, Categories/Tags as cards, Videos as play cards, Users/Pages as cards with role/status badges, Forms/Form Submissions/Redirects as cards, and Search Index as cards with the preserved إعادة الفهرسة action, each list with a table toggle that preserves bulk actions; Homepage/Breaking News/Header/Footer rows show meaningful Arabic labels and start collapsed; the user public-profile group is collapsed; the article editor shows live word/character/reading stats and a larger writing area, with alignment/indent rendered on public articles; relation pickers keep their selectable tables; admin/browser titles follow `site-settings.siteName`. | Owner asked for a simple login, to remove the clickable API surface, sync the admin name with the site, and then a custom, easier admin with simpler settings delivered tab by tab (ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024). |
 | SEO automation | Automatic effective metadata + one escaped JSON-LD `@graph` per page from real data (organization, website, page, breadcrumb, article subtypes, listings), sitemaps, Arabic canonicals. | Solid press SEO without manual schema work or fake structured data. |
+| VPS deployment | Docker Compose (`postgres`, `app`, `caddy`) from Node 24 and PostgreSQL 18.7 images; automatic Let's Encrypt HTTPS via Caddy; `setup.sh` installs Docker and all host dependencies, generates secrets, migrates, and creates the first admin; `update.sh` pulls GitHub, dumps the DB, rebuilds, migrates, restarts, and checks health. | Owner asked to upload to GitHub and a fresh Linux VPS with automatic setup and multi-step updates (ADR-0027). |
 | Extra tooling | No Redis, no S3 adapter, no Sentry, no Import/Export plugin, no RSS, no video transcoding/thumbnails, no newsletter/ads/comments, no reader accounts, no analytics scripts in v1. | Scope control; see the realistic schedule in [`docs/15-roadmap-and-backlog.md`](docs/15-roadmap-and-backlog.md). |
 
 ## Expanded v1 scope (owner-requested)
@@ -105,7 +108,7 @@ The owner expanded v1 after the original brief: Arabic-first URLs, managed hasht
 
 ## Build sequence and current position
 
-- **Scaffold, backend core, and feature modules:** implemented in `backend/` (see the review for verified behavior). Cloudflare and the full container/live launch spikes are not yet evidenced.
+- **Scaffold, backend core, and feature modules:** implemented in `backend/` (see the review for verified behavior). Docker build and the local container stack are verified; Cloudflare and the production VPS launch are not yet evidenced.
 - **Deployment skeleton:** present (`backend/Dockerfile`, `compose.yaml`, `Caddyfile`, `setup.sh`, `update.sh`, first-admin bootstrap, PostgreSQL pre-deploy dumps). Off-site backup timer/restic, Cloudflare setup, and restore drill are still pending.
 - **Frontend, SEO, and launch hardening:** public routes, metadata/JSON-LD, sitemaps, search, contact, and preview exist; live Cloudflare cache tests, load test, restore drill, full browser e2e, and owner sign-off remain.
 

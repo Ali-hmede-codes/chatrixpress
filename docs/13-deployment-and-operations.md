@@ -1,6 +1,6 @@
 # 13 - Deployment, operations, backups, and runbooks
 
-**Status:** Implemented for Docker/VPS deployment (23 Dec 2026); off-site backup timer, Cloudflare zone/origin setup, and restore drill remain pending. See [`DEPLOYMENT.md`](../DEPLOYMENT.md) for the operational commands; the rest of this document is the target runbook and includes future hardening steps not yet automated.
+**Status:** Implemented and locally validated for Docker/VPS deployment (23 Dec 2026); host-level provisioning still needs a real VPS run. Off-site backup timer, Cloudflare zone/origin setup, and restore drill remain pending. See [`DEPLOYMENT.md`](../DEPLOYMENT.md) for the operational commands; the rest of this document is the target runbook and includes future hardening steps not yet automated.
 **Verify at build/deploy:** Caddy/Compose current syntax, existing nginx conflict handling, Cloudflare Origin CA/IP ranges, restic current commands, bucket provider S3/restic compatibility.
 
 ## Implementation notes (23 Dec 2026)
