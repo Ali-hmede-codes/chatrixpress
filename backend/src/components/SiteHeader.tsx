@@ -6,6 +6,11 @@ import { formatLongDate } from '@/lib/format'
 import {
   buildHeaderNavigation,
 } from '@/lib/header-nav'
+import {
+  headerLogoAspectRatio,
+  headerShowsSiteName,
+  normalizeHeaderLogoAspect,
+} from '@/lib/header-logo'
 import { MediaImage } from './MediaImage'
 import { MobileMenu, type NavItem } from './MobileMenu'
 import { CaretDownIcon, SearchIcon } from './icons'
@@ -162,6 +167,8 @@ export function SiteHeader({
   categories: CategoryNode[]
 }) {
   const logo = relationDoc(header?.logo)
+  const logoAspect = normalizeHeaderLogoAspect(header?.logoAspectRatio)
+  const showSiteName = headerShowsSiteName(header?.showSiteName, Boolean(logo))
   const manualItems = filterNavItems(header?.navItems, flags)
   const showCategories = header?.showCategories !== false
   const items: NavItem[] = buildHeaderNavigation({
@@ -195,21 +202,27 @@ export function SiteHeader({
       <div className="site-container site-header-inner">
         <Link href="/" className="site-brand" aria-label={`${siteName} - الصفحة الرئيسية`}>
           {logo ? (
-            <span className="site-brand-logo">
+            <span
+              className="site-brand-logo"
+              style={{ aspectRatio: headerLogoAspectRatio(logoAspect, logo) }}
+              data-logo-ratio={logoAspect}
+            >
               <MediaImage
                 media={logo}
                 preferredSize="thumbnail"
-                sizes="44px"
+                sizes="176px"
                 alt={typeof logo.alt === 'string' && logo.alt.trim() ? logo.alt : siteName}
-                cover
+                fit="contain"
               />
             </span>
           ) : (
             <span className="site-brand-mark" aria-hidden="true" />
           )}
-          <span className="site-brand-name" dir="auto">
-            {siteName}
-          </span>
+          {showSiteName ? (
+            <span className="site-brand-name" dir="auto">
+              {siteName}
+            </span>
+          ) : null}
         </Link>
 
         <nav className="site-nav" aria-label="التنقل الرئيسي">

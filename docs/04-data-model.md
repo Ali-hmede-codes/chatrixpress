@@ -388,7 +388,9 @@ Hooks: `afterRead` fills missing automatic root-category rows; `beforeChange` re
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `logo` | relationship `media` | no | Falls back to site name text |
+| `logo` | relationship `media` | no | Public header logo. Falls back to site name text when empty. |
+| `showSiteName` | checkbox, default true | no | When false and a logo exists, the header renders the logo only; without a logo the site name stays visible as fallback. |
+| `logoAspectRatio` | select, default `original` | no | Header logo frame: `original` (uses uploaded media width/height), `1:1`, `4:3`, or `16:9`. The image is fitted with `object-fit: contain` so logos are not cropped or stretched. Added by migration `20261223_133519_add_header_logo_display`. |
 | `showCategories` | checkbox, default true | no | Automatically add top-level categories (maximum 8, remainder in **المزيد**) with recursive child dropdowns. Added by migration `20261222_124445_add_header_categories_and_nav_order`. |
 | `categoriesPosition` | select, default `after` | no | `after` manual links, `before` manual links, or `only` automatic categories. |
 | `navItems` | array | no | Manual additional links: `label` (text, Arabic), `url` (text, site-relative or https), `newTab` (checkbox). Max 8. Links matching automatic category paths are hidden while categories are enabled. |

@@ -758,6 +758,80 @@ describe('admin permissions', () => {
   })
 })
 
+describe('header logo display', () => {
+  it('lets an admin hide the site name and choose a logo aspect ratio', async () => {
+    const response = await api('/api/globals/header?depth=0')
+    expect(response.status).toBe(200)
+    const original = (response.body ?? {}) as Json
+    const mediaRes = await api('/api/media?limit=20&depth=0&sort=id')
+    const mediaDocs = (mediaRes.body?.docs as Json[] | undefined) ?? []
+    const logo = mediaDocs.find(
+      (media) =>
+        Number(media.width) > 0 &&
+        Number(media.height) > 0 &&
+        Number(media.width) !== Number(media.height),
+    )
+    if (!logo) throw new Error('Integration tests require a non-square seeded media image.')
+
+    const editable = {
+      logo: original.logo ?? null,
+      showSiteName: original.showSiteName ?? true,
+      logoAspectRatio: original.logoAspectRatio ?? 'original',
+      showCategories: original.showCategories ?? true,
+      categoriesPosition: original.categoriesPosition ?? 'after',
+      navItems: original.navItems ?? [],
+      showSearch: original.showSearch ?? true,
+    }
+
+    try {
+      const update = await api('/api/globals/header', {
+        method: 'POST',
+        token: admin.token,
+        body: {
+          ...editable,
+          logo: logo.id,
+          showSiteName: false,
+          logoAspectRatio: '16:9',
+        },
+      })
+      expect(update.status).toBe(200)
+
+      const persisted = await api('/api/globals/header?depth=0')
+      expect(persisted.body?.showSiteName).toBe(false)
+      expect(persisted.body?.logoAspectRatio).toBe('16:9')
+      expect(String(authorIdOf(persisted.body?.logo))).toBe(String(logo.id))
+
+      const page = await html('/')
+      expect(page.status).toBe(200)
+      expect(page.text).toContain('class="site-brand-logo"')
+      expect(page.text).toContain('data-logo-ratio="16:9"')
+      expect(page.text).not.toContain('class="site-brand-name"')
+
+      for (const ratio of ['1:1', '4:3', 'original']) {
+        const ratioUpdate = await api('/api/globals/header', {
+          method: 'POST',
+          token: admin.token,
+          body: { ...editable, logo: logo.id, showSiteName: false, logoAspectRatio: ratio },
+        })
+        expect(ratioUpdate.status, ratio).toBe(200)
+        const ratioPage = await html('/')
+        expect(ratioPage.text, ratio).toContain(`data-logo-ratio="${ratio}"`)
+      }
+    } finally {
+      const restore = await api('/api/globals/header', {
+        method: 'POST',
+        token: admin.token,
+        body: editable,
+      })
+      expect(restore.status).toBe(200)
+    }
+
+    const restored = await api('/api/globals/header?depth=0')
+    expect(restored.body?.showSiteName).toBe(editable.showSiteName)
+    expect(restored.body?.logoAspectRatio).toBe(editable.logoAspectRatio)
+  })
+})
+
 describe('article inline images', () => {
   it('renders two inline upload nodes inside one published article', async () => {
     const mediaRes = await api('/api/media?limit=2&depth=0&sort=id')

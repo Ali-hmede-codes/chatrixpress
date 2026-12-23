@@ -93,6 +93,7 @@ export function MediaImage({
   priority = false,
   className,
   cover = false,
+  fit,
 }: {
   media: unknown
   preferredSize?: string
@@ -102,9 +103,12 @@ export function MediaImage({
   className?: string
   /** Fill a fixed aspect-ratio parent and crop with object-fit: cover. */
   cover?: boolean
+  /** Fill a fixed frame without cropping by using object-fit: contain. */
+  fit?: 'cover' | 'contain'
 }) {
   const resolved = resolveMediaForDisplay(media, preferredSize, alt)
   if (!resolved) return null
+  const objectFit = fit ?? (cover ? 'cover' : undefined)
   return (
     <Image
       src={resolved.src}
@@ -117,8 +121,8 @@ export function MediaImage({
       className={className}
       style={{
         width: '100%',
-        height: cover ? '100%' : 'auto',
-        objectFit: cover ? 'cover' : undefined,
+        height: objectFit ? '100%' : 'auto',
+        objectFit,
         borderRadius: 'var(--radius)',
       }}
     />

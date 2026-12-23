@@ -123,3 +123,4 @@ Do not silently change a **Decided** item. Add an ADR that supersedes the old on
 - [`adr/0026-public-author-design-and-header-menu-style.md`](adr/0026-public-author-design-and-header-menu-style.md)
 - [`adr/0027-vps-docker-setup-and-update-automation.md`](adr/0027-vps-docker-setup-and-update-automation.md)
 - [`adr/0028-author-breaking-news-and-own-profile.md`](adr/0028-author-breaking-news-and-own-profile.md)
+- [`adr/0029-flexible-header-logo-and-aspect-ratios.md`](adr/0029-flexible-header-logo-and-aspect-ratios.md)

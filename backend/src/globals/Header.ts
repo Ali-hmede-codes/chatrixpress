@@ -2,6 +2,7 @@ import type { GlobalConfig } from 'payload'
 
 import { adminOnly, anyone, hiddenFromAuthors } from '../access'
 import { purgeEverythingAfterSave, validateNavUrl } from '../hooks/globals'
+import { HEADER_LOGO_ASPECT_OPTIONS } from '../lib/header-logo'
 
 export const Header: GlobalConfig = {
   slug: 'header',
@@ -27,7 +28,29 @@ export const Header: GlobalConfig = {
       relationTo: 'media',
       label: 'شعار الموقع',
       admin: {
-        description: 'اختياري. عند تركه فارغًا يُعرض اسم الموقع نصًا.',
+        description:
+          'اختياري. ارفع الشعار من الوسائط. عند تركه فارغًا يُعرض اسم الموقع نصًا.',
+      },
+    },
+    {
+      name: 'showSiteName',
+      type: 'checkbox',
+      label: 'إظهار اسم الموقع بجانب الشعار',
+      defaultValue: true,
+      admin: {
+        description:
+          'أوقفه لعرض الشعار فقط. إذا لم يوجد شعار يبقى اسم الموقع ظاهرًا كبديل.',
+      },
+    },
+    {
+      name: 'logoAspectRatio',
+      type: 'select',
+      label: 'أبعاد الشعار',
+      defaultValue: 'original',
+      options: HEADER_LOGO_ASPECT_OPTIONS,
+      admin: {
+        description:
+          'اختر إطار عرض الشعار. «أبعاد الشعار الأصلية» تحافظ على نسبة الصورة دون قص، أما 1:1 و4:3 و16:9 فتحتوي الشعار كاملًا داخل الإطار المحدد.',
       },
     },
     {

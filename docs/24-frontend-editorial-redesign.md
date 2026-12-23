@@ -22,6 +22,12 @@ No public dark mode, dark breaking board, engagement counters, ads, newsletter, 
 
 ## 2. What changed
 
+### Flexible header logo (23 Dec 2026, ADR-0029)
+
+- **الترويسة** now has an **إظهار اسم الموقع بجانب الشعار** switch (on by default). Turn it off to render only the uploaded logo; if no logo is set, the site name stays as the fallback so the header is never empty.
+- **أبعاد الشعار** offers **أبعاد الشعار الأصلية (تلقائي)**, **مربع (1:1)**, **أفقي (4:3)**, and **عريض (16:9)**. The original option reads the media width/height and matches the logo exactly; preset options set the frame aspect ratio. The image uses `object-fit: contain`, never `cover`, so wide or tall logos are not cropped or stretched.
+- Desktop logo height remains 2.75rem with a max width of 11rem (mobile 2.35rem / max 9rem); the width follows the chosen ratio. Verified at 1600px and 390px with the seeded 1200×630 logo: frame ratios measured 1.9045 (original), 1.0, 1.3331, and 1.7777, no page overflow, no console errors, admin labels and switch/select present, and the no-logo fallback still shows the site name.
+
 ### Masthead and footer
 
 - `SiteHeader`: slim primary-color top bar with the Arabic date and site description; configured social links from the footer global render as icon links; cleaner brand/nav/search layout with icon search and icon mobile-menu trigger.

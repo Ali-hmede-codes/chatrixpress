@@ -126,15 +126,20 @@ a {
 .site-brand-logo {
   display: inline-flex;
   align-items: center;
-  width: 2.75rem;
+  justify-content: center;
+  width: auto;
   height: 2.75rem;
+  max-width: 11rem;
+  aspect-ratio: 1 / 1;
   overflow: hidden;
   flex-shrink: 0;
 }
 
 .site-brand-logo img {
+  width: 100%;
+  height: 100%;
   border-radius: var(--radius);
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .site-nav {
@@ -1065,8 +1070,10 @@ a {
 }
 
 .site-brand-logo {
-  width: 2.75rem;
   height: 2.75rem;
+  max-width: 11rem;
+  aspect-ratio: 1 / 1;
+  justify-content: center;
   flex-shrink: 0;
   overflow: hidden;
 }
@@ -1075,7 +1082,7 @@ a {
   width: 100%;
   height: 100%;
   border-radius: var(--radius);
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .site-brand-mark {
@@ -4440,8 +4447,8 @@ a.section-chip:hover {
   }
 
   .site-brand-logo {
-    width: 2.35rem;
     height: 2.35rem;
+    max-width: 9rem;
   }
 
   .header-action {
