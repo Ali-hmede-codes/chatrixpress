@@ -1,5 +1,9 @@
 import type { Field } from 'payload'
 
+import {
+  QUICK_NEWS_HEADLINE_MAX_LENGTH,
+  QUICK_NEWS_URL_MAX_LENGTH,
+} from './lib'
 import { isSafeNavUrl } from '@/lib/validation'
 
 /** Shared fields for quick editorial headlines that do not need an article. */
@@ -19,7 +23,7 @@ export const quickNewsFields: Field[] = [
     type: 'text',
     required: true,
     label: 'نص الخبر',
-    maxLength: 220,
+    maxLength: QUICK_NEWS_HEADLINE_MAX_LENGTH,
     admin: {
       placeholder: 'عاجل: ...',
     },
@@ -28,7 +32,7 @@ export const quickNewsFields: Field[] = [
     name: 'url',
     type: 'text',
     label: 'الرابط (اختياري)',
-    maxLength: 500,
+    maxLength: QUICK_NEWS_URL_MAX_LENGTH,
     admin: {
       description: 'مسار داخلي يبدأ بـ / أو رابط https://. اتركه فارغًا لعرض النص فقط.',
     },

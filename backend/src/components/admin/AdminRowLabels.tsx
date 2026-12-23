@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 type UnknownRecord = {
   category?: unknown
   headline?: unknown
+  id?: unknown
   label?: unknown
   layout?: unknown
   platform?: unknown
@@ -135,12 +136,15 @@ export function HomepageSectionRowLabel() {
     text(inlineCategory?.title) ||
     (categoryId !== undefined && categoryId !== null ? titles[String(categoryId)] : '')
   const layoutLabel = SECTION_LAYOUT_LABELS[text(data?.layout)] || ''
+  const automatic =
+    typeof data?.id === 'string' && data.id.startsWith('auto-homepage-section-')
   const fallback = `قسم ${rowNumberLabel(rowNumber)}`
+  const metaLabel = [automatic ? 'تلقائي' : '', layoutLabel].filter(Boolean).join(' · ')
 
   return (
     <span className="cp-row-label" title={categoryTitle || undefined}>
       {categoryTitle || fallback}
-      {layoutLabel ? <span className="cp-row-label__meta"> · {layoutLabel}</span> : null}
+      {metaLabel ? <span className="cp-row-label__meta"> · {metaLabel}</span> : null}
     </span>
   )
 }

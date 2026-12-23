@@ -4,12 +4,19 @@ import type {
   GlobalBeforeChangeHook,
 } from 'payload'
 
-import { purgeUrls } from '@/lib/cloudflare'
-import { filterActiveQuickNewsRows, stampQuickNewsAddedAt } from './lib'
+import { purgeUrls } from '../../lib/cloudflare'
+import {
+  filterActiveQuickNewsRows,
+  sortQuickNewsNewestFirst,
+  stampQuickNewsAddedAt,
+} from './lib'
 
 type QuickNewsDoc = {
   items?: Array<Record<string, unknown>>
 }
+
+/** Read the persisted rows, including expired ones, for the cleanup task. */
+export const SKIP_QUICK_NEWS_READ_FILTER = 'skipQuickNewsReadFilter'
 
 /** Stamp new rows once, preserve existing timestamps, and prune expired rows. */
 export const stampAndPruneQuickNews: GlobalBeforeChangeHook = ({
@@ -29,18 +36,21 @@ export const stampAndPruneQuickNews: GlobalBeforeChangeHook = ({
   )
   return {
     ...(data as Record<string, unknown>),
-    items: filterActiveQuickNewsRows(stamped, now),
+    items: sortQuickNewsNewestFirst(filterActiveQuickNewsRows(stamped, now)),
   }
 }
 
 /** Never expose expired manual headlines to the site or the admin list. */
-export const filterExpiredQuickNewsAfterRead: GlobalAfterReadHook = ({ doc }) => {
+export const filterExpiredQuickNewsAfterRead: GlobalAfterReadHook = ({ doc, req }) => {
+  if (req.context?.[SKIP_QUICK_NEWS_READ_FILTER] === true) return doc
   const current = doc as QuickNewsDoc | null | undefined
   if (!current || !Array.isArray(current.items)) return doc
   return {
     ...(doc as Record<string, unknown>),
-    items: filterActiveQuickNewsRows(
-      current.items as Array<Record<string, unknown>>,
+    items: sortQuickNewsNewestFirst(
+      filterActiveQuickNewsRows(
+        current.items as Array<Record<string, unknown>>,
+      ),
     ),
   }
 }

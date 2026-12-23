@@ -22,6 +22,8 @@ import { Videos } from './features/article-video/collections/Videos'
 import { Tags } from './features/tags/collections/Tags'
 import { getHashtags, resolveHashtags } from './features/tags/endpoints/hashtags'
 import { videoEmbedBlock } from './features/article-video/videoEmbedBlock'
+import { quickAddBreakingNews } from './features/quick-news/endpoint'
+import { pruneExpiredBreakingNews } from './features/quick-news/cleanup'
 import { DesignSettings } from './globals/DesignSettings'
 import { FeatureFlags } from './globals/FeatureFlags'
 import { Footer } from './globals/Footer'
@@ -94,6 +96,7 @@ export default buildConfig({
   endpoints: [
     { path: '/hashtags', method: 'get', handler: getHashtags },
     { path: '/hashtags', method: 'post', handler: resolveHashtags },
+    { path: '/breaking-news/quick-add', method: 'post', handler: quickAddBreakingNews },
   ],
   editor: lexicalEditor({
     admin: {
@@ -126,6 +129,22 @@ export default buildConfig({
       run: ({ req }) => isAdminUser(req.user),
     },
     autoRun: [{ cron: '* * * * *', queue: 'default' }],
+    tasks: [
+      {
+        slug: 'pruneExpiredBreakingNews',
+        label: 'حذف الأخبار العاجلة المنتهية',
+        retries: 2,
+        schedule: [{ cron: '0 */5 * * * *', queue: 'default' }],
+        outputSchema: [
+          {
+            name: 'removed',
+            type: 'number',
+            label: 'عدد الأخبار المحذوفة',
+          },
+        ],
+        handler: pruneExpiredBreakingNews,
+      },
+    ],
   },
   i18n: {
     supportedLanguages: { ar },

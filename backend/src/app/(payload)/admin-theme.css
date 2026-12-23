@@ -3516,3 +3516,139 @@ textarea#field-excerpt {
     padding: 0.85rem;
   }
 }
+
+/* ---------- Breaking news: instant quick-add ---------- */
+
+.cp-breaking-quick-add {
+  margin-block: 0.75rem 1.5rem;
+  padding: 1rem 1.05rem;
+  border: 1px solid var(--admin-line);
+  border-inline-start: 4px solid var(--admin-accent);
+  border-radius: var(--admin-radius-m);
+  background: var(--admin-surface);
+  box-shadow: 0 8px 24px rgb(20 29 33 / 0.04);
+}
+
+.cp-breaking-quick-add__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.9rem;
+  margin-block-end: 0.8rem;
+}
+
+.cp-breaking-quick-add__head h2 {
+  margin: 0;
+  color: var(--admin-ink);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.cp-breaking-quick-add__head p {
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 0.8rem;
+  line-height: 1.7;
+}
+
+.cp-breaking-quick-add__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: end;
+}
+
+.cp-breaking-quick-add__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  color: var(--admin-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.cp-breaking-quick-add__field input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--admin-line-strong);
+  border-radius: var(--admin-radius-s);
+  background: #fff;
+  color: var(--admin-ink);
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.cp-breaking-quick-add__field input::placeholder {
+  color: #9a948a;
+  opacity: 1;
+}
+
+.cp-breaking-quick-add__field input:hover {
+  border-color: #b8b1a6;
+}
+
+.cp-breaking-quick-add__field input:focus-visible {
+  outline: 2px solid var(--admin-primary);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.cp-breaking-quick-add__field input:disabled {
+  background: #f5f2ed;
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.cp-breaking-quick-add__url {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+}
+
+.cp-breaking-quick-add__submit {
+  min-height: 42px;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: var(--admin-radius-s);
+  background: var(--admin-accent);
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cp-breaking-quick-add__submit:hover:not(:disabled) {
+  background: #941b13;
+}
+
+.cp-breaking-quick-add__submit:focus-visible {
+  outline: 2px solid var(--admin-primary);
+  outline-offset: 2px;
+}
+
+.cp-breaking-quick-add__submit:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.cp-breaking-quick-add__error {
+  margin: 0.6rem 0 0;
+  color: var(--admin-accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+@media (max-width: 800px) {
+  .cp-breaking-quick-add__form {
+    grid-template-columns: 1fr;
+  }
+
+  .cp-breaking-quick-add__submit {
+    width: 100%;
+  }
+}

@@ -94,6 +94,20 @@ No public dark mode, dark breaking board, engagement counters, ads, newsletter, 
 - Field names, data paths, SVG/UI access rules, and public behavior are unchanged. No schema migration is needed. Chrome/CDP verified the compact 1600px views, the section/header/footer/breaking labels, a closed Footer extras group, and 390px checks with no horizontal overflow.
 - Screenshots: `docs/assets/admin-2026-12-22-content-globals/homepage.png`, `header.png`, `footer.png`, `breaking-news.png`, `homepage-mobile.png`, `header-mobile.png`, and `footer-mobile.png`.
 
+### Automatic homepage category sections (23 Dec 2026)
+
+- The owner asked for a little homepage customization without manually adding every category. The homepage now has **إضافة أقسام التصنيفات تلقائيًا** (default on) and an **تصنيفات مستبعدة من الصفحة الرئيسية** relationship list.
+- On every homepage/admin read, missing top-level categories are appended as section rows in the same `navOrder`/creation order used by the header, up to 8 total sections. Existing rows keep their design, order, and optional child-category targeting; auto-added rows default to `cards`, limit 4, and subcategory chips on.
+- Removing a section row while automatic mode is on stores that category in **تصنيفات مستبعدة من الصفحة الرئيسية**, so it stays removed on subsequent reads. Clearing that exclusion (or adding the category back as a row) restores it. Turning automatic mode off preserves the stored rows and stops auto-add/exclusion tracking.
+- The section array label now marks auto-generated rows with **تلقائي** alongside their short design label. No manual article counts changed. Implemented in `src/features/homepage-sections/auto.ts` with hook wiring in `src/globals/Homepage.ts`; migration `20261223_120311_add_automatic_homepage_sections`; unit coverage in `tests/unit/homepage-sections-auto.test.ts`.
+
+### Ticker sources and instant breaking news (23 Dec 2026)
+
+- Added per-bar source controls in **الصفحة الرئيسية**: `topBarSource` for the animated **آخر الأخبار** bar and `tickerSource` for **على مدار الساعة**. Both default to `both` (breaking headlines + latest articles) and also offer `breakingOnly` and `latestOnly`. The breaking-only top bar is labelled **الأخبار العاجلة**.
+- Added an **إضافة خبر عاجل فورًا** quick-add form above the **الأخبار العاجلة** list. It posts the headline (and optional safe link) to the admin-only `POST /api/breaking-news/quick-add` endpoint, which updates the global immediately; no global Save click is needed. A newly created row appears at the top because quick-news rows are now sorted newest-added first on save/read and in public normalization.
+- Added the scheduled Payload task `pruneExpiredBreakingNews` (every 5 minutes on the default queue) to physically remove rows older than 24 hours without an admin save. Reads still hide expired rows immediately at 24 hours, so the visible expiry is exact while storage cleanup runs on the schedule.
+- Admin-only upload/edit restrictions remain enforced server-side: guests and authors get 403 from the quick-add endpoint, unsafe URLs are rejected, and existing `breaking`/`showBreaking` gating still applies. Migration `20261223_121600_add_homepage_ticker_sources` adds the two source enums/columns plus the Payload job metadata/enum updates required by the scheduled task; unit tests cover source mapping, newest-first ordering, quick-add authorization/insertion, read filtering, and cleanup.
+
 ### Users and Pages cards (22 Dec 2026, ADR-0022 pattern)
 
 - `UserGallery.tsx` shows each staff account as a card with an initial avatar, name, role badge (مسؤول/كاتب), LTR-isolated email, and editorial title. `PageGallery.tsx` shows each page with an icon, title, published/draft badge, path, and LTR last-update date.

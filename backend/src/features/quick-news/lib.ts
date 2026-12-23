@@ -1,6 +1,8 @@
 import { isSafeNavUrl } from '../../lib/validation'
 
 export const QUICK_NEWS_TTL_HOURS = 24
+export const QUICK_NEWS_HEADLINE_MAX_LENGTH = 220
+export const QUICK_NEWS_URL_MAX_LENGTH = 500
 const HOUR_MS = 60 * 60 * 1000
 
 export type QuickNewsItem = {
@@ -44,6 +46,20 @@ export function filterActiveQuickNewsRows<T>(
   return rows.filter((row) => !isQuickNewsExpired(row, now, ttlHours))
 }
 
+/** Newest-added rows first; equal/missing timestamps keep their relative order. */
+export function sortQuickNewsNewestFirst<T extends Record<string, unknown>>(
+  rows: T[],
+): T[] {
+  return (rows ?? [])
+    .map((row, index) => ({
+      row,
+      index,
+      time: dateMs(row?.addedAt) ?? 0,
+    }))
+    .sort((left, right) => right.time - left.time || left.index - right.index)
+    .map((entry) => entry.row)
+}
+
 /**
  * Stamp new rows once and preserve the original timestamp when an existing row
  * is edited. Missing timestamps on older rows fall back to the current time.
@@ -77,7 +93,7 @@ export function normalizeQuickNewsItems(
   prefix: 'ticker' | 'breaking',
 ): QuickNewsItem[] {
   if (!Array.isArray(rows)) return []
-  const items: QuickNewsItem[] = []
+  const items: Array<{ item: QuickNewsItem; time: number }> = []
   for (const [index, row] of rows.entries()) {
     if (!row || typeof row !== 'object') continue
     const record = row as {
@@ -96,7 +112,12 @@ export function normalizeQuickNewsItems(
       typeof record.id === 'string' || typeof record.id === 'number'
         ? String(record.id)
         : String(index)
-    items.push({ id: `${prefix}-${rowId}`, title, href })
+    items.push({
+      item: { id: `${prefix}-${rowId}`, title, href },
+      time: dateMs(record.addedAt) ?? 0,
+    })
   }
   return items
+    .sort((left, right) => right.time - left.time)
+    .map((entry) => entry.item)
 }

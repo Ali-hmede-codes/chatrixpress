@@ -64,11 +64,13 @@ export function NewsTickerBar({
   breakingIds = [],
   manualBreaking = [],
   timeZone,
+  label = 'آخر الأخبار',
 }: {
   articles: AnyDoc[]
   breakingIds?: Array<string | number>
   manualBreaking?: QuickNewsItem[]
   timeZone?: string
+  label?: string
 }) {
   const breakingSet = new Set(breakingIds.map((id) => String(id)))
   const manualItems: NewsTickerBarItem[] = manualBreaking
@@ -104,7 +106,7 @@ export function NewsTickerBar({
   return (
     <section className="news-ticker-bar" aria-label="شريط الأخبار">
       <div className="news-ticker-bar-inner">
-        <span className="news-ticker-bar-label">آخر الأخبار</span>
+        <span className="news-ticker-bar-label">{label}</span>
         <div className="news-ticker-bar-viewport">
           <div className="news-ticker-bar-track" style={trackStyle}>
             <ul className="news-ticker-bar-list">

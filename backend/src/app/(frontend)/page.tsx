@@ -28,6 +28,10 @@ import {
 } from '@/features/homepage-top/lead'
 import { normalizeHomepageTopLayout } from '@/features/homepage-top/layouts'
 import { normalizeQuickNewsItems } from '@/features/quick-news/lib'
+import {
+  normalizeHomepageTickerSource,
+  tickerSourceVisibility,
+} from '@/features/quick-news/sources'
 import { TrendingSection } from '@/features/trending/components/TrendingSection'
 import {
   selectHomepageTrending,
@@ -248,6 +252,10 @@ export default async function HomePage() {
   const trendingIds = uniqueIds(homepage?.trendingStories)
   const breakingEnabled = flags.breaking && homepage?.showBreaking !== false
   const trendingEnabled = flags.trending && homepage?.showTrending !== false
+  const topBarSource = normalizeHomepageTickerSource(homepage?.topBarSource)
+  const tickerSource = normalizeHomepageTickerSource(homepage?.tickerSource)
+  const topBarVisibility = tickerSourceVisibility(topBarSource)
+  const railVisibility = tickerSourceVisibility(tickerSource)
 
   // ---- Category sections ---------------------------------------------------
   const rawSections: AnyDoc[] = Array.isArray(homepage?.sections) ? homepage.sections : []
@@ -365,7 +373,19 @@ export default async function HomePage() {
     ...item,
     breaking: true,
   }))
-  const tickerHighlightId = activeManualBreaking[0]?.id ?? breaking[0]?.id ?? null
+  const topBarArticles = topBarVisibility.showArticles ? tickerItems : []
+  const topBarBreakingIds = topBarVisibility.showArticles ? breakingIds : []
+  const topBarManualItems = topBarVisibility.showBreaking ? activeManualBreaking : []
+  const railArticles = railVisibility.showArticles ? tickerItems : []
+  const railBreakingIds = railVisibility.showArticles ? breakingIds : []
+  const railManualItems = railVisibility.showBreaking ? tickerManualItems : []
+  const railBreakingActive = railBreakingIds.length > 0 || railManualItems.length > 0
+  const railHighlightId =
+    railManualItems.length > 0
+      ? railManualItems[0]?.id ?? null
+      : railVisibility.showArticles
+        ? breaking[0]?.id ?? null
+        : null
 
   // ---- Combined top design: main + أخبار أخرى + four cards ------------------
   const topArticles = selectHomepageTopArticles(
@@ -391,7 +411,7 @@ export default async function HomePage() {
 
   const timeZone = undefined
   const showTrendingSection = trendingItems.length > 0
-  const hasHomeTicker = tickerItems.length > 0 || tickerManualItems.length > 0
+  const hasHomeTicker = railArticles.length > 0 || railManualItems.length > 0
 
   return (
     <>
@@ -400,10 +420,11 @@ export default async function HomePage() {
         <h1 className="sr-only">{site.siteName}</h1>
 
         <NewsTickerBar
-          articles={tickerItems}
-          breakingIds={breakingIds}
-          manualBreaking={activeManualBreaking}
+          articles={topBarArticles}
+          breakingIds={topBarBreakingIds}
+          manualBreaking={topBarManualItems}
           timeZone={timeZone}
+          label={topBarVisibility.topBarLabel}
         />
 
         {main ? (
@@ -415,15 +436,13 @@ export default async function HomePage() {
               {hasHomeTicker ? (
                 <aside className="home-top-shell-side" aria-label="آخر الأخبار">
                   <NewsTicker
-                    articles={tickerItems}
-                    breakingIds={breakingIds}
-                    highlightId={tickerHighlightId}
-                    breakingActive={
-                      breaking.length > 0 || activeManualBreaking.length > 0
-                    }
+                    articles={railArticles}
+                    breakingIds={railBreakingIds}
+                    highlightId={railHighlightId}
+                    breakingActive={railBreakingActive}
                     timeZone={timeZone}
                     variant="rail"
-                    manualItems={tickerManualItems}
+                    manualItems={railManualItems}
                     maxRows={5}
                   />
                 </aside>
@@ -447,13 +466,13 @@ export default async function HomePage() {
               {hasHomeTicker ? (
                 <aside className="home-top-side" aria-label="آخر الأخبار">
                   <NewsTicker
-                    articles={tickerItems}
-                    breakingIds={breakingIds}
-                    highlightId={tickerHighlightId}
-                    breakingActive={breaking.length > 0 || activeManualBreaking.length > 0}
+                    articles={railArticles}
+                    breakingIds={railBreakingIds}
+                    highlightId={railHighlightId}
+                    breakingActive={railBreakingActive}
                     timeZone={timeZone}
                     variant="rail"
-                    manualItems={tickerManualItems}
+                    manualItems={railManualItems}
                   />
                 </aside>
               ) : null}

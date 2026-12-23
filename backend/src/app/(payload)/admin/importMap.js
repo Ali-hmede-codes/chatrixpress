@@ -39,6 +39,7 @@ import { RecordGallery as RecordGallery_7cf370a08306549874cefd0e8fc3fd88 } from 
 import { LinkToDoc as LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { ReindexButton as ReindexButton_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { HomepageSectionRowLabel as HomepageSectionRowLabel_461e791c5cac7cb06290f3369a055e2e } from '@/components/admin/AdminRowLabels'
+import { BreakingNewsQuickAdd as BreakingNewsQuickAdd_03e730afee777b21b4c6714dd907ce48 } from '@/components/admin/BreakingNewsQuickAdd'
 import { BreakingNewsRowLabel as BreakingNewsRowLabel_461e791c5cac7cb06290f3369a055e2e } from '@/components/admin/AdminRowLabels'
 import { LinkRowLabel as LinkRowLabel_461e791c5cac7cb06290f3369a055e2e } from '@/components/admin/AdminRowLabels'
 import { FooterColumnRowLabel as FooterColumnRowLabel_461e791c5cac7cb06290f3369a055e2e } from '@/components/admin/AdminRowLabels'
@@ -93,6 +94,7 @@ export const importMap = {
   "@payloadcms/plugin-search/client#LinkToDoc": LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634,
   "@payloadcms/plugin-search/client#ReindexButton": ReindexButton_aead06e4cbf6b2620c5c51c9ab283634,
   "@/components/admin/AdminRowLabels#HomepageSectionRowLabel": HomepageSectionRowLabel_461e791c5cac7cb06290f3369a055e2e,
+  "@/components/admin/BreakingNewsQuickAdd#BreakingNewsQuickAdd": BreakingNewsQuickAdd_03e730afee777b21b4c6714dd907ce48,
   "@/components/admin/AdminRowLabels#BreakingNewsRowLabel": BreakingNewsRowLabel_461e791c5cac7cb06290f3369a055e2e,
   "@/components/admin/AdminRowLabels#LinkRowLabel": LinkRowLabel_461e791c5cac7cb06290f3369a055e2e,
   "@/components/admin/AdminRowLabels#FooterColumnRowLabel": FooterColumnRowLabel_461e791c5cac7cb06290f3369a055e2e,

@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  filterExpiredQuickNewsAfterRead,
+  SKIP_QUICK_NEWS_READ_FILTER,
+  stampAndPruneQuickNews,
+} from '../../src/features/quick-news/hooks'
+import { pruneExpiredBreakingNews } from '../../src/features/quick-news/cleanup'
+import { quickAddBreakingNews } from '../../src/features/quick-news/endpoint'
+import {
   filterActiveQuickNewsRows,
   isQuickNewsExpired,
   normalizeQuickNewsItems,
+  sortQuickNewsNewestFirst,
   stampQuickNewsAddedAt,
 } from '../../src/features/quick-news/lib'
+import {
+  normalizeHomepageTickerSource,
+  tickerSourceVisibility,
+} from '../../src/features/quick-news/sources'
 
 describe('quick ticker and breaking items', () => {
   it('keeps safe optional links, skips empty rows, and ignores unsafe URLs', () => {
@@ -65,5 +77,188 @@ describe('quick ticker and breaking items', () => {
       { id: 'new', headline: 'جديد', addedAt: '2026-12-20T12:00:00.000Z' },
       { id: 'old', headline: 'محرر', addedAt: '2026-12-19T13:00:00.000Z' },
     ])
+  })
+
+  it('puts the newest-created rows first in the admin, API and public list', () => {
+    const atMinutesAgo = (minutes: number) =>
+      new Date(Date.now() - minutes * 60 * 1000).toISOString()
+    const rows = [
+      { id: 'old', headline: 'قديم', addedAt: atMinutesAgo(30) },
+      { id: 'new', headline: 'جديد', addedAt: atMinutesAgo(10) },
+      { id: 'mid', headline: 'وسط', addedAt: atMinutesAgo(20) },
+    ]
+    const sorted = sortQuickNewsNewestFirst(rows)
+    expect(sorted.map((row) => row.id)).toEqual(['new', 'mid', 'old'])
+    expect(normalizeQuickNewsItems(rows, 'breaking').map((item) => item.id)).toEqual([
+      'breaking-new',
+      'breaking-mid',
+      'breaking-old',
+    ])
+  })
+
+  it('sorts a newly saved bottom row to the top', () => {
+    const oldAddedAt = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+    const previous = [{ id: 'old', headline: 'قديم', addedAt: oldAddedAt }]
+    const saved = stampAndPruneQuickNews({
+      data: {
+        items: [
+          { id: 'old', headline: 'قديم', addedAt: oldAddedAt },
+          { headline: 'عاجل جديد' },
+        ],
+      },
+      originalDoc: { items: previous },
+    } as never)
+    expect(saved.items.map((item: { headline?: unknown }) => item.headline)).toEqual([
+      'عاجل جديد',
+      'قديم',
+    ])
+  })
+})
+
+describe('homepage ticker source controls', () => {
+  it('defaults missing or unknown values to breaking + latest articles', () => {
+    expect(normalizeHomepageTickerSource(undefined)).toBe('both')
+    expect(normalizeHomepageTickerSource('something-else')).toBe('both')
+    expect(normalizeHomepageTickerSource('breakingOnly')).toBe('breakingOnly')
+    expect(normalizeHomepageTickerSource('latestOnly')).toBe('latestOnly')
+  })
+
+  it('maps each source to the right bar content and label', () => {
+    expect(tickerSourceVisibility('both')).toEqual({
+      showArticles: true,
+      showBreaking: true,
+      topBarLabel: 'آخر الأخبار',
+    })
+    expect(tickerSourceVisibility('breakingOnly')).toEqual({
+      showArticles: false,
+      showBreaking: true,
+      topBarLabel: 'الأخبار العاجلة',
+    })
+    expect(tickerSourceVisibility('latestOnly')).toEqual({
+      showArticles: true,
+      showBreaking: false,
+      topBarLabel: 'آخر الأخبار',
+    })
+  })
+})
+
+describe('breaking-news cleanup and read filtering', () => {
+  const now = Date.now()
+  const old = new Date(now - 25 * 60 * 60 * 1000).toISOString()
+  const fresh = new Date(now - 60 * 1000).toISOString()
+  const stored = [
+    { id: 'old', headline: 'منتهي', addedAt: old },
+    { id: 'fresh', headline: 'جديد', addedAt: fresh },
+  ]
+
+  it('hides expired rows from normal reads but can read the raw stored rows for cleanup', async () => {
+    const normal = await filterExpiredQuickNewsAfterRead({
+      doc: { items: stored },
+      req: { context: {} },
+    } as never)
+    expect(normal.items).toEqual([stored[1]])
+
+    const raw = await filterExpiredQuickNewsAfterRead({
+      doc: { items: stored },
+      req: { context: { [SKIP_QUICK_NEWS_READ_FILTER]: true } },
+    } as never)
+    expect(raw.items).toEqual(stored)
+  })
+
+  it('deletes expired stored rows without requiring an admin Save', async () => {
+    const updates: Array<Record<string, unknown>> = []
+    const req = {
+      context: {},
+      payload: {
+        findGlobal: async () => ({ items: stored }),
+        updateGlobal: async (args: Record<string, unknown>) => {
+          updates.push(args)
+          return { items: (args.data as { items: unknown[] }).items }
+        },
+      },
+    }
+    const result = await pruneExpiredBreakingNews({ req } as never)
+    expect(result).toEqual({ output: { removed: 1 } })
+    expect(updates).toHaveLength(1)
+    expect(updates[0]).toMatchObject({
+      slug: 'breaking-news',
+      data: { items: [stored[1]] },
+      overrideAccess: true,
+    })
+    expect(req.context).toEqual({})
+  })
+
+  it('does not write the global when nothing is expired', async () => {
+    let updates = 0
+    const req = {
+      context: {},
+      payload: {
+        findGlobal: async () => ({ items: [stored[1]] }),
+        updateGlobal: async () => {
+          updates += 1
+        },
+      },
+    }
+    const result = await pruneExpiredBreakingNews({ req } as never)
+    expect(result.output.removed).toBe(0)
+    expect(updates).toBe(0)
+  })
+})
+
+describe('instant breaking-news endpoint', () => {
+  it('rejects guests, authors, empty headlines, and unsafe links', async () => {
+    const baseReq = {
+      user: null,
+      json: async () => ({ headline: 'عاجل' }),
+      payload: { findGlobal: async () => ({ items: [] }), updateGlobal: async () => ({}) },
+    }
+    const guest = await quickAddBreakingNews(baseReq as never)
+    expect(guest.status).toBe(403)
+
+    const author = await quickAddBreakingNews({
+      ...baseReq,
+      user: { id: 2, role: 'author' },
+    } as never)
+    expect(author.status).toBe(403)
+
+    const adminReq = {
+      ...baseReq,
+      user: { id: 1, role: 'admin' },
+    }
+    const empty = await quickAddBreakingNews({
+      ...adminReq,
+      json: async () => ({ headline: '   ' }),
+    } as never)
+    expect(empty.status).toBe(400)
+
+    const unsafe = await quickAddBreakingNews({
+      ...adminReq,
+      json: async () => ({ headline: 'عاجل', url: 'javascript:alert(1)' }),
+    } as never)
+    expect(unsafe.status).toBe(400)
+  })
+
+  it('immediately prepends a new headline for an admin without the global Save button', async () => {
+    const captured: { update: Record<string, unknown> | null } = { update: null }
+    const original = { id: 'old', headline: 'قديم', addedAt: new Date().toISOString() }
+    const req = {
+      user: { id: 1, role: 'admin' },
+      json: async () => ({ headline: '  عاجل جديد  ', url: '/trending' }),
+      payload: {
+        findGlobal: async () => ({ items: [original] }),
+        updateGlobal: async (args: Record<string, unknown>) => {
+          captured.update = args
+          return { items: (args.data as { items: unknown[] }).items }
+        },
+      },
+    }
+    const response = await quickAddBreakingNews(req as never)
+    expect(response.status).toBe(201)
+    expect(captured.update).not.toBeNull()
+    const items = (captured.update?.data as { items: Array<Record<string, unknown>> }).items
+    expect(items).toHaveLength(2)
+    expect(items[0]).toMatchObject({ headline: 'عاجل جديد', url: '/trending' })
+    expect(typeof items[0]?.addedAt).toBe('string')
+    expect(items[1]).toEqual(original)
   })
 })

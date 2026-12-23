@@ -4,6 +4,11 @@ import { adminOnly, anyone, hiddenFromAuthors } from '../access'
 import { purgeUrls } from '../lib/cloudflare'
 import { homepageTrendingFields } from '../features/trending/fields'
 import { HOMEPAGE_TOP_LAYOUT_OPTIONS } from '../features/homepage-top/layouts'
+import { HOMEPAGE_TICKER_SOURCE_OPTIONS } from '../features/quick-news/sources'
+import {
+  fillHomepageSectionsOnRead,
+  updateHomepageSectionsOnSave,
+} from '../features/homepage-sections/auto'
 import {
   HOMEPAGE_SECTION_LAYOUT_OPTIONS,
   normalizeHomepageSectionLayout,
@@ -39,23 +44,50 @@ export const Homepage: GlobalConfig = {
     hidden: hiddenFromAuthors,
     group: 'المحتوى',
     description:
-      'اختر تصميم أعلى الصفحة وأقسام التصنيفات. الخبر الرئيسي والأخبار الجانبية تلقائيان من أحدث المقالات.',
+      'اختر تصميم أعلى الصفحة وأقسام التصنيفات. تُضاف التصنيفات الرئيسية تلقائيًا ويمكنك تعديل تصميمها وترتيبها أو حذفها.',
   },
   access: {
     read: anyone,
     update: adminOnly,
   },
   hooks: {
+    afterRead: [fillHomepageSectionsOnRead],
+    beforeChange: [updateHomepageSectionsOnSave],
     afterChange: [purgeHomepageAfterChange],
   },
   fields: [
     {
       name: 'showBreaking',
       type: 'checkbox',
-      label: 'إبراز «عاجل» في شريط على مدار الساعة',
+      label: 'تفعيل الأخبار العاجلة ووسم «عاجل» في الشريطين',
       defaultValue: true,
       admin: {
-        description: 'يُظهر وسم «عاجل» ويبرز أحدث خبر عاجل في الشريط.',
+        description:
+          'يُظهر الأخبار العاجلة ووسم «عاجل» في شريطي آخر الأخبار وعلى مدار الساعة حسب مصدر كل شريط.',
+      },
+    },
+    {
+      name: 'topBarSource',
+      type: 'select',
+      label: 'مصدر شريط «آخر الأخبار» العلوي',
+      required: true,
+      defaultValue: 'both',
+      options: HOMEPAGE_TICKER_SOURCE_OPTIONS,
+      admin: {
+        description:
+          'اختر ما يظهر في الشريط المتحرك أعلى الصفحة: الأخبار العاجلة من تبويب الأخبار العاجلة، أو آخر المقالات المنشورة، أو الاثنين معًا.',
+      },
+    },
+    {
+      name: 'tickerSource',
+      type: 'select',
+      label: 'مصدر شريط «على مدار الساعة»',
+      required: true,
+      defaultValue: 'both',
+      options: HOMEPAGE_TICKER_SOURCE_OPTIONS,
+      admin: {
+        description:
+          'اختر ما يظهر في شريط «على مدار الساعة» الجانبي: الأخبار العاجلة فقط، أو آخر المقالات فقط، أو الاثنين معًا.',
       },
     },
     {
@@ -79,6 +111,16 @@ export const Homepage: GlobalConfig = {
       fields: homepageTrendingFields,
     },
     {
+      name: 'autoAddSections',
+      type: 'checkbox',
+      label: 'إضافة أقسام التصنيفات تلقائيًا',
+      defaultValue: true,
+      admin: {
+        description:
+          'عند التفعيل تُضاف التصنيفات الرئيسية تلقائيًا (حتى 8) بترتيبها في الترويسة. احذف أي صف لاستبعاد قسمه، ويمكنك إعادته من القائمة أدناه.',
+      },
+    },
+    {
       name: 'sections',
       type: 'array',
       label: 'أقسام التصنيفات',
@@ -89,7 +131,7 @@ export const Homepage: GlobalConfig = {
       admin: {
         initCollapsed: true,
         description:
-          'أضف حتى 8 أقسام. الترتيب هنا هو ترتيب الظهور. التصنيف الفرعي يعرض مقالاته وتصنيفاته الفرعية فقط، والتصميم يحدد شكل القسم.',
+          'حتى 8 أقسام. الترتيب هنا هو ترتيب الظهور. التصنيفات الرئيسية تُضاف تلقائيًا، ويمكنك تغيير تصميم أي قسم أو ترتيبه أو حذفه.',
         components: {
           RowLabel: {
             path: '@/components/admin/AdminRowLabels',
@@ -171,6 +213,18 @@ export const Homepage: GlobalConfig = {
           },
         },
       ],
+    },
+    {
+      name: 'excludedSectionCategories',
+      type: 'relationship',
+      relationTo: 'categories',
+      hasMany: true,
+      label: 'تصنيفات مستبعدة من الصفحة الرئيسية',
+      admin: {
+        condition: (data) => data?.autoAddSections !== false,
+        description:
+          'تتحدث تلقائيًا عند حذف صف قسم. احذف تصنيفًا من هنا لإعادته إلى الصفحة الرئيسية، أو أضفه هنا لإخفائه منها.',
+      },
     },
   ],
 }

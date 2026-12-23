@@ -16,7 +16,7 @@ export const BreakingNewsSettings: GlobalConfig = {
     hidden: hiddenFromAuthors,
     group: 'المحتوى',
     description:
-      'عناوين عاجلة قصيرة تظهر في الشريط العلوي وقسم «على مدار الساعة»، وتختفي تلقائيًا بعد 24 ساعة.',
+      'عناوين عاجلة قصيرة تظهر في الشريطين حسب إعدادات الصفحة الرئيسية، وتختفي وتُحذف تلقائيًا بعد 24 ساعة.',
   },
   access: {
     read: anyone,
@@ -29,6 +29,18 @@ export const BreakingNewsSettings: GlobalConfig = {
   },
   fields: [
     {
+      type: 'ui',
+      name: 'quickAdd',
+      admin: {
+        components: {
+          Field: {
+            path: '@/components/admin/BreakingNewsQuickAdd',
+            exportName: 'BreakingNewsQuickAdd',
+          },
+        },
+      },
+    },
+    {
       name: 'items',
       type: 'array',
       label: 'عناوين الأخبار العاجلة',
@@ -39,7 +51,7 @@ export const BreakingNewsSettings: GlobalConfig = {
       admin: {
         initCollapsed: true,
         description:
-          'ترتيب الصفوف هو ترتيب الظهور. الرابط اختياري، ويُضاف وقت الإضافة تلقائيًا.',
+          'يظهر الأحدث إضافة في الأعلى تلقائيًا، ويختفي كل خبر بعد 24 ساعة. الرابط اختياري.',
         components: {
           RowLabel: {
             path: '@/components/admin/AdminRowLabels',
