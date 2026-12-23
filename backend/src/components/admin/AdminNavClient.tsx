@@ -128,15 +128,20 @@ export function AdminNavClient({
               <strong dir="auto">{userName || 'حساب التحرير'}</strong>
               <small>{roleLabel}</small>
             </span>
-            <Link
+            {/*
+              Deliberately a plain anchor, not next/link: logout is an auth
+              boundary. The client router can retain the previous role's admin
+              layout/RSC payload after a soft navigation, leaving an admin's
+              tabs visible after signing in as an author until a refresh.
+            */}
+            <a
               href="/admin/logout"
               className="cp-nav__logout"
-              prefetch={false}
               aria-label="تسجيل الخروج"
               title="تسجيل الخروج"
             >
               <LogOut size={17} strokeWidth={1.9} aria-hidden="true" />
-            </Link>
+            </a>
           </div>
         </div>
       </div>
