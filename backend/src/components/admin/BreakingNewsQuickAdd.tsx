@@ -1,69 +1,194 @@
 'use client'
 
 import { useConfig } from '@payloadcms/ui'
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 
-type QuickAddResponse = { error?: unknown }
+type QuickNewsRow = {
+  id: string
+  headline: string
+  url: string | null
+  addedAt: string | null
+}
+
+type ApiError = { error?: unknown }
+
+const QUICK_NEWS_TTL_MS = 24 * 60 * 60 * 1000
+
+function normalizeRows(value: unknown): QuickNewsRow[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .flatMap((entry) => {
+      if (!entry || typeof entry !== 'object') return []
+      const record = entry as Record<string, unknown>
+      if (typeof record.id !== 'string' && typeof record.id !== 'number') return []
+      const headline = typeof record.headline === 'string' ? record.headline.trim() : ''
+      if (!headline) return []
+      return [
+        {
+          id: String(record.id),
+          headline,
+          url: typeof record.url === 'string' && record.url.trim() ? record.url.trim() : null,
+          addedAt: typeof record.addedAt === 'string' ? record.addedAt : null,
+        },
+      ]
+    })
+    .sort((left, right) => {
+      const leftTime = left.addedAt ? Date.parse(left.addedAt) : 0
+      const rightTime = right.addedAt ? Date.parse(right.addedAt) : 0
+      return rightTime - leftTime
+    })
+}
+
+function remainingLabel(addedAt: string | null): string {
+  if (!addedAt) return ''
+  const addedMs = Date.parse(addedAt)
+  if (!Number.isFinite(addedMs)) return ''
+  const remainingMs = addedMs + QUICK_NEWS_TTL_MS - Date.now()
+  if (remainingMs <= 0) return 'منتهي الصلاحية'
+  const hours = Math.floor(remainingMs / (60 * 60 * 1000))
+  const minutes = Math.max(1, Math.ceil((remainingMs % (60 * 60 * 1000)) / (60 * 1000)))
+  if (hours <= 0) return `يُحذف تلقائيًا خلال ${minutes} د`
+  return `يُحذف تلقائيًا خلال ${hours} س ${minutes} د`
+}
+
+async function readError(response: Response): Promise<string> {
+  const result = (await response.json().catch(() => null)) as ApiError | null
+  return typeof result?.error === 'string'
+    ? result.error
+    : 'تعذّر تنفيذ الطلب الآن. حاول مرة أخرى.'
+}
 
 /**
- * The normal breaking-news array needs the global Save button. This compact
- * form posts one headline immediately (admin-only endpoint), so publishing a
- * breaking line is a single action. The saved list is reloaded afterwards.
+ * One self-contained block for breaking news: add, edit and delete rows.
+ * Every action posts immediately and reloads the saved admin document, so the
+ * hidden items field (and the homepage cache) always stay in sync.
  */
 export function BreakingNewsQuickAdd() {
   const { config } = useConfig()
   const apiRoute = (config?.routes?.api || '/api').replace(/\/+$/, '')
+  const [items, setItems] = useState<QuickNewsRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [headline, setHeadline] = useState('')
   const [url, setUrl] = useState('')
-  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editHeadline, setEditHeadline] = useState('')
+  const [editUrl, setEditUrl] = useState('')
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    let active = true
+    async function loadItems() {
+      try {
+        const response = await fetch(`${apiRoute}/globals/breaking-news?depth=0`, {
+          credentials: 'include',
+          cache: 'no-store',
+        })
+        if (!response.ok) throw new Error(await readError(response))
+        const document = (await response.json()) as { items?: unknown }
+        if (!active) return
+        setItems(normalizeRows(document.items))
+        setLoadError('')
+      } catch (loadFailure) {
+        if (!active) return
+        setLoadError(
+          loadFailure instanceof Error && loadFailure.message
+            ? loadFailure.message
+            : 'تعذّر تحميل الأخبار العاجلة الحالية.',
+        )
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    void loadItems()
+    return () => {
+      active = false
+    }
+  }, [apiRoute])
+
+  async function postAction(path: string, body: Record<string, unknown>): Promise<boolean> {
+    setBusy(true)
+    setError('')
+    try {
+      const response = await fetch(`${apiRoute}/breaking-news/${path}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      if (!response.ok) {
+        setError(await readError(response))
+        setBusy(false)
+        return false
+      }
+      return true
+    } catch {
+      setError('تعذّر الاتصال بالخادم. حاول مرة أخرى.')
+      setBusy(false)
+      return false
+    }
+  }
+
+  async function handleAdd(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const cleanHeadline = headline.trim()
     if (!cleanHeadline) {
       setError('اكتب نص الخبر العاجل أولًا.')
       return
     }
+    const ok = await postAction('quick-add', {
+      headline: cleanHeadline,
+      url: url.trim() || undefined,
+    })
+    if (ok) window.location.reload()
+  }
 
-    setBusy(true)
+  function startEditing(item: QuickNewsRow) {
+    setEditingId(item.id)
+    setEditHeadline(item.headline)
+    setEditUrl(item.url || '')
     setError('')
-    try {
-      const response = await fetch(`${apiRoute}/breaking-news/quick-add`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          headline: cleanHeadline,
-          url: url.trim() || undefined,
-        }),
-      })
-      const result = (await response.json().catch(() => null)) as QuickAddResponse | null
-      if (!response.ok) {
-        setError(
-          typeof result?.error === 'string'
-            ? result.error
-            : 'تعذّر حفظ الخبر العاجل الآن. حاول مرة أخرى.',
-        )
-        setBusy(false)
-        return
-      }
-      window.location.reload()
-    } catch {
-      setError('تعذّر الاتصال بالخادم. حاول مرة أخرى.')
-      setBusy(false)
+  }
+
+  function cancelEditing() {
+    setEditingId(null)
+    setEditHeadline('')
+    setEditUrl('')
+  }
+
+  async function handleEdit(event: FormEvent<HTMLFormElement>, id: string) {
+    event.preventDefault()
+    const cleanHeadline = editHeadline.trim()
+    if (!cleanHeadline) {
+      setError('اكتب نص الخبر العاجل أولًا.')
+      return
     }
+    const ok = await postAction('quick-update', {
+      id,
+      headline: cleanHeadline,
+      url: editUrl.trim() || undefined,
+    })
+    if (ok) window.location.reload()
+  }
+
+  async function handleDelete(id: string) {
+    if (!window.confirm('هل تريد حذف هذا الخبر العاجل؟')) return
+    const ok = await postAction('quick-delete', { id })
+    if (ok) window.location.reload()
   }
 
   return (
     <section className="cp-breaking-quick-add" aria-labelledby="cp-breaking-quick-add-title">
       <div className="cp-breaking-quick-add__head">
-        <h2 id="cp-breaking-quick-add-title">إضافة خبر عاجل فورًا</h2>
+        <h2 id="cp-breaking-quick-add-title">إدارة الأخبار العاجلة</h2>
         <p>
-          يُضاف إلى أعلى القائمة مباشرةً بدون زر الحفظ، ويختفي تلقائيًا بعد 24 ساعة.
+          أضف خبرًا جديدًا أو عدّل/احذف الأخبار الحالية. يظهر الخبر في الشريطين حسب إعدادات
+          الصفحة الرئيسية، ويُحذف تلقائيًا بعد 24 ساعة.
         </p>
       </div>
-      <form className="cp-breaking-quick-add__form" onSubmit={handleSubmit}>
+
+      <form className="cp-breaking-quick-add__form" onSubmit={handleAdd}>
         <label className="cp-breaking-quick-add__field">
           <span>نص الخبر</span>
           <input
@@ -91,19 +216,124 @@ export function BreakingNewsQuickAdd() {
             dir="ltr"
           />
         </label>
-        <button
-          type="submit"
-          className="cp-breaking-quick-add__submit"
-          disabled={busy}
-        >
-          {busy ? 'جارٍ الإضافة…' : 'إضافة فورًا'}
+        <button type="submit" className="cp-breaking-quick-add__submit" disabled={busy}>
+          {busy ? 'جارٍ الحفظ…' : 'إضافة فورًا'}
         </button>
       </form>
+
       {error ? (
         <p className="cp-breaking-quick-add__error" role="alert">
           {error}
         </p>
       ) : null}
+
+      <div className="cp-breaking-quick-add__existing">
+        <div className="cp-breaking-quick-add__existing-head">
+          <h3>الأخبار العاجلة الحالية</h3>
+          {!loading && !loadError ? (
+            <span>{items.length > 0 ? `${items.length} أخبار نشطة` : ''}</span>
+          ) : null}
+        </div>
+
+        {loading ? <p className="cp-breaking-quick-add__empty">جارٍ تحميل الأخبار…</p> : null}
+        {!loading && loadError ? (
+          <p className="cp-breaking-quick-add__error" role="alert">
+            {loadError}
+          </p>
+        ) : null}
+        {!loading && !loadError && items.length === 0 ? (
+          <p className="cp-breaking-quick-add__empty">لا توجد أخبار عاجلة حالية.</p>
+        ) : null}
+
+        {!loading && !loadError && items.length > 0 ? (
+          <ul className="cp-breaking-quick-add__list">
+            {items.map((item) => {
+              const isEditing = editingId === item.id
+              return (
+                <li key={item.id} className="cp-breaking-quick-add__item">
+                  {isEditing ? (
+                    <form
+                      className="cp-breaking-quick-add__edit"
+                      onSubmit={(event) => void handleEdit(event, item.id)}
+                    >
+                      <label className="cp-breaking-quick-add__field">
+                        <span>نص الخبر</span>
+                        <input
+                          type="text"
+                          value={editHeadline}
+                          onChange={(event) => setEditHeadline(event.target.value)}
+                          maxLength={220}
+                          required
+                          disabled={busy}
+                          autoFocus
+                        />
+                      </label>
+                      <label className="cp-breaking-quick-add__field">
+                        <span>الرابط (اختياري)</span>
+                        <input
+                          type="text"
+                          className="cp-breaking-quick-add__url"
+                          value={editUrl}
+                          onChange={(event) => setEditUrl(event.target.value)}
+                          placeholder="/article/... or https://..."
+                          maxLength={500}
+                          disabled={busy}
+                          dir="ltr"
+                        />
+                      </label>
+                      <div className="cp-breaking-quick-add__item-actions">
+                        <button
+                          type="submit"
+                          className="cp-breaking-quick-add__action cp-breaking-quick-add__action--save"
+                          disabled={busy}
+                        >
+                          {busy ? 'جارٍ الحفظ…' : 'حفظ التعديل'}
+                        </button>
+                        <button
+                          type="button"
+                          className="cp-breaking-quick-add__action"
+                          onClick={cancelEditing}
+                          disabled={busy}
+                        >
+                          إلغاء
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <div className="cp-breaking-quick-add__item-copy">
+                        <strong>{item.headline}</strong>
+                        <div className="cp-breaking-quick-add__item-meta">
+                          {item.url ? <span dir="ltr">{item.url}</span> : <span>بدون رابط</span>}
+                          <span>{remainingLabel(item.addedAt)}</span>
+                        </div>
+                      </div>
+                      <div className="cp-breaking-quick-add__item-actions">
+                        <button
+                          type="button"
+                          className="cp-breaking-quick-add__action cp-breaking-quick-add__action--edit"
+                          onClick={() => startEditing(item)}
+                          disabled={busy}
+                        >
+                          تعديل
+                        </button>
+                        <button
+                          type="button"
+                          className="cp-breaking-quick-add__action cp-breaking-quick-add__action--delete"
+                          onClick={() => void handleDelete(item.id)}
+                          disabled={busy}
+                        >
+                          حذف
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        ) : null}
+      </div>
     </section>
   )
 }

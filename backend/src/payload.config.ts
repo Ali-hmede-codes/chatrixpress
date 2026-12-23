@@ -22,7 +22,11 @@ import { Videos } from './features/article-video/collections/Videos'
 import { Tags } from './features/tags/collections/Tags'
 import { getHashtags, resolveHashtags } from './features/tags/endpoints/hashtags'
 import { videoEmbedBlock } from './features/article-video/videoEmbedBlock'
-import { quickAddBreakingNews } from './features/quick-news/endpoint'
+import {
+  deleteBreakingNewsItem,
+  quickAddBreakingNews,
+  updateBreakingNewsItem,
+} from './features/quick-news/endpoint'
 import { pruneExpiredBreakingNews } from './features/quick-news/cleanup'
 import { DesignSettings } from './globals/DesignSettings'
 import { FeatureFlags } from './globals/FeatureFlags'
@@ -97,6 +101,8 @@ export default buildConfig({
     { path: '/hashtags', method: 'get', handler: getHashtags },
     { path: '/hashtags', method: 'post', handler: resolveHashtags },
     { path: '/breaking-news/quick-add', method: 'post', handler: quickAddBreakingNews },
+    { path: '/breaking-news/quick-update', method: 'post', handler: updateBreakingNewsItem },
+    { path: '/breaking-news/quick-delete', method: 'post', handler: deleteBreakingNewsItem },
   ],
   editor: lexicalEditor({
     admin: {

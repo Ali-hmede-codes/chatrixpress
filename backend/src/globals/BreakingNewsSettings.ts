@@ -16,7 +16,7 @@ export const BreakingNewsSettings: GlobalConfig = {
     hidden: hiddenFromAuthors,
     group: 'المحتوى',
     description:
-      'عناوين عاجلة قصيرة تظهر في الشريطين حسب إعدادات الصفحة الرئيسية، وتختفي وتُحذف تلقائيًا بعد 24 ساعة.',
+      'أضف الأخبار العاجلة وعدّلها أو احذفها من الصندوق أعلاه. تظهر في الشريطين حسب إعدادات الصفحة الرئيسية، وتُحذف تلقائيًا بعد 24 ساعة.',
   },
   access: {
     read: anyone,
@@ -49,6 +49,7 @@ export const BreakingNewsSettings: GlobalConfig = {
         plural: 'أخبار عاجلة',
       },
       admin: {
+        hidden: true,
         initCollapsed: true,
         description:
           'يظهر الأحدث إضافة في الأعلى تلقائيًا، ويختفي كل خبر بعد 24 ساعة. الرابط اختياري.',

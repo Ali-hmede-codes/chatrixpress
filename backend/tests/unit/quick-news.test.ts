@@ -6,7 +6,11 @@ import {
   stampAndPruneQuickNews,
 } from '../../src/features/quick-news/hooks'
 import { pruneExpiredBreakingNews } from '../../src/features/quick-news/cleanup'
-import { quickAddBreakingNews } from '../../src/features/quick-news/endpoint'
+import {
+  deleteBreakingNewsItem,
+  quickAddBreakingNews,
+  updateBreakingNewsItem,
+} from '../../src/features/quick-news/endpoint'
 import {
   filterActiveQuickNewsRows,
   isQuickNewsExpired,
@@ -260,5 +264,84 @@ describe('instant breaking-news endpoint', () => {
     expect(items[0]).toMatchObject({ headline: 'عاجل جديد', url: '/trending' })
     expect(typeof items[0]?.addedAt).toBe('string')
     expect(items[1]).toEqual(original)
+  })
+
+  it('lets an admin edit a headline while preserving its original addedAt timestamp', async () => {
+    const captured: { update: Record<string, unknown> | null } = { update: null }
+    const first = {
+      id: 'first',
+      headline: 'الخبر الأول',
+      url: '/first',
+      addedAt: '2026-12-23T10:00:00.000Z',
+    }
+    const second = {
+      id: 'second',
+      headline: 'الخبر الثاني',
+      url: null,
+      addedAt: '2026-12-23T09:00:00.000Z',
+    }
+    const req = {
+      user: { id: 1, role: 'admin' },
+      json: async () => ({ id: 'second', headline: '  بعد التعديل  ', url: '/edited' }),
+      payload: {
+        findGlobal: async () => ({ items: [first, second] }),
+        updateGlobal: async (args: Record<string, unknown>) => {
+          captured.update = args
+          return { items: (args.data as { items: unknown[] }).items }
+        },
+      },
+    }
+    const response = await updateBreakingNewsItem(req as never)
+    expect(response.status).toBe(200)
+    const items = (captured.update?.data as { items: Array<Record<string, unknown>> }).items
+    expect(items[0]).toEqual(first)
+    expect(items[1]).toEqual({
+      ...second,
+      headline: 'بعد التعديل',
+      url: '/edited',
+    })
+    expect(items[1]?.addedAt).toBe(second.addedAt)
+  })
+
+  it('lets an admin delete only the chosen headline', async () => {
+    const captured: { update: Record<string, unknown> | null } = { update: null }
+    const first = { id: 'first', headline: 'الأول', addedAt: new Date().toISOString() }
+    const second = { id: 'second', headline: 'الثاني', addedAt: new Date().toISOString() }
+    const req = {
+      user: { id: 1, role: 'admin' },
+      json: async () => ({ id: 'second' }),
+      payload: {
+        findGlobal: async () => ({ items: [first, second] }),
+        updateGlobal: async (args: Record<string, unknown>) => {
+          captured.update = args
+          return { items: (args.data as { items: unknown[] }).items }
+        },
+      },
+    }
+    const response = await deleteBreakingNewsItem(req as never)
+    expect(response.status).toBe(200)
+    expect((captured.update?.data as { items: unknown[] }).items).toEqual([first])
+  })
+
+  it('forbids non-admins and reports a missing item for edit/delete', async () => {
+    const guest = await updateBreakingNewsItem({
+      user: null,
+      json: async () => ({ id: 'first', headline: 'تعديل' }),
+      payload: { findGlobal: async () => ({ items: [] }), updateGlobal: async () => ({}) },
+    } as never)
+    expect(guest.status).toBe(403)
+    const guestDelete = await deleteBreakingNewsItem({
+      user: { id: 2, role: 'author' },
+      json: async () => ({ id: 'first' }),
+      payload: { findGlobal: async () => ({ items: [] }), updateGlobal: async () => ({}) },
+    } as never)
+    expect(guestDelete.status).toBe(403)
+
+    const missing = await deleteBreakingNewsItem({
+      user: { id: 1, role: 'admin' },
+      json: async () => ({ id: 'missing' }),
+      payload: { findGlobal: async () => ({ items: [] }), updateGlobal: async () => ({}) },
+    } as never)
+    expect(missing.status).toBe(404)
   })
 })
