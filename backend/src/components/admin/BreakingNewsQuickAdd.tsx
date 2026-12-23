@@ -1,7 +1,7 @@
 'use client'
 
 import { useConfig } from '@payloadcms/ui'
-import { type FormEvent, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 type QuickNewsRow = {
   id: string
@@ -62,6 +62,11 @@ async function readError(response: Response): Promise<string> {
  * One self-contained block for breaking news: add, edit and delete rows.
  * Every action posts immediately and reloads the saved admin document, so the
  * hidden items field (and the homepage cache) always stay in sync.
+ *
+ * Do not wrap these controls in a `<form>`: Payload's global edit view already
+ * owns the outer `<form>`, and nested forms break HTML parsing / hydration
+ * (React error #418) in production. Buttons use type="button" and inputs handle
+ * the Enter key explicitly instead.
  */
 export function BreakingNewsQuickAdd() {
   const { config } = useConfig()
@@ -130,8 +135,7 @@ export function BreakingNewsQuickAdd() {
     }
   }
 
-  async function handleAdd(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function submitAdd() {
     const cleanHeadline = headline.trim()
     if (!cleanHeadline) {
       setError('اكتب نص الخبر العاجل أولًا.')
@@ -157,8 +161,7 @@ export function BreakingNewsQuickAdd() {
     setEditUrl('')
   }
 
-  async function handleEdit(event: FormEvent<HTMLFormElement>, id: string) {
-    event.preventDefault()
+  async function submitEdit(id: string) {
     const cleanHeadline = editHeadline.trim()
     if (!cleanHeadline) {
       setError('اكتب نص الخبر العاجل أولًا.')
@@ -188,7 +191,7 @@ export function BreakingNewsQuickAdd() {
         </p>
       </div>
 
-      <form className="cp-breaking-quick-add__form" onSubmit={handleAdd}>
+      <div className="cp-breaking-quick-add__form" role="group" aria-label="إضافة خبر عاجل">
         <label className="cp-breaking-quick-add__field">
           <span>نص الخبر</span>
           <input
@@ -197,9 +200,14 @@ export function BreakingNewsQuickAdd() {
             onChange={(event) => setHeadline(event.target.value)}
             placeholder="عاجل: ..."
             maxLength={220}
-            required
             disabled={busy}
             autoComplete="off"
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                void submitAdd()
+              }
+            }}
           />
         </label>
         <label className="cp-breaking-quick-add__field">
@@ -214,12 +222,23 @@ export function BreakingNewsQuickAdd() {
             disabled={busy}
             autoComplete="off"
             dir="ltr"
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                void submitAdd()
+              }
+            }}
           />
         </label>
-        <button type="submit" className="cp-breaking-quick-add__submit" disabled={busy}>
+        <button
+          type="button"
+          className="cp-breaking-quick-add__submit"
+          disabled={busy}
+          onClick={() => void submitAdd()}
+        >
           {busy ? 'جارٍ الحفظ…' : 'إضافة فورًا'}
         </button>
-      </form>
+      </div>
 
       {error ? (
         <p className="cp-breaking-quick-add__error" role="alert">
@@ -252,9 +271,10 @@ export function BreakingNewsQuickAdd() {
               return (
                 <li key={item.id} className="cp-breaking-quick-add__item">
                   {isEditing ? (
-                    <form
+                    <div
                       className="cp-breaking-quick-add__edit"
-                      onSubmit={(event) => void handleEdit(event, item.id)}
+                      role="group"
+                      aria-label="تعديل الخبر العاجل"
                     >
                       <label className="cp-breaking-quick-add__field">
                         <span>نص الخبر</span>
@@ -263,9 +283,14 @@ export function BreakingNewsQuickAdd() {
                           value={editHeadline}
                           onChange={(event) => setEditHeadline(event.target.value)}
                           maxLength={220}
-                          required
                           disabled={busy}
                           autoFocus
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter') {
+                              event.preventDefault()
+                              void submitEdit(item.id)
+                            }
+                          }}
                         />
                       </label>
                       <label className="cp-breaking-quick-add__field">
@@ -279,13 +304,20 @@ export function BreakingNewsQuickAdd() {
                           maxLength={500}
                           disabled={busy}
                           dir="ltr"
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter') {
+                              event.preventDefault()
+                              void submitEdit(item.id)
+                            }
+                          }}
                         />
                       </label>
                       <div className="cp-breaking-quick-add__item-actions">
                         <button
-                          type="submit"
+                          type="button"
                           className="cp-breaking-quick-add__action cp-breaking-quick-add__action--save"
                           disabled={busy}
+                          onClick={() => void submitEdit(item.id)}
                         >
                           {busy ? 'جارٍ الحفظ…' : 'حفظ التعديل'}
                         </button>
@@ -298,7 +330,7 @@ export function BreakingNewsQuickAdd() {
                           إلغاء
                         </button>
                       </div>
-                    </form>
+                    </div>
                   ) : (
                     <>
                       <div className="cp-breaking-quick-add__item-copy">
