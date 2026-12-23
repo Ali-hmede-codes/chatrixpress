@@ -7,6 +7,7 @@ export type AdminSiteBrand = {
   name: string
   panel: string
   siteHref: string
+  favicon: unknown
 }
 
 /**
@@ -19,7 +20,7 @@ export async function getAdminSiteBrand(payload?: Payload): Promise<AdminSiteBra
     const client = payload ?? (await getPayload({ config }))
     const settings = await client.findGlobal({
       slug: 'site-settings',
-      depth: 0,
+      depth: 1,
       overrideAccess: false,
       user: null,
     })
@@ -27,8 +28,18 @@ export async function getAdminSiteBrand(payload?: Payload): Promise<AdminSiteBra
       typeof settings?.siteName === 'string' && settings.siteName.trim()
         ? settings.siteName.trim()
         : adminBrand.name
-    return { name, panel: adminBrand.panel, siteHref: adminBrand.siteHref }
+    return {
+      name,
+      panel: adminBrand.panel,
+      siteHref: adminBrand.siteHref,
+      favicon: settings?.favicon ?? null,
+    }
   } catch {
-    return { name: adminBrand.name, panel: adminBrand.panel, siteHref: adminBrand.siteHref }
+    return {
+      name: adminBrand.name,
+      panel: adminBrand.panel,
+      siteHref: adminBrand.siteHref,
+      favicon: null,
+    }
   }
 }

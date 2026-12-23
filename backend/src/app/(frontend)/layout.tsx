@@ -11,6 +11,7 @@ import { buildDesignCssVariables, designDataAttributes } from '@/design/presets'
 import { getDesignSettings } from '@/lib/design.server'
 import { getFeatureFlags } from '@/lib/flags.server'
 import { findGlobalDoc, getAllCategories, getSiteContext } from '@/lib/public'
+import { resolveSiteIcons, SITE_MANIFEST_PATH } from '@/lib/site-icons'
 
 // Public pages are rendered dynamically on the origin and cached at the edge
 // (docs/09, ADR-0002). Reading globals must never be baked at build time.
@@ -27,6 +28,8 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: siteDescription,
     applicationName: siteName,
+    manifest: SITE_MANIFEST_PATH,
+    icons: resolveSiteIcons(ctx.rawSite?.favicon),
     openGraph: {
       siteName,
       type: 'website',

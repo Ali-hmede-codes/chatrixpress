@@ -7,13 +7,38 @@ import {
   purgeEverythingAfterSave,
   validateHttpsUrl,
 } from '../hooks/globals'
+import { faviconValidationError, type FaviconMediaLike } from '../lib/site-icons'
 import { isEmailLike } from '../lib/validation'
 
-const validateSiteSettings: GlobalBeforeValidateHook = ({ data }) => {
+const validateSiteSettings: GlobalBeforeValidateHook = async ({ data, req }) => {
   if (!data) return data
   assertHttpsIfPresent(data.publishingPrinciplesUrl, 'رابط مبادئ النشر')
   assertHttpsIfPresent(data.correctionsPolicyUrl, 'رابط سياسة التصحيحات')
   assertHttpsIfPresent(data.mastheadUrl, 'رابط هيئة التحرير')
+  const faviconValue = (data as { favicon?: unknown }).favicon
+  if (faviconValue !== null && faviconValue !== undefined && faviconValue !== '') {
+    const faviconId =
+      typeof faviconValue === 'object' && faviconValue !== null && 'id' in faviconValue
+        ? (faviconValue as { id?: unknown }).id
+        : faviconValue
+    if (typeof faviconId !== 'string' && typeof faviconId !== 'number') {
+      throw new APIError('أيقونة الموقع المختارة غير صالحة. اختر صورة من الوسائط.', 400)
+    }
+    let media: unknown
+    try {
+      media = await req.payload.findByID({
+        collection: 'media',
+        id: faviconId,
+        depth: 0,
+        overrideAccess: true,
+        req,
+      })
+    } catch {
+      throw new APIError('لم يتم العثور على ملف الأيقونة المختار. ارفع صورة جديدة ثم اخترها.', 400)
+    }
+    const faviconError = faviconValidationError(media as FaviconMediaLike)
+    if (faviconError) throw new APIError(faviconError, 400)
+  }
   if (data.contactEmail && !isEmailLike(data.contactEmail)) {
     throw new APIError('بريد التواصل يجب أن يكون بريدًا إلكترونيًا صالحًا.', 400)
   }
@@ -66,7 +91,7 @@ export const SiteSettings: GlobalConfig = {
     hidden: hiddenFromAuthors,
     group: 'الإعدادات',
     description:
-      'الأساسيات: اسم الموقع ووصفه وشعاره وصورة المشاركة. الحقول الاختيارية الإضافية داخل «بيانات المؤسسة والسياسات».',
+      'الأساسيات: اسم الموقع ووصفه وشعاره وأيقونة المتصفح وصورة المشاركة. الحقول الاختيارية الإضافية داخل «بيانات المؤسسة والسياسات».',
   },
   access: {
     read: anyone,
@@ -105,6 +130,16 @@ export const SiteSettings: GlobalConfig = {
       admin: {
         description:
           'يُستخدم في Organization/WebSite JSON-LD وفي الترويسة احتياطيًا. يُستحسن رفعه قبل الإطلاق (مقاس مربع 512×512).',
+      },
+    },
+    {
+      name: 'favicon',
+      type: 'relationship',
+      relationTo: 'media',
+      label: 'أيقونة المتصفح (Favicon)',
+      admin: {
+        description:
+          'اختياري. لاستخدام أيقونة خاصة: ارفع صورة PNG مربعة 512×512 من «الوسائط» أولًا، ثم اخترها هنا. تظهر على كل الصفحات ولوحة التحكم. إن تركته فارغًا تبقى أيقونة أثر LINE الافتراضية.',
       },
     },
     {

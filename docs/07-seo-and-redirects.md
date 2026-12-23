@@ -121,6 +121,13 @@ Always convert to an absolute URL with `absoluteMediaUrl()` (root-relative media
 - Use `uploadsCollection: 'media'` and tabbed UI if template supports it; verify config keys at build.
 - The article SEO section also shows the plugin overview/preview; the richer effective preview/checklist component is still the documented fallback (doc 21 section 4).
 
+### 2.5 Favicons, app icons, and install manifest
+
+- The shipped default icon set lives in `backend/public/`: `favicon.ico` (16/32/48 px frames), `favicon.svg`, 16/32/48/192/512 px PNGs, `apple-touch-icon.png` (180 px), and a maskable 512 px PNG for Android/PWA. The preview is [`assets/favicon-2026-12-23/favicon-preview.png`](assets/favicon-2026-12-23/favicon-preview.png). The mark is the standalone hamza-alef from the uploaded أثر LINE logo, white on its brand red (`#A30000`); the single glyph is deliberate so it stays legible at 16 px.
+- **Admin manual override:** an admin can upload a custom icon without touching code. In `/admin`, open **الوسائط**, upload a square PNG (512×512 recommended, minimum 192×192) with the required alt text, then open **إعدادات الموقع** and choose it in **أيقونة المتصفح (Favicon)** and save. The server rejects non-PNG, non-square, or under-192 px picks. Leaving the field empty keeps the shipped default set. Saving Site Settings already purges the CDN.
+- `backend/src/lib/site-icons.ts` resolves the selected upload (or the default) for metadata and manifest paths. The public root layout's `generateMetadata()` and the admin `generateAdminPageMetadata()` both call it, so every public route and every `/admin` view (including login) follows the same selection. Payload's `admin.meta.icons` keeps the shipped defaults for admin metadata before the request-level override. The uploaded file is linked directly at its native size; use a 512×512 PNG for the best match across browser, Apple touch, and home-screen contexts. Do not add per-page icon links; Next inherits the root metadata.
+- `backend/src/app/manifest.ts` serves `/manifest.webmanifest` dynamically with the current `site-settings.siteName` / description and design background colour. It lists the uploaded icon when set (or the default 192/512 `any` icons plus the 512 `maskable` icon). No service worker or offline mode is implied by this manifest.
+
 ## 3. robots.txt
 
 Implement `app/robots.ts` returning rules:

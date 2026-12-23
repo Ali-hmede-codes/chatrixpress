@@ -29,6 +29,7 @@ import { Header } from './globals/Header'
 import { Homepage } from './globals/Homepage'
 import { BreakingNewsSettings } from './globals/BreakingNewsSettings'
 import { SiteSettings } from './globals/SiteSettings'
+import { SITE_MANIFEST_PATH, siteIcons } from './lib/site-icons'
 import { plugins } from './plugins'
 
 const filename = fileURLToPath(import.meta.url)
@@ -75,6 +76,8 @@ export default buildConfig({
     },
     meta: {
       titleSuffix: `- ${adminBrand.name}`,
+      manifest: SITE_MANIFEST_PATH,
+      icons: siteIcons,
     },
   },
   collections: [Users, Media, Videos, Categories, Tags, Articles, Pages],

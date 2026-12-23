@@ -12,6 +12,7 @@ import * as migration_20261220_182044_add_section_subcategories_and_custom_color
 import * as migration_20261220_190741_add_breaking_news_expiry from './20261220_190741_add_breaking_news_expiry';
 import * as migration_20261220_194827_remove_homepage_manual_top_stories from './20261220_194827_remove_homepage_manual_top_stories';
 import * as migration_20261222_124445_add_header_categories_and_nav_order from './20261222_124445_add_header_categories_and_nav_order';
+import * as migration_20261223_104500_add_site_favicon from './20261223_104500_add_site_favicon';
 
 export const migrations = [
   {
@@ -83,5 +84,10 @@ export const migrations = [
     up: migration_20261222_124445_add_header_categories_and_nav_order.up,
     down: migration_20261222_124445_add_header_categories_and_nav_order.down,
     name: '20261222_124445_add_header_categories_and_nav_order'
+  },
+  {
+    up: migration_20261223_104500_add_site_favicon.up,
+    down: migration_20261223_104500_add_site_favicon.down,
+    name: '20261223_104500_add_site_favicon',
   },
 ];

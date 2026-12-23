@@ -5,6 +5,7 @@ import { generatePageMetadata as payloadGeneratePageMetadata } from '@payloadcms
 
 import { getAdminSiteBrand } from '@/components/admin/site-brand.server'
 import { localizeAdminMetadata } from './admin-metadata-pure'
+import { resolveSiteIcons } from './site-icons'
 
 export { localizeAdminMetadata }
 
@@ -25,5 +26,8 @@ export async function generateAdminPageMetadata({
     payloadGeneratePageMetadata({ config, params, searchParams }),
     getAdminSiteBrand(),
   ])
-  return localizeAdminMetadata(metadata, brand.name)
+  return {
+    ...localizeAdminMetadata(metadata, brand.name),
+    icons: resolveSiteIcons(brand.favicon),
+  }
 }

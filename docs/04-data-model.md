@@ -22,7 +22,7 @@
 | Global | `breaking-news` | الأخبار العاجلة | Ordered manual breaking headlines with optional safe links, no article required |
 | Global | `header` | الترويسة | Logo, navigation |
 | Global | `footer` | التذييل | Footer columns/links, copyright, social |
-| Global | `site-settings` | إعدادات الموقع | Site name, description, logo, default OG, organization info, optional policy URLs |
+| Global | `site-settings` | إعدادات الموقع | Site name, description, logo, favicon, default OG, organization info, optional policy URLs |
 | Global | `design-settings` | إعدادات التصميم | Curated preset, optional custom primary/secondary colors, font pairing, density, header style, card style |
 | Global | `feature-flags` | مزايا الموقع | Optional module switches; product flags, never security |
 | Internal | `payload-jobs`, `payload-preferences`, `payload-locked-documents`, `payload-migrations`, sessions | - | Owned by Payload; do not build admin UI for these |
@@ -409,6 +409,7 @@ Hook: purge everything.
 | `siteName` | text | yes | Used in titles, Organization/WebSite JSON-LD, news sitemap publication name |
 | `siteDescription` | textarea | yes | Default meta description / Organization description |
 | `logo` | relationship `media` | no | NewsMediaOrganization/WebSite logo; fallback text treatment; required asset before launch for Google News/Discover signals |
+| `favicon` | relationship `media` | no | Optional custom browser/admin/install icon. Must be a square PNG at least 192×192 (512×512 recommended). Empty → shipped أثر LINE icon set. |
 | `defaultOgImage` | relationship `media` | no | Fallback share image; if none, pages without images omit og:image or use generated static default (owner supplies) |
 | `organizationName` | text | no | Legal/organization name for JSON-LD; default `siteName` |
 | `organizationSameAs` | text hasMany | no | Verified official social/profile URLs (https) for NewsMediaOrganization `sameAs` |
