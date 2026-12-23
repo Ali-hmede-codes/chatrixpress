@@ -62,8 +62,8 @@ async function readActiveItems(req: Parameters<PayloadHandler>[0]): Promise<Arra
  * button. The normal breaking-news hooks still stamp, sort, validate and purge.
  */
 export const quickAddBreakingNews: PayloadHandler = async (req) => {
-  if (getUserRole(req.user) !== 'admin') {
-    return json({ error: 'يلزم تسجيل الدخول كمسؤول لإضافة خبر عاجل.' }, 403)
+  if (!getUserRole(req.user)) {
+    return json({ error: 'يلزم تسجيل الدخول لإضافة خبر عاجل.' }, 403)
   }
 
   let body: unknown
@@ -99,8 +99,8 @@ export const quickAddBreakingNews: PayloadHandler = async (req) => {
 
 /** POST /api/breaking-news/quick-update — edit one breaking headline in place. */
 export const updateBreakingNewsItem: PayloadHandler = async (req) => {
-  if (getUserRole(req.user) !== 'admin') {
-    return json({ error: 'يلزم تسجيل الدخول كمسؤول لتعديل خبر عاجل.' }, 403)
+  if (!getUserRole(req.user)) {
+    return json({ error: 'يلزم تسجيل الدخول لتعديل خبر عاجل.' }, 403)
   }
 
   let body: unknown
@@ -148,8 +148,8 @@ export const updateBreakingNewsItem: PayloadHandler = async (req) => {
 
 /** POST /api/breaking-news/quick-delete — remove one breaking headline. */
 export const deleteBreakingNewsItem: PayloadHandler = async (req) => {
-  if (getUserRole(req.user) !== 'admin') {
-    return json({ error: 'يلزم تسجيل الدخول كمسؤول لحذف خبر عاجل.' }, 403)
+  if (!getUserRole(req.user)) {
+    return json({ error: 'يلزم تسجيل الدخول لحذف خبر عاجل.' }, 403)
   }
 
   let body: unknown

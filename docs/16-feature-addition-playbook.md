@@ -193,7 +193,7 @@ Each recipe still follows the full workflow above; these are starting points, no
 ### 7.5 Author pages (implemented 19 Dec 2026, ADR-0009)
 
 - `/authors` directory and `/author/{id}/{name-slug}` profile/works pages now ship, with `/page/{N}` pagination and 308 canonical redirects. URLs use the Arabic-first derived name slug plus the stable numeric id.
-- Public profile fields (`jobTitle`, `bio`, `avatar`) are admin-managed on `users`. `/api/users` remains private; server-only helpers project only safe profile fields. `articles.author` exposes the relationship id for bylines.
+- Public profile fields (`jobTitle`, `bio`, `avatar`) are writable by an admin or by the user on their own record (ADR-0028); authors can upload a new avatar from the relationship picker. `/api/users` remains private to guests; server-only helpers project only safe profile fields. `articles.author` exposes the relationship id for bylines.
 - `ProfilePage`/`Person` JSON-LD, `Person.url` on articles, `/authors` + author URLs in `/sitemap.xml`, and profile-change purge targets are implemented.
 - `authorName` remains the byline snapshot; the author page and article author box use the current public profile. Renames change the slug and old URLs 308 by id. Migrations were added; no backfill is needed for nullable fields.
 - Keep the no-email/no-private-account rule; add tests whenever profile fields or author URLs change.

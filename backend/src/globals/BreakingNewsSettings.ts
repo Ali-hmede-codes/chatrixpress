@@ -1,6 +1,6 @@
 import type { GlobalConfig } from 'payload'
 
-import { adminOnly, anyone, hiddenFromAuthors } from '../access'
+import { anyone, staffOnly } from '../access'
 import { quickNewsFields } from '../features/quick-news/fields'
 import {
   filterExpiredQuickNewsAfterRead,
@@ -13,14 +13,13 @@ export const BreakingNewsSettings: GlobalConfig = {
   label: 'الأخبار العاجلة',
   admin: {
     hideAPIURL: true,
-    hidden: hiddenFromAuthors,
     group: 'المحتوى',
     description:
       'أضف الأخبار العاجلة وعدّلها أو احذفها من الصندوق أعلاه. تظهر في الشريطين حسب إعدادات الصفحة الرئيسية، وتُحذف تلقائيًا بعد 24 ساعة.',
   },
   access: {
     read: anyone,
-    update: adminOnly,
+    update: staffOnly,
   },
   hooks: {
     beforeChange: [stampAndPruneQuickNews],

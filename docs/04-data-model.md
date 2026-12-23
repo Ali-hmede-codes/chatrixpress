@@ -54,9 +54,9 @@ Auth collection.
 | --- | --- | --- | --- |
 | `name` | text | yes | Display name; shown on articles as `authorName`; max 120 |
 | `role` | select (`admin`, `author`) | yes, default `author` | Field access: update admin only; read admin or self. Never accept a role from public sign-up. |
-| `jobTitle` | text | no | Admin-only write; public author title (e.g. مراسلة سياسية); max 120; rendered on author pages/cards/article author rail |
-| `bio` | textarea | no | Admin-only write; public short biography; max 600; rendered on author pages/cards/article author rail |
-| `avatar` | relationship `media` | no | Admin-only write; public author portrait; indexed relationship; optional, initials fallback in UI |
+| `jobTitle` | text | no | Admin or own-user update; public author title (e.g. مراسلة سياسية); max 120; rendered on author pages/cards/article author rail |
+| `bio` | textarea | no | Admin or own-user update; public short biography; max 600; rendered on author pages/cards/article author rail |
+| `avatar` | relationship `media` | no | Admin or own-user update; public author portrait; indexed relationship; optional, initials fallback in UI. Authors can upload a new media file from the relationship picker |
 | email/password/sessions/lock fields | Payload auth built-ins | built-in | Managed by Payload auth |
 
 ### Auth config (verify exact keys at build)
@@ -75,7 +75,7 @@ No public sign-up page. Create access: admin, **or** bootstrap mode when zero us
 | --- | --- |
 | `create` | Admin, or anyone only while the users table is empty (bootstrap). No other self-registration. |
 | `read` | Admin: all. Author: own user only. Public REST: none (`/api/users` denied). Server-only public author helpers use a narrow `publicAuthorLookup` Local API context and project only `id`, `name`, `jobTitle`, `bio`, `avatar`. |
-| `update` | Admin: all. Staff: own user only. `role` field update is admin-only; a non-admin cannot elevate self or others. |
+| `update` | Admin: all. Staff: own user only, including public profile fields (`name`, `jobTitle`, `bio`, `avatar`, plus own email/password). `role` field update is admin-only; a non-admin cannot elevate self or others. |
 | `delete` | Admin only, and never allow deleting the last admin (validate in a hook). |
 | `admin` | Any authenticated staff user (admin or author). |
 
@@ -455,7 +455,7 @@ Public read, admin-only update; no drafts. Stores one checkbox per optional modu
 
 | Global | Purpose | Fields | Behavior |
 | --- | --- | --- | --- |
-| `breaking-news` | **الأخبار العاجلة** admin page | `items` array; each row `headline` (required, max 220), optional `url` (site-relative `/...` or `https://`), and a server-managed `addedAt` timestamp. The raw array is hidden from the default admin form; the custom **إدارة الأخبار العاجلة** block is the single UI. | Admin-only update, public read. The single block adds rows via `POST /api/breaking-news/quick-add`, edits via `POST /api/breaking-news/quick-update`, and deletes via `POST /api/breaking-news/quick-delete`; all three endpoints are admin-only, save immediately without the global Save button, and reload the saved document. Rows are newest-added first in admin/API/public output. The same rows appear in bars whose source includes breaking news, with the "عاجل" marker, without needing an article; they respect the `breaking` feature flag and `homepage.showBreaking`. Each row expires after 24 hours: after-read filtering hides expired rows immediately, and the scheduled `pruneExpiredBreakingNews` task removes them from storage within 5 minutes. The bars then append article-derived latest/breaking rows according to their source. Empty array leaves article behavior unchanged. |
+| `breaking-news` | **الأخبار العاجلة** admin page | `items` array; each row `headline` (required, max 220), optional `url` (site-relative `/...` or `https://`), and a server-managed `addedAt` timestamp. The raw array is hidden from the default admin form; the custom **إدارة الأخبار العاجلة** block is the single UI. | Staff update, public read. The single block adds rows via `POST /api/breaking-news/quick-add`, edits via `POST /api/breaking-news/quick-update`, and deletes via `POST /api/breaking-news/quick-delete`; all three endpoints allow any authenticated staff member (admin or author), save immediately without the global Save button, and reload the saved document. Rows are newest-added first in admin/API/public output. The same rows appear in bars whose source includes breaking news, with the "عاجل" marker, without needing an article; they respect the `breaking` feature flag and `homepage.showBreaking`. Each row expires after 24 hours: after-read filtering hides expired rows immediately, and the scheduled `pruneExpiredBreakingNews` task removes them from storage within 5 minutes. The bars then append article-derived latest/breaking rows according to their source. Empty array leaves article behavior unchanged. |
 
 The global lives under **المحتوى** and has `admin.hideAPIURL`, admin-only edit access, and a homepage-only Cloudflare purge hook. URLs are validated on save with `isSafeNavUrl` and re-checked when normalized for render; unsafe/missing URLs simply render as text. The quick-headline globals were added by migration `20261219_142213_add_quick_news_globals`; the separate ticker page was merged into this single source by migration `20261219_173441_merge_ticker_into_breaking_news` (dropping `news_ticker` / `news_ticker_items`). The 24-hour expiry timestamp was added by migration `20261220_190741_add_breaking_news_expiry` with existing rows backfilled from the global `updatedAt`. The homepage top/ticker layout migration is `20261219_134729_add_homepage_top_layout`.
 

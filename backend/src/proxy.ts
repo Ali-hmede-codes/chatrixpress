@@ -23,6 +23,7 @@ const AUTHOR_ADMIN_PATHS = [
   '/admin/reset-password',
   '/admin/account',
   '/admin/collections/articles',
+  '/admin/globals/breaking-news',
 ]
 
 function base64UrlBytes(value: string): Uint8Array<ArrayBuffer> {
@@ -81,11 +82,14 @@ async function authorClaimsFromRequest(request: NextRequest): Promise<Record<str
   }
 }
 
-function authorAdminPathAllowed(pathname: string): boolean {
+function authorAdminPathAllowed(pathname: string, authorId?: unknown): boolean {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
-  return AUTHOR_ADMIN_PATHS.some(
+  if (AUTHOR_ADMIN_PATHS.some(
     (allowed) => normalized === allowed || normalized.startsWith(`${allowed}/`),
-  )
+  )) return true
+  if (typeof authorId !== 'string' && typeof authorId !== 'number') return false
+  const ownProfile = `/admin/collections/users/${encodeURIComponent(String(authorId))}`
+  return normalized === ownProfile || normalized.startsWith(`${ownProfile}/`)
 }
 
 export async function proxy(request: NextRequest) {
@@ -94,10 +98,11 @@ export async function proxy(request: NextRequest) {
 
   // Admin: never cached, never indexed.
   if (pathname === '/admin' || pathname.startsWith('/admin/')) {
-    // Authors get the article workspace only. Route-level guard prevents
-    // manually typing another admin section URL; API access remains governed
-    // by the collection/global access rules.
-    if (!authorAdminPathAllowed(pathname) && (await authorClaimsFromRequest(request))) {
+    // Authors get articles, breaking headlines, and their own profile. The
+    // route guard prevents manually typing any other admin section URL; API
+    // access remains governed by the collection/global access rules.
+    const authorClaims = await authorClaimsFromRequest(request)
+    if (authorClaims && !authorAdminPathAllowed(pathname, authorClaims.id)) {
       const target = request.nextUrl.clone()
       target.pathname = '/admin/collections/articles'
       target.search = ''

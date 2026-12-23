@@ -10,6 +10,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import sharp from 'sharp'
 
 try {
   process.loadEnvFile('.env')
@@ -451,6 +452,102 @@ describe('author permissions', () => {
     }
   })
 
+  it('lets an author update their own public profile fields, but never role or another user', async () => {
+    const ownPath = `/api/users/${authorA.user.id}`
+    const originalResponse = await api(`${ownPath}?depth=0`, { token: authorA.token })
+    expect(originalResponse.status).toBe(200)
+    const original = (originalResponse.body ?? {}) as Json
+
+    const stamp = Date.now()
+    const nextName = `كاتب الملف ${stamp}`
+    const nextTitle = 'مراسل التحقق'
+    const nextBio = 'نبذة محدثة من اختبار الصلاحيات.'
+    let uploadedAvatarId: string | number | null = null
+    try {
+      const avatarPng = await sharp({
+        create: {
+          width: 300,
+          height: 300,
+          channels: 3,
+          background: { r: 31, g: 78, b: 95 },
+        },
+      })
+        .png()
+        .toBuffer()
+      const avatarForm = new FormData()
+      avatarForm.append(
+        'file',
+        new Blob([new Uint8Array(avatarPng)], { type: 'image/png' }),
+        `author-avatar-${stamp}.png`,
+      )
+      avatarForm.append('_payload', JSON.stringify({ alt: 'صورة الملف الشخصي التجريبية' }))
+      const avatarUpload = await fetch(`${BASE}/api/media`, {
+        method: 'POST',
+        headers: { authorization: `JWT ${authorA.token}` },
+        body: avatarForm,
+      })
+      const avatarBody = (await avatarUpload.json()) as Json
+      uploadedAvatarId = authorIdOf(avatarBody.doc?.id)
+      expect(avatarUpload.status).toBe(201)
+      expect(uploadedAvatarId).not.toBeNull()
+
+      const updated = await api(ownPath, {
+        method: 'PATCH',
+        token: authorA.token,
+        body: {
+          name: nextName,
+          jobTitle: nextTitle,
+          bio: nextBio,
+          avatar: uploadedAvatarId,
+        },
+      })
+      expect(updated.status).toBe(200)
+      const saved = (updated.body?.doc ?? updated.body) as Json
+      expect(saved.jobTitle).toBe(nextTitle)
+      expect(saved.bio).toBe(nextBio)
+      expect(String(authorIdOf(saved.avatar))).toBe(String(uploadedAvatarId))
+
+      const directory = await html('/authors')
+      expect(directory.text).toContain(nextName)
+      expect(directory.text).toContain(nextTitle)
+
+      const otherUser = await api(`/api/users/${admin.user.id}`, {
+        method: 'PATCH',
+        token: authorA.token,
+        body: { bio: 'محاولة غير مصرح بها' },
+      })
+      expect([403, 404]).toContain(otherUser.status)
+
+      const roleAttempt = await api(ownPath, {
+        method: 'PATCH',
+        token: authorA.token,
+        body: { role: 'admin' },
+      })
+      expect([200, 403]).toContain(roleAttempt.status)
+      const afterRoleAttempt = await api(`${ownPath}?depth=0`, { token: authorA.token })
+      expect(afterRoleAttempt.body?.role).toBe('author')
+    } finally {
+      const restored = await api(ownPath, {
+        method: 'PATCH',
+        token: admin.token,
+        body: {
+          name: original.name ?? '',
+          jobTitle: original.jobTitle ?? null,
+          bio: original.bio ?? null,
+          avatar: authorIdOf(original.avatar),
+        },
+      })
+      expect(restored.status).toBe(200)
+      if (uploadedAvatarId !== null) {
+        const deletedAvatar = await api(`/api/media/${uploadedAvatarId}`, {
+          method: 'DELETE',
+          token: admin.token,
+        })
+        expect([200, 404]).toContain(deletedAvatar.status)
+      }
+    }
+  })
+
   it('previews only its own draft through authenticated draft mode', async () => {
     expect(PREVIEW_SECRET).not.toBe('')
     const entry = await fetch(
@@ -555,6 +652,10 @@ describe('admin permissions', () => {
     expect(authorArticles.status).toBe(200)
     expect(authorArticles.text).toContain('cp-nav')
     expect(authorArticles.text).toContain('nav-articles')
+    expect(authorArticles.text).toContain('nav-global-breaking-news')
+    expect(authorArticles.text).toContain('nav-users')
+    expect(authorArticles.text).toContain('/admin/globals/breaking-news')
+    expect(authorArticles.text).toContain(`/admin/collections/users/${authorA.user.id}`)
     expect(authorArticles.text).not.toContain('nav-media')
     expect(authorArticles.text).not.toContain('nav-categories')
     expect(authorArticles.text).not.toContain('nav-tags')
@@ -564,6 +665,27 @@ describe('admin permissions', () => {
 
     const authorCreate = await html('/admin/collections/articles/create', authorA.cookie)
     expect(authorCreate.status).toBe(200)
+
+    const authorBreaking = await html('/admin/globals/breaking-news', authorA.cookie)
+    expect(authorBreaking.status).toBe(200)
+    expect(authorBreaking.text).toContain('cp-breaking-quick-add')
+
+    const authorProfile = await html(
+      `/admin/collections/users/${authorA.user.id}`,
+      authorA.cookie,
+    )
+    expect(authorProfile.status).toBe(200)
+    expect(authorProfile.text).toContain('الملف الشخصي')
+
+    const authorOtherProfile = await fetch(
+      `${BASE}/admin/collections/users/${admin.user.id}`,
+      {
+        headers: { cookie: authorA.cookie, 'sec-fetch-site': 'same-origin' },
+        redirect: 'manual',
+      },
+    )
+    expect(authorOtherProfile.status).toBe(307)
+    expect(authorOtherProfile.headers.get('location')).toBe('/admin/collections/articles')
 
     const authorMedia = await fetch(`${BASE}/admin/collections/media`, {
       headers: { cookie: authorA.cookie, 'sec-fetch-site': 'same-origin' },
@@ -1163,7 +1285,7 @@ describe('manual breaking headlines', () => {
         token: authorA.token,
         body: { items: [{ headline: 'محاولة كاتب' }] },
       })
-      expect(authorUpdate.status).toBe(403)
+      expect(authorUpdate.status).toBe(200)
 
       const invalid = await api('/api/globals/breaking-news', {
         method: 'POST',
@@ -1201,6 +1323,64 @@ describe('manual breaking headlines', () => {
         body: { items: originalBreaking },
       })
       expect(restoreBreaking.status).toBe(200)
+    }
+  })
+
+  it('lets an author add, edit, and delete a breaking headline from the manager block', async () => {
+    const originalResponse = await api('/api/globals/breaking-news?depth=0')
+    const originalItems = (originalResponse.body?.items as Json[] | undefined) ?? []
+    const stamp = Date.now()
+    const headline = `خبر عاجل من كاتب ${stamp}`
+    let itemId: string | null = null
+    try {
+      const added = await api('/api/breaking-news/quick-add', {
+        method: 'POST',
+        token: authorA.token,
+        body: { headline, url: '/trending' },
+      })
+      expect(added.status).toBe(201)
+
+      const afterAdd = await api('/api/globals/breaking-news?depth=0')
+      const addedItem = ((afterAdd.body?.items as Json[] | undefined) ?? []).find(
+        (item) => item.headline === headline,
+      )
+      expect(addedItem).toBeTruthy()
+      itemId = String(addedItem?.id ?? '')
+      expect(itemId).not.toBe('')
+
+      const edited = await api('/api/breaking-news/quick-update', {
+        method: 'POST',
+        token: authorA.token,
+        body: { id: itemId, headline: `${headline} معدل`, url: null },
+      })
+      expect(edited.status).toBe(200)
+      const afterEdit = await api('/api/globals/breaking-news?depth=0')
+      const editedItem = ((afterEdit.body?.items as Json[] | undefined) ?? []).find(
+        (item) => String(item.id) === itemId,
+      )
+      expect(editedItem?.headline).toBe(`${headline} معدل`)
+      expect(editedItem?.url ?? null).toBeNull()
+      expect(editedItem?.addedAt).toBe(addedItem?.addedAt)
+
+      const removed = await api('/api/breaking-news/quick-delete', {
+        method: 'POST',
+        token: authorA.token,
+        body: { id: itemId },
+      })
+      expect(removed.status).toBe(200)
+      const afterDelete = await api('/api/globals/breaking-news?depth=0')
+      expect(
+        ((afterDelete.body?.items as Json[] | undefined) ?? []).some(
+          (item) => String(item.id) === itemId,
+        ),
+      ).toBe(false)
+    } finally {
+      const restore = await api('/api/globals/breaking-news', {
+        method: 'POST',
+        token: admin.token,
+        body: { items: originalItems },
+      })
+      expect(restore.status).toBe(200)
     }
   })
 })

@@ -31,6 +31,13 @@ export const adminOnly: Access = ({ req }) => isAdminUser(req.user)
 
 export const adminFieldOnly: FieldAccess = ({ req }) => isAdminUser(req.user)
 
+/** A user may edit their own profile fields; admins may edit any user's. */
+export const selfOrAdminField: FieldAccess = ({ req, id }) => {
+  if (isAdminUser(req.user)) return true
+  const userId = getUserId(req.user)
+  return userId !== null && id !== undefined && String(userId) === String(id)
+}
+
 /**
  * Field visibility condition for admin-only article controls. Hides the field
  * from authors in the admin UI (server access rules remain the real boundary).

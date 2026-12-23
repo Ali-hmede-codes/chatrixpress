@@ -8,15 +8,17 @@
 Exactly two staff roles, stored in `users.role`:
 
 - **admin** - full control.
-- **author** - creates/edits own articles and uploads media/videos; may create and assign tags while writing. No publishing, deleting, tag metadata editing/deletion, or site management.
+- **author** - creates/edits own articles, uploads media/videos, may create and assign tags while writing, can add/edit/delete breaking headlines, and can update their own public profile (name/jobTitle/bio/avatar). No publishing, deleting, tag metadata editing/deletion, role escalation, editing another user, or other site management.
 
 Readers are anonymous. There are no reader accounts, no public registration, and no third role in v1.
 
-**Admin UX update (22 Dec 2026, ADR-0020):** the author admin workspace is
-limited to **المقالات**. Other admin content routes redirect to the Articles
-list; media/video uploads, category selection, and hashtag/tag creation remain
-available through the article form APIs. The API permission matrix below is
-unchanged.
+**Admin UX update (22 Dec 2026, ADR-0020; expanded 23 Dec 2026, ADR-0028):** the
+author admin workspace has **المقالات** plus **مساحة الكاتب** links for
+**الأخبار العاجلة** and **ملفي الشخصي**. `/admin` still redirects to Articles;
+all other admin content routes (including other users) redirect to Articles.
+Media/video uploads, category selection, hashtag/tag creation, and adding a new
+avatar through the profile relationship picker remain available through their
+APIs. The API permission matrix below reflects the expanded author permissions.
 
 ## 2. Permission matrix
 
@@ -29,7 +31,7 @@ Legend: `Y` allowed; `N` denied; `Own` own documents only; `Pub` published docum
 | `users` create | N (except zero-user bootstrap) | N | Y |
 | `users` read | N | Own | All |
 | `users` update (name/email/password) | N | Own (cannot change `role`) | All |
-| `users` update `jobTitle`, `bio`, `avatar` | N | N (admin-managed public profile) | Y |
+| `users` update `jobTitle`, `bio`, `avatar` | N | Own (public profile fields editable by their owner) | Y |
 | `users` delete | N | N | Y (not last admin) |
 | Public author directory/profile (`/authors`, `/author/{id}/{slug}`) | Pub (staff with ≥1 published article; safe projection only) | Pub | Pub |
 | `articles` create | N | Y (forced draft) | Y |
@@ -62,7 +64,7 @@ Legend: `Y` allowed; `N` denied; `Own` own documents only; `Pub` published docum
 | `homepage` read | Pub | Pub via site | Y |
 | `homepage` update (including `showTrending`, `trendingStories`) | N | N | Y |
 | `breaking-news` read | Pub | Pub via site | Y |
-| `breaking-news` update | N | N | Y |
+| `breaking-news` update | N | Y (add/edit/delete via the manager endpoints or the staff-only global) | Y |
 | `header`, `footer`, `site-settings` read | Pub | Pub via site | Y |
 | `header`, `footer`, `site-settings` update | N | N | Y |
 | `design-settings` read | Pub (applied site-wide; not sensitive) | Y | Y |
@@ -110,7 +112,7 @@ Do not grant blanket staff `readVersions` without ownership tests.
    - delete: admin only, so no author constraint needed
 4. Field access:
    - `users.role.update`: admin only.
-   - `users.jobTitle`, `users.bio`, `users.avatar`: create/update admin only; these are the public author-profile fields.
+   - `users.jobTitle`, `users.bio`, `users.avatar`: create admin only; update admin or the document owner (`selfOrAdminField`); these are the public author-profile fields.
    - `articles.author.update`: admin only; `articles.authorName` read-only/admin sync.
    - `articles.featured`, `articles.breaking`, `articles.trending`, `articles.trendingUntil`: create/update admin only; hidden from authors with an admin-only field condition. Never trust a client-sent value from an author (Payload field access strips it; add hook defense in depth if needed and test).
    - `articles.relatedArticles`: legacy manual field; hidden and create/update denied for everyone. Automatic related articles do not read it.
@@ -125,8 +127,8 @@ Do not grant blanket staff `readVersions` without ownership tests.
 6. **Server-only exceptions must be narrow and tested:** the redirect resolver may read a single redirect through Local API with `overrideAccess: false` and a server-only context flag allowed by the redirects read access function (see [`04-data-model.md`](04-data-model.md) section 10.1). Public author pages use a similar server-only `publicAuthorLookup` context allowed by `usersRead`, limited to staff ids and projecting only `id`, `name`, `jobTitle`, `bio`, and `avatar` in `lib/authors.ts`; `/api/users` remains denied to guests. Never use `overrideAccess: true` for public content/redirect/author reads, and never accept a client-supplied context/flag.
 7. **Preview is an authorization boundary:** `/next/preview` requires `PREVIEW_SECRET` plus an authenticated staff session. It authorizes the target with `overrideAccess: false`, redirects only to a canonical path built from the stored document, and pages render drafts only when draft mode is on and the same staff user can read them. `/next/preview/exit` validates the return path. Never reuse `overrideAccess: true` in preview data reads.
 7. Admin UI hiding is a UX layer only:
-   - Hide `users`, `pages`, `redirects`, `forms`, `form-submissions`, homepage, breaking-news, header, footer, site-settings, design-settings, feature-flags from author navigation (`admin.hidden` or equivalent). Also hide `media`, `videos`, `categories`, and `tags` admin tabs from authors; their necessary read/create operations remain available through the article form APIs.
-   - Authors get a single **المقالات** navigation entry and `/admin` redirects to the Articles list. A verified-token route guard in `proxy.ts` redirects direct author visits to other admin content routes to `/admin/collections/articles`; login/logout and `/admin/account` remain available.
+   - Hide `pages`, `redirects`, `forms`, `form-submissions`, homepage, header, footer, site-settings, design-settings, feature-flags from author navigation (`admin.hidden` or equivalent). Also hide `media`, `videos`, `categories`, and `tags` admin tabs from authors; their necessary read/create operations remain available through the article and profile APIs.
+   - Authors get **المقالات**, **الأخبار العاجلة**, and **ملفي الشخصي** links. A verified-token route guard in `proxy.ts` lets authors reach only Articles, breaking-news, their own `/admin/collections/users/{ownId}` profile record, and login/logout/account routes; all other admin content routes redirect to `/admin/collections/articles`. The Users collection no longer hides itself from authors because the profile editor is the default self-edit view; ownership is enforced by `usersRead`/`usersUpdate` plus `selfOrAdminField`.
    - On the article form, hashtags are entered with the chip/text field, which resolves or creates tags through `/api/hashtags`; cover images and article videos use the existing inline upload APIs. Hide admin-only article fields (`featured`, `breaking`, `trending`, `trendingUntil`) from authors with field visibility conditions; `author`, `authorName`, and the legacy `relatedArticles` field are hidden from the form.
    - Hide publish/unpublish/schedule controls for authors.
 - Hidden navigation and route redirects do not replace access rules. Every hidden API route must still return 403/404 to an author; the collection/global access rules remain the enforcement layer.
@@ -216,8 +218,8 @@ Add tests for GraphQL returning disabled/not found, and for `/api/users/first-re
 
 The admin is Arabic RTL. For authors:
 
-- Navigation shows **المقالات** only (own articles for authors), with a **مقال جديد** action; `/admin` redirects authors to `/admin/collections/articles`. Media/video upload and tag/category access for writing continue inside the article form via their APIs.
-- Hide **المستخدمون**, **الصفحات**, **التصنيفات**, **الوسوم**, **الوسائط**, **الفيديوهات**, **التحويلات**, **النماذج**, **إرسالات النماذج**, **الصفحة الرئيسية**, **الترويسة**, **التذييل**, **إعدادات الموقع**, **إعدادات التصميم**, **مزايا الموقع** from the author admin workspace.
+- Navigation shows **المقالات**, then under **مساحة الكاتب**: **الأخبار العاجلة** and **ملفي الشخصي**, with the **مقال جديد** action; `/admin` redirects authors to `/admin/collections/articles`. Media/video upload and tag/category access for writing continue inside the article form via their APIs; the avatar relationship picker can also open a new-media drawer directly from the profile.
+- Hide **المستخدمون** (list/create), **الصفحات**, **التصنيفات**, **الوسوم**, **الوسائط**, **الفيديوهات**, **التحويلات**, **النماذج**, **إرسالات النماذج**, **الصفحة الرئيسية**, **الترويسة**, **التذييل**, **إعدادات الموقع**, **إعدادات التصميم**, **مزايا الموقع** from the author admin workspace. The profile link opens only the author's own user edit record.
 - Hide `featured`, `breaking`, `trending`, `trendingUntil`, and admin/settings controls not intended for authors from the article editor; `author`, `authorName`, and `relatedArticles` are hidden. Keep `articleType`, tags, slug, cover, body, category, excerpt, video fields, and the auto-filled editable SEO `meta` fields. The article editor is tabbed (content / advanced / SEO) to keep the default view short.
 - Hide the version history view (v1).
 - Hide publish/unpublish/schedule/delete controls. The save action should communicate "حفظ كمسودة" (save draft).

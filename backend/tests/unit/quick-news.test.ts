@@ -210,7 +210,7 @@ describe('breaking-news cleanup and read filtering', () => {
 })
 
 describe('instant breaking-news endpoint', () => {
-  it('rejects guests, authors, empty headlines, and unsafe links', async () => {
+  it('allows staff authors, rejects guests, and validates the headline/link', async () => {
     const baseReq = {
       user: null,
       json: async () => ({ headline: 'عاجل' }),
@@ -223,7 +223,7 @@ describe('instant breaking-news endpoint', () => {
       ...baseReq,
       user: { id: 2, role: 'author' },
     } as never)
-    expect(author.status).toBe(403)
+    expect(author.status).toBe(201)
 
     const adminReq = {
       ...baseReq,
@@ -266,7 +266,7 @@ describe('instant breaking-news endpoint', () => {
     expect(items[1]).toEqual(original)
   })
 
-  it('lets an admin edit a headline while preserving its original addedAt timestamp', async () => {
+  it('lets an author edit a headline while preserving its original addedAt timestamp', async () => {
     const captured: { update: Record<string, unknown> | null } = { update: null }
     const first = {
       id: 'first',
@@ -281,7 +281,7 @@ describe('instant breaking-news endpoint', () => {
       addedAt: '2026-12-23T09:00:00.000Z',
     }
     const req = {
-      user: { id: 1, role: 'admin' },
+      user: { id: 2, role: 'author' },
       json: async () => ({ id: 'second', headline: '  بعد التعديل  ', url: '/edited' }),
       payload: {
         findGlobal: async () => ({ items: [first, second] }),
@@ -303,12 +303,12 @@ describe('instant breaking-news endpoint', () => {
     expect(items[1]?.addedAt).toBe(second.addedAt)
   })
 
-  it('lets an admin delete only the chosen headline', async () => {
+  it('lets an author delete only the chosen headline', async () => {
     const captured: { update: Record<string, unknown> | null } = { update: null }
     const first = { id: 'first', headline: 'الأول', addedAt: new Date().toISOString() }
     const second = { id: 'second', headline: 'الثاني', addedAt: new Date().toISOString() }
     const req = {
-      user: { id: 1, role: 'admin' },
+      user: { id: 2, role: 'author' },
       json: async () => ({ id: 'second' }),
       payload: {
         findGlobal: async () => ({ items: [first, second] }),
@@ -323,7 +323,7 @@ describe('instant breaking-news endpoint', () => {
     expect((captured.update?.data as { items: unknown[] }).items).toEqual([first])
   })
 
-  it('forbids non-admins and reports a missing item for edit/delete', async () => {
+  it('forbids guests and reports a missing item for edit/delete', async () => {
     const guest = await updateBreakingNewsItem({
       user: null,
       json: async () => ({ id: 'first', headline: 'تعديل' }),
@@ -331,7 +331,7 @@ describe('instant breaking-news endpoint', () => {
     } as never)
     expect(guest.status).toBe(403)
     const guestDelete = await deleteBreakingNewsItem({
-      user: { id: 2, role: 'author' },
+      user: null,
       json: async () => ({ id: 'first' }),
       payload: { findGlobal: async () => ({ items: [] }), updateGlobal: async () => ({}) },
     } as never)

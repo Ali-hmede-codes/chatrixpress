@@ -6,6 +6,7 @@ import {
   isAdminUser,
   isStaffUser,
   roleFieldUpdate,
+  selfOrAdminField,
   usersRead,
   usersUpdate,
 } from '../access'
@@ -29,10 +30,10 @@ function withPublicProfileFields(fields: Field[]): Field[] {
     ...primary,
     {
       type: 'collapsible',
-      label: 'الملف العام',
+      label: 'الملف الشخصي',
       admin: {
-        initCollapsed: true,
-        description: 'اختياري: يظهر في صفحة الكاتب وبطاقات الكتّاب.',
+        initCollapsed: false,
+        description: 'صورتك ونبذتك والمسمى التحريري — تظهر في صفحة الكاتب وبطاقات الكتّاب.',
       },
       fields: profile,
     },
@@ -68,8 +69,8 @@ export const Users: CollectionConfig = {
       ],
     },
     group: 'الإدارة',
-    hidden: ({ user }) => !isAdminUser(user),
-    description: 'حسابات فريق التحرير. مسؤول: صلاحيات كاملة. كاتب: يحرر مقالاته فقط.',
+    description:
+      'حسابات فريق التحرير. مسؤول: صلاحيات كاملة. كاتب: يحرر مقالاته، ويدير الأخبار العاجلة، ويعدّل ملفه الشخصي.',
   },
   access: {
     admin: ({ req }) => isStaffUser(req.user),
@@ -127,7 +128,7 @@ export const Users: CollectionConfig = {
       maxLength: 120,
       access: {
         create: adminFieldOnly,
-        update: adminFieldOnly,
+        update: selfOrAdminField,
       },
       admin: {
         description: 'يظهر في صفحة الكاتب وبطاقات الكتّاب.',
@@ -140,7 +141,7 @@ export const Users: CollectionConfig = {
       maxLength: 600,
       access: {
         create: adminFieldOnly,
-        update: adminFieldOnly,
+        update: selfOrAdminField,
       },
       admin: {
         description: 'نبذة قصيرة تظهر في صفحة الكاتب.',
@@ -153,7 +154,7 @@ export const Users: CollectionConfig = {
       label: 'الصورة الشخصية',
       access: {
         create: adminFieldOnly,
-        update: adminFieldOnly,
+        update: selfOrAdminField,
       },
       admin: {
         description: 'صورة مربعة اختيارية لصفحة الكاتب.',

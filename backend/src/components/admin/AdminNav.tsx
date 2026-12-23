@@ -88,19 +88,8 @@ const ADMIN_GROUPS: AdminNavGroup[] = [
   },
 ]
 
-const AUTHOR_GROUPS: AdminNavGroup[] = [
-  {
-    links: [
-      {
-        href: '/admin/collections/articles',
-        label: 'المقالات',
-        iconId: 'nav-articles',
-      },
-    ],
-  },
-]
-
 type AdminNavUser = {
+  id?: unknown
   name?: unknown
   role?: unknown
 } | null
@@ -112,14 +101,42 @@ type AdminNavProps = {
 
 /**
  * Custom Payload admin navigation. Admins keep every content/settings tab,
- * grouped for scanning; authors get a single Articles workspace instead of the
- * Payload default's mixed media/category/tag navigation.
+ * grouped for scanning; authors get Articles plus the two self-service areas
+ * allowed by ADR-0028 (breaking headlines and their own profile).
  */
 export async function AdminNav({ payload, user }: AdminNavProps) {
   const brand = await getAdminSiteBrand(payload)
   const role: AdminNavRole = getUserRole(user) === 'admin' ? 'admin' : 'author'
   const userName =
     typeof user?.name === 'string' && user.name.trim() ? user.name.trim() : ''
+  const userId =
+    typeof user?.id === 'string' || typeof user?.id === 'number' ? String(user.id) : null
+  const authorGroups: AdminNavGroup[] = [
+    {
+      links: [
+        {
+          href: '/admin/collections/articles',
+          label: 'المقالات',
+          iconId: 'nav-articles',
+        },
+      ],
+    },
+    {
+      label: 'مساحة الكاتب',
+      links: [
+        {
+          href: '/admin/globals/breaking-news',
+          label: 'الأخبار العاجلة',
+          iconId: 'nav-global-breaking-news',
+        },
+        {
+          href: userId ? `/admin/collections/users/${userId}` : '/admin/account',
+          label: 'ملفي الشخصي',
+          iconId: 'nav-users',
+        },
+      ],
+    },
+  ]
 
   return (
     <AdminNavClient
@@ -128,7 +145,7 @@ export async function AdminNav({ payload, user }: AdminNavProps) {
       siteHref={brand.siteHref}
       role={role}
       userName={userName}
-      groups={role === 'admin' ? ADMIN_GROUPS : AUTHOR_GROUPS}
+      groups={role === 'admin' ? ADMIN_GROUPS : authorGroups}
     />
   )
 }
