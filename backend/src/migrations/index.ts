@@ -16,6 +16,8 @@ import * as migration_20261223_104500_add_site_favicon from './20261223_104500_a
 import * as migration_20261223_120311_add_automatic_homepage_sections from './20261223_120311_add_automatic_homepage_sections';
 import * as migration_20261223_121600_add_homepage_ticker_sources from './20261223_121600_add_homepage_ticker_sources';
 import * as migration_20261223_133519_add_header_logo_display from './20261223_133519_add_header_logo_display';
+import * as migration_20261225_145417_add_ticker_box_settings from './20261225_145417_add_ticker_box_settings';
+import * as migration_20261225_151253_add_automatic_footer from './20261225_151253_add_automatic_footer';
 
 export const migrations = [
   {
@@ -106,6 +108,16 @@ export const migrations = [
   {
     up: migration_20261223_133519_add_header_logo_display.up,
     down: migration_20261223_133519_add_header_logo_display.down,
-    name: '20261223_133519_add_header_logo_display'
+    name: '20261223_133519_add_header_logo_display',
+  },
+  {
+    up: migration_20261225_145417_add_ticker_box_settings.up,
+    down: migration_20261225_145417_add_ticker_box_settings.down,
+    name: '20261225_145417_add_ticker_box_settings',
+  },
+  {
+    up: migration_20261225_151253_add_automatic_footer.up,
+    down: migration_20261225_151253_add_automatic_footer.down,
+    name: '20261225_151253_add_automatic_footer'
   },
 ];

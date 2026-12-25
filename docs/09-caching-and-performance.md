@@ -108,7 +108,8 @@ All purge targets are built through `src/lib/urls.ts` so Arabic segments are `en
 | Article slug/title/category/tags/trending/articleType/cover/content change while published | New and old article canonical URLs, `/`, old and new category + ancestors, old and new tag hub URLs (for changed tags, when `tagPages` on), `/trending` (when enabled), sitemaps |
 | Unpublish / delete published article | Old article URL, `/`, its category + ancestors, its tag hub URLs, `/trending` (when enabled), sitemaps |
 | Category create/rename/move/order/delete | `purgeEverything()` — the automatic header category navigation appears on every public page, in addition to old/new category paths, home, and sitemaps. |
-| Page publish/update/unpublish/delete | Old and new page URL, `/` (if linked), sitemaps |
+| Page publish/unpublish/delete, or a live title/slug change | `purgeEverything()` — the automatic footer links to every published page from every public page. A content-only edit of a live page purges only home, the sitemap and the page itself. |
+| Any article publish, seen from other article pages | No extra purge: their "آخر الأخبار" list and "اليوم/أمس" labels refresh with the normal 5-minute edge lifetime |
 | Homepage global save | `/`; if `showTrending`/`trendingStories` changed, also `/trending` (when enabled) and sitemaps |
 | Header/footer/site-settings save | `purgeEverything()` |
 | Design settings save | `purgeEverything()` (tokens/data attributes affect every HTML page) |

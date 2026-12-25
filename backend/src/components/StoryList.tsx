@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 import type { CategoryNode } from '@/lib/categories'
-import { formatDate, toIsoString } from '@/lib/format'
+import { formatDate, formatListTime, toIsoString } from '@/lib/format'
 import { relationDoc, type AnyDoc } from '@/lib/public'
 import { articlePath, categoryPath } from '@/lib/urls'
 import { ArticleTypeBadge } from './ArticleTypeBadge'
@@ -28,11 +28,14 @@ export function StoryList({
   allCategories = [],
   timeZone,
   variant = 'text',
+  showTime = false,
 }: {
   articles: AnyDoc[]
   allCategories?: CategoryNode[]
   timeZone?: string
   variant?: 'media' | 'text'
+  /** Show the hour for today's and yesterday's stories instead of a plain date. */
+  showTime?: boolean
 }) {
   const list = articles.filter((article) => article && article.id && article.title)
   if (list.length === 0) return null
@@ -67,7 +70,11 @@ export function StoryList({
                 ) : null}
                 <ArticleTypeBadge articleType={article.articleType} />
                 {publishedIso ? (
-                  <time dateTime={publishedIso}>{formatDate(publishedIso, { timeZone })}</time>
+                  <time dateTime={publishedIso}>
+                    {showTime
+                      ? formatListTime(publishedIso, { timeZone })
+                      : formatDate(publishedIso, { timeZone })}
+                  </time>
                 ) : null}
               </div>
               <h3 className="story-row-title">

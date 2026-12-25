@@ -1,47 +1,40 @@
 import Link from 'next/link'
 
+import type { FooterColumn, FooterLink } from '@/lib/footer-nav'
 import { SocialLinks } from './SocialLinks'
 
 type AnyDoc = Record<string, any>
 
-function isExternalUrl(url: string): boolean {
-  return /^https?:\/\//i.test(url) || url.startsWith('//')
-}
+const NEW_TAB = { target: '_blank', rel: 'noopener noreferrer' }
 
-function isSafeHref(url: string): boolean {
-  const trimmed = url.trim()
-  if (!trimmed) return false
-  if (trimmed.startsWith('/')) return !trimmed.startsWith('//')
-  return /^https:\/\//i.test(trimmed)
-}
-
-function FooterLink({ label, url, newTab }: { label: string; url: string; newTab?: unknown }) {
-  const safeUrl = url.trim()
-  if (!isSafeHref(safeUrl)) return null
-  if (isExternalUrl(safeUrl)) {
+function FooterAnchor({ link }: { link: FooterLink }) {
+  const label = <span dir="auto">{link.label}</span>
+  if (!link.url.startsWith('/')) {
     return (
-      <a href={safeUrl} target="_blank" rel="noopener noreferrer" dir="auto">
+      <a href={link.url} {...NEW_TAB}>
         {label}
       </a>
     )
   }
   return (
-    <Link href={safeUrl} {...(newTab === true ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-      <span dir="auto">{label}</span>
+    <Link href={link.url} {...(link.newTab ? NEW_TAB : {})}>
+      {label}
     </Link>
   )
 }
 
+/** Site footer on the primary brand color; columns come from `buildFooterColumns`. */
 export function SiteFooter({
   siteName,
   siteDescription,
   footer,
+  columns,
 }: {
   siteName: string
   siteDescription: string
   footer: AnyDoc | null
+  columns: FooterColumn[]
 }) {
-  const columns: AnyDoc[] = Array.isArray(footer?.columns) ? footer.columns : []
   const socialLinks = Array.isArray(footer?.socialLinks) ? footer.socialLinks : []
   const copyright =
     typeof footer?.copyright === 'string' && footer.copyright.trim()
@@ -50,58 +43,51 @@ export function SiteFooter({
 
   return (
     <footer className="site-footer">
-      <div className="site-container">
-        <div className="footer-top">
-          <div className="footer-brand-panel">
-            <Link href="/" className="footer-brand" aria-label={`${siteName} - الصفحة الرئيسية`}>
-              <span className="footer-brand-mark" aria-hidden="true" />
-              <span dir="auto">{siteName}</span>
-            </Link>
-            {siteDescription ? (
-              <p className="footer-description" dir="auto">
-                {siteDescription}
-              </p>
-            ) : null}
-            {socialLinks.length > 0 ? (
-              <div className="footer-social">
-                <span className="footer-social-label">تابعنا</span>
-                <SocialLinks links={socialLinks} variant="footer" />
-              </div>
-            ) : null}
-          </div>
-
-          {columns.length > 0 ? (
-            <div className="footer-columns">
-              {columns.map((column, columnIndex) => {
-                const title = typeof column?.title === 'string' ? column.title.trim() : ''
-                const links: AnyDoc[] = Array.isArray(column?.links) ? column.links : []
-                if (!title || links.length === 0) return null
-                return (
-                  <nav key={`${title}-${columnIndex}`} aria-label={title} className="footer-column">
-                    <h2 className="footer-column-title">{title}</h2>
-                    <ul className="footer-link-list">
-                      {links.map((link, linkIndex) => {
-                        const label = typeof link?.label === 'string' ? link.label.trim() : ''
-                        const url = typeof link?.url === 'string' ? link.url : ''
-                        if (!label || !url) return null
-                        return (
-                          <li key={`${url}-${linkIndex}`}>
-                            <FooterLink label={label} url={url} newTab={link.newTab} />
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </nav>
-                )
-              })}
+      <div className="site-container footer-top">
+        <div className="footer-brand-panel">
+          <Link href="/" className="footer-brand" aria-label={`${siteName} - الصفحة الرئيسية`}>
+            <span dir="auto">{siteName}</span>
+          </Link>
+          {siteDescription ? (
+            <p className="footer-description" dir="auto">
+              {siteDescription}
+            </p>
+          ) : null}
+          {socialLinks.length > 0 ? (
+            <div className="footer-social">
+              <p className="footer-social-label">تابعنا على مواقع التواصل</p>
+              <SocialLinks links={socialLinks} variant="footer" />
             </div>
           ) : null}
         </div>
 
-        <div className="footer-bottom">
-          <p className="footer-copyright" dir="auto">
-            {copyright}
-          </p>
+        {columns.length > 0 ? (
+          <div className="footer-columns">
+            {columns.map((column) => (
+              <nav
+                key={column.key}
+                aria-label={column.title}
+                className={`footer-column${column.links.length > 6 ? ' footer-column-wide' : ''}`}
+              >
+                <h2 className="footer-column-title" dir="auto">
+                  {column.title}
+                </h2>
+                <ul className="footer-link-list">
+                  {column.links.map((link, index) => (
+                    <li key={`${link.url}-${index}`}>
+                      <FooterAnchor link={link} />
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="footer-bottom">
+        <div className="site-container">
+          <p className="footer-copyright">{copyright}</p>
         </div>
       </div>
     </footer>

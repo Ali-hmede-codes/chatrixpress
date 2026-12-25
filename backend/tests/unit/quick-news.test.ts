@@ -36,9 +36,9 @@ describe('quick ticker and breaking items', () => {
         'breaking',
       ),
     ).toEqual([
-      { id: 'breaking-a', title: 'خبر عاجل', href: 'https://example.com/x' },
-      { id: 'breaking-b', title: 'خبر بدون رابط', href: null },
-      { id: 'breaking-c', title: 'رابط غير آمن', href: null },
+      { id: 'breaking-a', title: 'خبر عاجل', href: 'https://example.com/x', addedAt: null },
+      { id: 'breaking-b', title: 'خبر بدون رابط', href: null, addedAt: null },
+      { id: 'breaking-c', title: 'رابط غير آمن', href: null, addedAt: null },
     ])
     expect(normalizeQuickNewsItems(null, 'ticker')).toEqual([])
   })

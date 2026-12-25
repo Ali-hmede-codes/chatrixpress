@@ -34,6 +34,7 @@ import {
   normalizeHomepageTickerSource,
   tickerSourceVisibility,
 } from '@/features/quick-news/sources'
+import { readTickerSettings, selectTickerEntries } from '@/features/quick-news/ticker'
 import { TrendingSection } from '@/features/trending/components/TrendingSection'
 import {
   selectHomepageTrending,
@@ -273,6 +274,7 @@ export default async function HomePage() {
   const tickerSource = normalizeHomepageTickerSource(homepage?.tickerSource)
   const topBarVisibility = tickerSourceVisibility(topBarSource)
   const railVisibility = tickerSourceVisibility(tickerSource)
+  const tickerSettings = readTickerSettings(homepage)
 
   // ---- Category sections ---------------------------------------------------
   const rawSections: AnyDoc[] = Array.isArray(homepage?.sections) ? homepage.sections : []
@@ -334,7 +336,11 @@ export default async function HomePage() {
   // ---- Shared reads: latest, breaking, trending pins and sections ----------
   const [latestRes, breakingRes, pinnedTrendingRes, activeTrendingRes, sections] =
     await Promise.all([
-      findPublishedArticles({ limit: LATEST_LIMIT, depth: 2 }),
+      findPublishedArticles({
+        // The side box may list more articles than the rest of the top needs.
+        limit: Math.max(LATEST_LIMIT, tickerSettings.limit),
+        depth: 2,
+      }),
       breakingEnabled
         ? findPublishedArticles({
             where: {
@@ -368,7 +374,7 @@ export default async function HomePage() {
         : Promise.resolve(emptyArticleResult()),
       sectionsPromise,
     ])
-  const latest = latestRes.docs
+  const latest = latestRes.docs.slice(0, LATEST_LIMIT)
   const breaking: AnyDoc[] = breakingRes.docs
   const breakingIds = breaking.map((article) => article.id)
 
@@ -389,23 +395,20 @@ export default async function HomePage() {
   )
   const activeManualBreaking =
     flags.breaking && homepage?.showBreaking !== false ? manualBreakingItems : []
-  const tickerManualItems = activeManualBreaking.map((item) => ({
-    ...item,
-    breaking: true,
-  }))
   const topBarArticles = topBarVisibility.showArticles ? tickerItems : []
   const topBarBreakingIds = topBarVisibility.showArticles ? breakingIds : []
   const topBarManualItems = topBarVisibility.showBreaking ? activeManualBreaking : []
-  const railArticles = railVisibility.showArticles ? tickerItems : []
-  const railBreakingIds = railVisibility.showArticles ? breakingIds : []
-  const railManualItems = railVisibility.showBreaking ? tickerManualItems : []
-  const railBreakingActive = railBreakingIds.length > 0 || railManualItems.length > 0
-  const railHighlightId =
-    railManualItems.length > 0
-      ? railManualItems[0]?.id ?? null
-      : railVisibility.showArticles
-        ? breaking[0]?.id ?? null
-        : null
+  const railEntries = tickerSettings.enabled
+    ? selectTickerEntries({
+        headlines: railVisibility.showBreaking ? activeManualBreaking : [],
+        articles: railVisibility.showArticles
+          ? mergeTickerStories(latestRes.docs, breaking)
+          : [],
+        breakingIds,
+        order: tickerSettings.order,
+        limit: tickerSettings.limit,
+      })
+    : []
 
   // ---- Combined top design: main + أخبار أخرى + four cards ------------------
   const topArticles = selectHomepageTopArticles(
@@ -431,7 +434,15 @@ export default async function HomePage() {
 
   const timeZone = undefined
   const showTrendingSection = trendingItems.length > 0
-  const hasHomeTicker = railArticles.length > 0 || railManualItems.length > 0
+  const newsTicker =
+    railEntries.length > 0 ? (
+      <NewsTicker
+        entries={railEntries}
+        settings={tickerSettings}
+        now={now}
+        timeZone={timeZone}
+      />
+    ) : null
 
   return (
     <>
@@ -450,28 +461,19 @@ export default async function HomePage() {
         {main ? (
           topLayout === 'leadListCards' ? (
             <div
-              className={`home-top-shell${hasHomeTicker ? '' : ' home-top-shell-single'}`}
+              className={`home-top-shell${newsTicker ? '' : ' home-top-shell-single'}`}
             >
               <HomepageTopLeadList articles={topArticles} timeZone={timeZone} />
-              {hasHomeTicker ? (
+              {newsTicker ? (
                 <aside className="home-top-shell-side" aria-label="آخر الأخبار">
-                  <NewsTicker
-                    articles={railArticles}
-                    breakingIds={railBreakingIds}
-                    highlightId={railHighlightId}
-                    breakingActive={railBreakingActive}
-                    timeZone={timeZone}
-                    variant="rail"
-                    manualItems={railManualItems}
-                    maxRows={5}
-                  />
+                  {newsTicker}
                 </aside>
               ) : null}
             </div>
           ) : (
             <section
               className={`home-top${
-                hasHomeTicker ? '' : ' home-top-single'
+                newsTicker ? '' : ' home-top-single'
               }`}
               aria-label="أبرز الأخبار"
             >
@@ -483,17 +485,9 @@ export default async function HomePage() {
                   timeZone={timeZone}
                 />
               </div>
-              {hasHomeTicker ? (
+              {newsTicker ? (
                 <aside className="home-top-side" aria-label="آخر الأخبار">
-                  <NewsTicker
-                    articles={railArticles}
-                    breakingIds={railBreakingIds}
-                    highlightId={railHighlightId}
-                    breakingActive={railBreakingActive}
-                    timeZone={timeZone}
-                    variant="rail"
-                    manualItems={railManualItems}
-                  />
+                  {newsTicker}
                 </aside>
               ) : null}
             </section>

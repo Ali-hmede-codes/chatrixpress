@@ -1,6 +1,6 @@
 'use client'
 
-import { useConfig } from '@payloadcms/ui'
+import { useAuth, useConfig } from '@payloadcms/ui'
 import { useEffect, useState } from 'react'
 
 type QuickNewsRow = {
@@ -72,6 +72,8 @@ async function readError(response: Response): Promise<string> {
  */
 export function BreakingNewsQuickAdd() {
   const { config } = useConfig()
+  const { user } = useAuth()
+  const adminRoute = (config?.routes?.admin || '/admin').replace(/\/+$/, '')
   const apiRoute = (config?.routes?.api || '/api').replace(/\/+$/, '')
   const [items, setItems] = useState<QuickNewsRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -191,6 +193,13 @@ export function BreakingNewsQuickAdd() {
           أضف خبرًا جديدًا أو عدّل/احذف الأخبار الحالية. يظهر الخبر في الشريطين حسب إعدادات
           الصفحة الرئيسية، ويُحذف تلقائيًا بعد 24 ساعة.
         </p>
+        {user?.role === 'admin' ? (
+          <p>
+            <a href={`${adminRoute}/globals/homepage`}>
+              إعدادات شريط «على مدار الساعة»: الشكل والترتيب وعدد الأخبار
+            </a>
+          </p>
+        ) : null}
       </div>
 
       <div className="cp-breaking__form" role="group" aria-label="إضافة خبر عاجل">

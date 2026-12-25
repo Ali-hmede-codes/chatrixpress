@@ -9,8 +9,16 @@ import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { buildDesignCssVariables, designDataAttributes } from '@/design/presets'
 import { getDesignSettings } from '@/lib/design.server'
+import { listPublicAuthors } from '@/lib/authors'
 import { getFeatureFlags } from '@/lib/flags.server'
-import { findGlobalDoc, getAllCategories, getSiteContext } from '@/lib/public'
+import { buildFooterColumns } from '@/lib/footer-nav'
+import {
+  findGlobalDoc,
+  getAllCategories,
+  getSiteContext,
+  listPublishedPages,
+} from '@/lib/public'
+import { READER_SIZE_SCRIPT } from '@/lib/reader-size'
 import { resolveSiteIcons, SITE_MANIFEST_PATH } from '@/lib/site-icons'
 
 // Public pages are rendered dynamically on the origin and cached at the edge
@@ -51,13 +59,15 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export default async function FrontendLayout({ children }: { children: ReactNode }) {
-  const [design, flags, ctx, header, footer, categories] = await Promise.all([
+  const [design, flags, ctx, header, footer, categories, pages, authors] = await Promise.all([
     getDesignSettings(),
     getFeatureFlags(),
     getSiteContext(),
     findGlobalDoc('header'),
     findGlobalDoc('footer'),
     getAllCategories(),
+    listPublishedPages(),
+    listPublicAuthors(1),
   ])
 
   const cssVariables = buildDesignCssVariables(design) as CSSProperties
@@ -66,8 +76,16 @@ export default async function FrontendLayout({ children }: { children: ReactNode
   const siteDescription = ctx.site.siteDescription
 
   return (
-    <html lang="ar" dir="rtl" style={cssVariables} {...dataAttributes}>
+    <html
+      lang="ar"
+      dir="rtl"
+      style={cssVariables}
+      {...dataAttributes}
+      // The script below may add data-reader-size before React starts.
+      suppressHydrationWarning
+    >
       <body>
+        <script dangerouslySetInnerHTML={{ __html: READER_SIZE_SCRIPT }} />
         <a href="#main" className="skip-link">
           تجاوز إلى المحتوى
         </a>
@@ -80,7 +98,18 @@ export default async function FrontendLayout({ children }: { children: ReactNode
           categories={categories}
         />
         {children}
-        <SiteFooter siteName={siteName} siteDescription={siteDescription} footer={footer} />
+        <SiteFooter
+          siteName={siteName}
+          siteDescription={siteDescription}
+          footer={footer}
+          columns={buildFooterColumns({
+            footer,
+            categories,
+            pages,
+            flags,
+            hasAuthors: authors.length > 0,
+          })}
+        />
       </body>
     </html>
   )

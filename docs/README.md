@@ -126,3 +126,4 @@ Do not silently change a **Decided** item. Add an ADR that supersedes the old on
 - [`adr/0029-flexible-header-logo-and-aspect-ratios.md`](adr/0029-flexible-header-logo-and-aspect-ratios.md)
 - [`adr/0030-simple-responsive-admin-design.md`](adr/0030-simple-responsive-admin-design.md)
 - [`adr/0031-short-lived-public-read-cache.md`](adr/0031-short-lived-public-read-cache.md)
+- [`adr/0032-configurable-around-the-clock-box.md`](adr/0032-configurable-around-the-clock-box.md)

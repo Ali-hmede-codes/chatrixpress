@@ -12,6 +12,7 @@ import { MediaImage } from '@/components/MediaImage'
 import { PreviewBar } from '@/components/PreviewBar'
 import { RichText } from '@/components/RichText'
 import { StoryList } from '@/components/StoryList'
+import { TextSizeControl } from '@/components/TextSizeControl'
 import { VideoBadge } from '@/components/VideoBadge'
 import { RelatedArticles } from '@/features/related-articles/components/RelatedArticles'
 import { getRelatedArticles } from '@/features/related-articles/lib/related'
@@ -21,7 +22,7 @@ import { TagChips } from '@/features/tags/components/TagChips'
 import { findPublicAuthorById } from '@/lib/authors'
 import { articleTrail } from '@/lib/breadcrumbs'
 import type { CategoryNode } from '@/lib/categories'
-import { formatDate, toIsoString } from '@/lib/format'
+import { formatArticleTime, formatArticleUpdate, toIsoString } from '@/lib/format'
 import { getFeatureFlags } from '@/lib/flags.server'
 import {
   findPublishedArticles,
@@ -178,13 +179,13 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
 
   const publishedIso = toIsoString(article.publishedAt)
   const updatedIso = toIsoString(article.updatedAt)
-  const showUpdated =
-    Boolean(publishedIso && updatedIso) &&
-    new Date(updatedIso as string).getTime() - new Date(publishedIso as string).getTime() >= 60_000
+  const updatedText = formatArticleUpdate(article.publishedAt, article.updatedAt, { timeZone })
 
   // Latest works by the same author for the reading rail.
   // Related articles: automatic ranking by category and shared tags.
-  const [latest, related] = await Promise.all([
+  // Latest news uses one query for every article page, so the short read cache
+  // serves it; stories already on this page are left out below.
+  const [latest, related, newest] = await Promise.all([
     authorProfile
       ? findPublishedArticles({
           where: { author: { equals: authorProfile.id } },
@@ -194,8 +195,11 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
         })
       : null,
     flags.relatedArticles ? getRelatedArticles(article, 3) : [],
+    findPublishedArticles({ limit: 12, depth: 2 }),
   ])
   const authorLatest: AnyDoc[] = latest?.docs ?? []
+  const shownIds = new Set([article, ...related, ...authorLatest].map((doc) => String(doc.id)))
+  const latestNews = newest.docs.filter((doc) => !shownIds.has(String(doc.id))).slice(0, 5)
 
   return (
     <>
@@ -249,59 +253,62 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
                 ) : null}
                 <div className="meta-row article-meta">
                   {publishedIso ? (
-                    <time dateTime={publishedIso}>{formatDate(publishedIso, { timeZone })}</time>
+                    <time dateTime={publishedIso}>
+                      {formatArticleTime(publishedIso, { timeZone })}
+                    </time>
                   ) : null}
-                  {showUpdated && updatedIso ? (
+                  {updatedText && updatedIso ? (
                     <span>
-                      آخر تحديث:{' '}
-                      <time dateTime={updatedIso}>{formatDate(updatedIso, { timeZone })}</time>
+                      آخر تحديث: <time dateTime={updatedIso}>{updatedText}</time>
                     </span>
                   ) : null}
                   {flags.readingTime ? <ReadingTime content={article.content} /> : null}
                 </div>
+                <div className="article-tools">
+                  {flags.shareButtons && seo.canonical ? (
+                    <ShareLinks url={seo.canonical} title={title} />
+                  ) : null}
+                  <TextSizeControl />
+                </div>
               </div>
             </div>
-
-            {flags.shareButtons && seo.canonical ? (
-              <ShareLinks url={seo.canonical} title={title} />
-            ) : null}
           </header>
-
-          {video ? (
-            <ArticleVideo
-              video={video}
-              title={videoTitle || title}
-              caption={videoTitle || null}
-              posterMedia={cover}
-              priority
-            />
-          ) : cover ? (
-            <figure className="article-hero-figure">
-              <div className="article-hero-media">
-                <MediaImage
-                  media={cover}
-                  preferredSize="hero"
-                  sizes="(max-width: 900px) 100vw, (max-width: 1200px) 960px, 1080px"
-                  priority
-                  alt={
-                    typeof cover.alt === 'string' && cover.alt.trim() ? cover.alt : title
-                  }
-                  cover
-                />
-              </div>
-              {coverCaption || coverCredit ? (
-                <figcaption dir="auto">
-                  {coverCaption}
-                  {coverCredit ? (
-                    <span className="block text-xs mt-1">مصدر الصورة: {coverCredit}</span>
-                  ) : null}
-                </figcaption>
-              ) : null}
-            </figure>
-          ) : null}
 
           <div className="article-layout">
             <div className="article-main">
+              {video ? (
+                <ArticleVideo
+                  video={video}
+                  title={videoTitle || title}
+                  caption={videoTitle || null}
+                  posterMedia={cover}
+                  priority
+                />
+              ) : cover ? (
+                <figure className="article-hero-figure">
+                  <div className="article-hero-media">
+                    <MediaImage
+                      media={cover}
+                      preferredSize="hero"
+                      sizes="(max-width: 800px) 100vw, 768px"
+                      priority
+                      alt={
+                        typeof cover.alt === 'string' && cover.alt.trim() ? cover.alt : title
+                      }
+                      cover
+                    />
+                  </div>
+                  {coverCaption || coverCredit ? (
+                    <figcaption dir="auto">
+                      {coverCaption}
+                      {coverCredit ? (
+                        <span className="block text-xs mt-1">مصدر الصورة: {coverCredit}</span>
+                      ) : null}
+                    </figcaption>
+                  ) : null}
+                </figure>
+              ) : null}
+
               <div className="article-body-wrap">
                 <RichText content={article.content} />
               </div>
@@ -309,10 +316,22 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
               {flags.tags ? (
                 <TagChips tags={article.tags} linkPages={flags.tagPages} />
               ) : null}
+
+              {flags.shareButtons && seo.canonical ? (
+                <ShareLinks url={seo.canonical} title={title} placement="end" />
+              ) : null}
             </div>
 
-            {authorProfile || authorLatest.length > 0 ? (
-              <aside className="article-rail" aria-label="ملف الكاتب وأحدث أعماله">
+            {related.length > 0 ? (
+              <RelatedArticles
+                articles={related}
+                allCategories={allCategories}
+                timeZone={timeZone}
+              />
+            ) : null}
+
+            {authorProfile || authorLatest.length > 0 || latestNews.length > 0 ? (
+              <aside className="article-rail" aria-label="الكاتب وآخر الأخبار">
                 {authorProfile ? (
                   <AuthorCard
                     author={authorProfile}
@@ -330,6 +349,7 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
                       allCategories={allCategories}
                       timeZone={timeZone}
                       variant="text"
+                      showTime
                     />
                     {authorProfile ? (
                       <Link href={authorProfile.href} className="article-rail-link">
@@ -338,17 +358,26 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
                     ) : null}
                   </section>
                 ) : null}
+                {latestNews.length > 0 ? (
+                  <section
+                    className="article-rail-card article-rail-latest"
+                    aria-labelledby="latest-news-heading"
+                  >
+                    <h2 id="latest-news-heading" className="article-rail-title">
+                      آخر الأخبار
+                    </h2>
+                    <StoryList
+                      articles={latestNews}
+                      allCategories={allCategories}
+                      timeZone={timeZone}
+                      variant="text"
+                      showTime
+                    />
+                  </section>
+                ) : null}
               </aside>
             ) : null}
           </div>
-
-          {related.length > 0 ? (
-            <RelatedArticles
-              articles={related}
-              allCategories={allCategories}
-              timeZone={timeZone}
-            />
-          ) : null}
 
           {categoryNode ? (
             <div className="article-back">

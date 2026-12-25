@@ -270,6 +270,31 @@ export async function findPublishedPageBySlug(slug: string): Promise<AnyDoc | nu
   }
 }
 
+/** Titles and slugs of all published pages, oldest first, for the site footer. */
+export async function listPublishedPages(): Promise<
+  Array<{ id: string | number; title?: unknown; slug?: unknown }>
+> {
+  try {
+    return await cachedPublicRead('pages:links', async () => {
+      const payload = await getPublicPayload()
+      const result = await payload.find({
+        collection: 'pages',
+        where: { _status: { equals: 'published' } },
+        select: { title: true, slug: true },
+        limit: 100,
+        pagination: false,
+        depth: 0,
+        sort: 'createdAt',
+        ...PUBLIC_READ,
+      })
+      return result.docs
+    })
+  } catch (error) {
+    console.error('[public] page list failed.', error)
+    return []
+  }
+}
+
 /** Public read of a global (header, footer, homepage, forms). Null on failure. */
 export async function findGlobalDoc(
   slug: 'homepage' | 'header' | 'footer' | 'breaking-news',

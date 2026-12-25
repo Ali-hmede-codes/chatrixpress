@@ -1406,6 +1406,67 @@ describe('manual breaking headlines', () => {
     }
   })
 
+  it('applies the على مدار الساعة settings on the homepage', async () => {
+    const saved = (await api('/api/globals/homepage?depth=0')).body as Json
+    const original = Object.fromEntries(
+      Object.entries(saved).filter(([key]) => key.startsWith('ticker')),
+    )
+    const originalBreaking = (await api('/api/globals/breaking-news?depth=0')).body
+      ?.items as Json[]
+    const headline = `عاجل للشريط ${Date.now()}`
+    const save = (body: Json, token = admin.token) =>
+      api('/api/globals/homepage', { method: 'POST', token, body })
+    const box = async () =>
+      (await html('/')).text.match(/<section class="news-ticker news-ticker-rail".*?<\/section>/s)?.[0]
+
+    try {
+      await api('/api/globals/breaking-news', {
+        method: 'POST',
+        token: admin.token,
+        body: { items: [{ headline }] },
+      })
+      expect(
+        (
+          await save({
+            tickerEnabled: true,
+            tickerTitle: 'لحظة بلحظة',
+            tickerStyle: 'box',
+            tickerSource: 'both',
+            tickerOrder: 'breakingFirst',
+            tickerLimit: 3,
+            tickerHighlightBreaking: true,
+            tickerShowTime: true,
+          })
+        ).status,
+      ).toBe(200)
+      const shown = await box()
+      expect(shown).toContain('data-ticker-style="box"')
+      expect(shown).toContain('لحظة بلحظة')
+      expect(shown?.match(/<li /g)).toHaveLength(3)
+      expect(shown?.match(/<li .*?<\/li>/s)?.[0]).toContain(headline)
+      expect(shown?.match(/<li .*?<\/li>/s)?.[0]).toContain('<time')
+      expect(shown).toContain('is-highlighted')
+
+      await save({ tickerHighlightBreaking: false, tickerShowTime: false })
+      const plain = await box()
+      expect(plain).not.toContain('is-highlighted')
+      expect(plain).not.toContain('<time')
+
+      expect((await save({ tickerLimit: 50 })).status).toBe(400)
+      expect((await save({ tickerEnabled: false }, authorA.token)).status).toBe(403)
+
+      await save({ tickerEnabled: false })
+      expect(await box()).toBeUndefined()
+    } finally {
+      expect((await save(original)).status).toBe(200)
+      await api('/api/globals/breaking-news', {
+        method: 'POST',
+        token: admin.token,
+        body: { items: originalBreaking },
+      })
+    }
+  })
+
   it('lets an author add, edit, and delete a breaking headline from the manager block', async () => {
     const originalResponse = await api('/api/globals/breaking-news?depth=0')
     const originalItems = (originalResponse.body?.items as Json[] | undefined) ?? []
@@ -1854,6 +1915,10 @@ describe('simplified article editor and direct video upload', () => {
       expect(page.text).toContain('video-badge')
       expect(page.text).toContain(`فيديو مقال ${stamp}`)
       expect(page.text).toContain('مقالات ذات صلة')
+      expect(page.text).toContain('share-bar-top')
+      expect(page.text).toContain('share-bar-end')
+      expect(page.text).toContain('حجم النص')
+      expect(page.text).toMatch(/<time[^>]*>اليوم \d{2}:\d{2}</)
 
       const inline = await api('/api/articles', {
         method: 'POST',
@@ -1905,6 +1970,93 @@ describe('simplified article editor and direct video upload', () => {
       if (videoId !== null) {
         await api(`/api/videos/${videoId}`, { method: 'DELETE', token: admin.token })
       }
+    }
+  })
+})
+
+describe('automatic footer', () => {
+  it('follows published pages at once on every page and keeps hidden ones out', async () => {
+    const stamp = Date.now()
+    const slug = `footer-test-${stamp}`
+    const footer = async (path: string) =>
+      (await html(path)).text.match(/<footer class="site-footer".*?<\/footer>/s)?.[0] ?? ''
+    const original = (await api('/api/globals/footer?depth=0')).body as Json
+    const layout = [
+      {
+        blockType: 'content',
+        content: {
+          root: {
+            type: 'root',
+            direction: 'rtl',
+            format: '',
+            indent: 0,
+            version: 1,
+            children: [
+              {
+                type: 'paragraph',
+                direction: 'rtl',
+                format: '',
+                indent: 0,
+                version: 1,
+                children: [{ type: 'text', text: 'نص', format: 0, detail: 0, mode: 'normal', style: '', version: 1 }],
+              },
+            ],
+          },
+        },
+      },
+    ]
+    let id: number | string | null = null
+
+    try {
+      const start = await footer('/trending')
+      expect(start).toContain('الأقسام')
+      expect(start).toContain('href="/category/')
+      expect(start).toContain('social-links-footer')
+
+      const created = await api('/api/pages', {
+        method: 'POST',
+        token: admin.token,
+        body: { title: `صفحة ${stamp}`, slug, layout, _status: 'published' },
+      })
+      expect(created.status).toBe(201)
+      id = (created.body?.doc as Json).id as number
+      expect(await footer('/trending')).toContain(`href="/${slug}"`)
+
+      await api(`/api/pages/${id}`, {
+        method: 'PATCH',
+        token: admin.token,
+        body: { title: `عنوان جديد ${stamp}` },
+      })
+      expect(await footer('/authors')).toContain(`عنوان جديد ${stamp}`)
+
+      const hide = await api('/api/globals/footer', {
+        method: 'POST',
+        token: admin.token,
+        body: { hiddenPages: [id] },
+      })
+      expect(hide.status).toBe(200)
+      expect(await footer('/trending')).not.toContain(slug)
+      expect((await html(`/${slug}`)).status).toBe(200)
+
+      await api('/api/globals/footer', {
+        method: 'POST',
+        token: admin.token,
+        body: { hiddenPages: [] },
+      })
+      expect(await footer('/trending')).toContain(slug)
+      await api(`/api/pages/${id}`, {
+        method: 'PATCH',
+        token: admin.token,
+        body: { _status: 'draft' },
+      })
+      expect(await footer('/trending')).not.toContain(slug)
+    } finally {
+      if (id !== null) await api(`/api/pages/${id}`, { method: 'DELETE', token: admin.token })
+      await api('/api/globals/footer', {
+        method: 'POST',
+        token: admin.token,
+        body: { hiddenPages: original.hiddenPages ?? [] },
+      })
     }
   })
 })

@@ -6,7 +6,7 @@ import type {
 } from 'payload'
 
 import { slugifyArabic } from '../lib/arabic'
-import { purgeUrls } from '../lib/cloudflare'
+import { purgeEverything, purgeUrls } from '../lib/cloudflare'
 import {
   findAvailableSlug,
   isReservedSlug,
@@ -149,6 +149,12 @@ export const validatePageLayout: CollectionBeforeValidateHook = async ({ data, r
 /* Cache purge: only when the live published row changes               */
 /* ------------------------------------------------------------------ */
 
+/** The footer of every public page links to the published pages. */
+async function purgePageLinks(): Promise<void> {
+  const result = await purgeEverything()
+  if (!result.ok) console.error('[pages] purge failed; edge TTL fallback applies.')
+}
+
 async function purgePagePaths(req: { payload: unknown }, slugs: unknown[]): Promise<void> {
   try {
     const targets = new Set<string>(['/', '/sitemap.xml'])
@@ -196,7 +202,7 @@ export const purgePageAfterChange: CollectionAfterChangeHook = async ({
 
     if (operation === 'create') {
       if (live._status === 'published') {
-        await purgePagePaths(req, [live.slug])
+        await purgePageLinks()
       }
       return doc
     }
@@ -205,7 +211,11 @@ export const purgePageAfterChange: CollectionAfterChangeHook = async ({
     if (!sameInstant(saved.updatedAt, live.updatedAt)) return doc
 
     const previous = (previousDoc ?? null) as AnyRecord | null
-    await purgePagePaths(req, [live.slug, previous?.slug])
+    const linkChanged = (['title', 'slug', '_status'] as const).some(
+      (field) => previous?.[field] !== live[field],
+    )
+    if (linkChanged) await purgePageLinks()
+    else await purgePagePaths(req, [live.slug])
   } catch (error) {
     console.error('[pages] afterChange purge handling failed; edge TTL fallback applies.', error)
   }
@@ -235,7 +245,7 @@ export const purgePageAfterDelete: CollectionAfterDeleteHook = async ({ doc, req
     }
     if (liveExists) return doc
     if (deleted._status === 'published') {
-      await purgePagePaths(req, [deleted.slug])
+      await purgePageLinks()
     }
   } catch (error) {
     console.error('[pages] afterDelete purge handling failed; edge TTL fallback applies.', error)

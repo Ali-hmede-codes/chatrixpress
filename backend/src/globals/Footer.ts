@@ -1,4 +1,4 @@
-import type { Field, GlobalConfig } from 'payload'
+import type { GlobalConfig } from 'payload'
 
 import { adminOnly, anyone, hiddenFromAuthors } from '../access'
 import {
@@ -6,29 +6,6 @@ import {
   validateHttpsUrl,
   validateNavUrl,
 } from '../hooks/globals'
-
-const FOOTER_EXTRA_FIELDS = new Set(['copyright', 'socialLinks'])
-
-function withFooterExtras(fields: Field[]): Field[] {
-  const primary = fields.filter(
-    (field) => !('name' in field) || !FOOTER_EXTRA_FIELDS.has(String(field.name)),
-  )
-  const extra = fields.filter(
-    (field) => 'name' in field && FOOTER_EXTRA_FIELDS.has(String(field.name)),
-  )
-  return [
-    ...primary,
-    {
-      type: 'collapsible',
-      label: 'معلومات إضافية',
-      admin: {
-        initCollapsed: true,
-        description: 'سطر الحقوق وروابط التواصل الاجتماعي.',
-      },
-      fields: extra,
-    },
-  ]
-}
 
 export const Footer: GlobalConfig = {
   slug: 'footer',
@@ -38,7 +15,7 @@ export const Footer: GlobalConfig = {
     hidden: hiddenFromAuthors,
     group: 'الإعدادات',
     description:
-      'أعمدة روابط التذييل. سطر الحقوق وروابط التواصل الاجتماعي داخل «معلومات إضافية».',
+      'التصنيفات والصفحات تظهر في التذييل تلقائيًا. أضف هنا حساباتك على مواقع التواصل وأي روابط أخرى.',
   },
   access: {
     read: anyone,
@@ -47,11 +24,89 @@ export const Footer: GlobalConfig = {
   hooks: {
     afterChange: [purgeEverythingAfterSave('footer')],
   },
-  fields: withFooterExtras([
+  fields: [
+    {
+      name: 'showCategories',
+      type: 'checkbox',
+      label: 'إظهار التصنيفات تلقائيًا',
+      defaultValue: true,
+      admin: {
+        description: 'كل التصنيفات الرئيسية بنفس ترتيبها في الترويسة.',
+      },
+    },
+    {
+      name: 'showPages',
+      type: 'checkbox',
+      label: 'إظهار الصفحات تلقائيًا',
+      defaultValue: true,
+      admin: {
+        description: 'كل الصفحات المنشورة، مع صفحتي «رائج الآن» و«كتّاب المنصة».',
+      },
+    },
+    {
+      name: 'hiddenPages',
+      type: 'relationship',
+      relationTo: 'pages',
+      hasMany: true,
+      label: 'صفحات لا تظهر في التذييل',
+      admin: {
+        condition: (data) => data?.showPages !== false,
+        description: 'اختياري. الصفحة تبقى منشورة ويختفي رابطها من التذييل فقط.',
+      },
+    },
+    {
+      name: 'socialLinks',
+      type: 'array',
+      label: 'روابط التواصل الاجتماعي',
+      labels: {
+        singular: 'رابط تواصل',
+        plural: 'روابط تواصل',
+      },
+      maxRows: 8,
+      admin: {
+        initCollapsed: true,
+        description: 'تظهر أيقوناتها في التذييل وفي الشريط العلوي للموقع.',
+        components: {
+          RowLabel: {
+            path: '@/components/admin/AdminRowLabels',
+            exportName: 'FooterSocialRowLabel',
+          },
+        },
+      },
+      fields: [
+        {
+          name: 'platform',
+          type: 'select',
+          label: 'المنصة',
+          required: true,
+          options: [
+            { label: 'فيسبوك', value: 'facebook' },
+            { label: 'X (تويتر)', value: 'x' },
+            { label: 'تيليجرام', value: 'telegram' },
+            { label: 'يوتيوب', value: 'youtube' },
+            { label: 'إنستغرام', value: 'instagram' },
+            { label: 'واتساب', value: 'whatsapp' },
+            { label: 'لينكدإن', value: 'linkedin' },
+            { label: 'تيك توك', value: 'tiktok' },
+          ],
+        },
+        {
+          name: 'url',
+          type: 'text',
+          label: 'الرابط',
+          required: true,
+          maxLength: 300,
+          validate: validateHttpsUrl,
+          admin: {
+            description: 'يجب أن يكون رابطًا https:// صالحًا.',
+          },
+        },
+      ],
+    },
     {
       name: 'columns',
       type: 'array',
-      label: 'أعمدة الروابط',
+      label: 'أعمدة إضافية',
       labels: {
         singular: 'عمود',
         plural: 'أعمدة',
@@ -59,7 +114,8 @@ export const Footer: GlobalConfig = {
       maxRows: 4,
       admin: {
         initCollapsed: true,
-        description: 'حتى 4 أعمدة، وفي كل عمود حتى 8 روابط.',
+        description:
+          'اختيارية، حتى 4 أعمدة وفي كل عمود 8 روابط. الرابط المكرر مع تصنيف أو صفحة تظهر تلقائيًا يُخفى.',
         components: {
           RowLabel: {
             path: '@/components/admin/AdminRowLabels',
@@ -124,52 +180,5 @@ export const Footer: GlobalConfig = {
       label: 'سطر حقوق النشر',
       maxLength: 200,
     },
-    {
-      name: 'socialLinks',
-      type: 'array',
-      label: 'روابط التواصل الاجتماعي',
-      labels: {
-        singular: 'رابط تواصل',
-        plural: 'روابط تواصل',
-      },
-      maxRows: 8,
-      admin: {
-        components: {
-          RowLabel: {
-            path: '@/components/admin/AdminRowLabels',
-            exportName: 'FooterSocialRowLabel',
-          },
-        },
-      },
-      fields: [
-        {
-          name: 'platform',
-          type: 'select',
-          label: 'المنصة',
-          required: true,
-          options: [
-            { label: 'فيسبوك', value: 'facebook' },
-            { label: 'X (تويتر)', value: 'x' },
-            { label: 'تيليجرام', value: 'telegram' },
-            { label: 'يوتيوب', value: 'youtube' },
-            { label: 'إنستغرام', value: 'instagram' },
-            { label: 'واتساب', value: 'whatsapp' },
-            { label: 'لينكدإن', value: 'linkedin' },
-            { label: 'تيك توك', value: 'tiktok' },
-          ],
-        },
-        {
-          name: 'url',
-          type: 'text',
-          label: 'الرابط',
-          required: true,
-          maxLength: 300,
-          validate: validateHttpsUrl,
-          admin: {
-            description: 'يجب أن يكون رابطًا https:// صالحًا.',
-          },
-        },
-      ],
-    },
-  ]),
+  ],
 }

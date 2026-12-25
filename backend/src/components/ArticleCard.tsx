@@ -22,6 +22,8 @@ export type ArticleCardProps = {
   showExcerpt?: boolean
   showAuthor?: boolean
   headingLevel?: 'h2' | 'h3'
+  /** Image `sizes` for the grid variant when its layout differs from the default. */
+  sizes?: string
 }
 
 function categoryInfo(article: AnyDoc, allCategories: CategoryNode[]) {
@@ -49,6 +51,7 @@ export function ArticleCard({
   showExcerpt = true,
   showAuthor = true,
   headingLevel,
+  sizes = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px',
 }: ArticleCardProps) {
   const href = articlePath(article)
   const title = typeof article.title === 'string' ? article.title : ''
@@ -186,7 +189,7 @@ export function ArticleCard({
         <MediaImage
           media={article.coverImage}
           preferredSize="medium"
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
+          sizes={sizes}
           cover
         />
       </Link>

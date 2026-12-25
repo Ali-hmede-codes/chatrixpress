@@ -9,6 +9,8 @@ export type QuickNewsItem = {
   id: string
   title: string
   href: string | null
+  /** When the headline was added; null for rows saved before this was recorded. */
+  addedAt: string | null
 }
 
 function dateMs(value: unknown): number | null {
@@ -112,9 +114,15 @@ export function normalizeQuickNewsItems(
       typeof record.id === 'string' || typeof record.id === 'number'
         ? String(record.id)
         : String(index)
+    const time = dateMs(record.addedAt)
     items.push({
-      item: { id: `${prefix}-${rowId}`, title, href },
-      time: dateMs(record.addedAt) ?? 0,
+      item: {
+        id: `${prefix}-${rowId}`,
+        title,
+        href,
+        addedAt: time === null ? null : new Date(time).toISOString(),
+      },
+      time: time ?? 0,
     })
   }
   return items

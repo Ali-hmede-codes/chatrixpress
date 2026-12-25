@@ -69,6 +69,82 @@ export function formatDateTime(value: unknown, timeZone?: string): string {
   return formatDate(value, { timeZone, withTime: true })
 }
 
+/** Calendar day in the given time zone, e.g. 2026-12-25; used to compare days. */
+export function calendarDayKey(value: string | Date, timeZone: string): string {
+  const date = value instanceof Date ? value : new Date(value)
+  try {
+    return dateFormatter('en-CA', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      timeZone,
+    }).format(date)
+  } catch {
+    return String(date).slice(0, 10)
+  }
+}
+
+function dayLabel(iso: string, timeZone: string, now: Date): string | null {
+  const day = calendarDayKey(iso, timeZone)
+  const today = calendarDayKey(now, timeZone)
+  if (day === today) return 'اليوم'
+  const dayBefore = new Date(Date.parse(`${today}T12:00:00Z`) - 86_400_000)
+  return day === calendarDayKey(dayBefore, 'UTC') ? 'أمس' : null
+}
+
+/** Article page time: "اليوم 14:30", "أمس 14:30" or "18 ديسمبر 2026، 14:30". */
+export function formatArticleTime(
+  value: unknown,
+  options: { timeZone?: string; now?: Date } = {},
+): string {
+  const iso = toIsoString(value)
+  if (!iso) return ''
+  const timeZone = resolveTimeZone(options.timeZone)
+  const clock = formatClockTime(iso, { timeZone })
+  const label = dayLabel(iso, timeZone, options.now ?? new Date())
+  if (label) return `${label} ${clock}`
+  const year = calendarDayKey(iso, timeZone).slice(0, 4)
+  return `${formatDayMonth(iso, { timeZone })} ${year}، ${clock}`
+}
+
+/** Short list label: "اليوم 14:30", "أمس 14:30", "18 ديسمبر" or, for past years, "18 ديسمبر 2024". */
+export function formatListTime(
+  value: unknown,
+  options: { timeZone?: string; now?: Date } = {},
+): string {
+  const iso = toIsoString(value)
+  if (!iso) return ''
+  const timeZone = resolveTimeZone(options.timeZone)
+  const now = options.now ?? new Date()
+  const label = dayLabel(iso, timeZone, now)
+  if (label) return `${label} ${formatClockTime(iso, { timeZone })}`
+  const year = calendarDayKey(iso, timeZone).slice(0, 4)
+  const day = formatDayMonth(iso, { timeZone })
+  return year === calendarDayKey(now, timeZone).slice(0, 4) ? day : `${day} ${year}`
+}
+
+/** Edits in the first minutes are usually typo fixes, not news. */
+const UPDATE_NOTICE_MS = 10 * 60_000
+
+/**
+ * "آخر تحديث" value, or '' when it would only repeat the publish time. On the
+ * publish day only the clock is shown because the day is already on the line.
+ */
+export function formatArticleUpdate(
+  publishedAt: unknown,
+  updatedAt: unknown,
+  options: { timeZone?: string; now?: Date } = {},
+): string {
+  const published = toDate(publishedAt)
+  const updated = toDate(updatedAt)
+  if (!published || !updated) return ''
+  if (updated.getTime() - published.getTime() < UPDATE_NOTICE_MS) return ''
+  const timeZone = resolveTimeZone(options.timeZone)
+  return calendarDayKey(published, timeZone) === calendarDayKey(updated, timeZone)
+    ? formatClockTime(updated, { timeZone })
+    : formatArticleTime(updated, options)
+}
+
 /** Compact day + month label for section cards, e.g. 18 ديسمبر. */
 export function formatDayMonth(
   value: unknown,

@@ -4,6 +4,7 @@ import { adminOnly, anyone, hiddenFromAuthors } from '../access'
 import { purgeUrls } from '../lib/cloudflare'
 import { homepageTrendingFields } from '../features/trending/fields'
 import { HOMEPAGE_TOP_LAYOUT_OPTIONS } from '../features/homepage-top/layouts'
+import { tickerSettingsFields } from '../features/quick-news/ticker-fields'
 import { HOMEPAGE_TICKER_SOURCE_OPTIONS } from '../features/quick-news/sources'
 import {
   fillHomepageSectionsOnRead,
@@ -79,16 +80,9 @@ export const Homepage: GlobalConfig = {
       },
     },
     {
-      name: 'tickerSource',
-      type: 'select',
-      label: 'مصدر شريط «على مدار الساعة»',
-      required: true,
-      defaultValue: 'both',
-      options: HOMEPAGE_TICKER_SOURCE_OPTIONS,
-      admin: {
-        description:
-          'اختر ما يظهر في شريط «على مدار الساعة» الجانبي: الأخبار العاجلة فقط، أو آخر المقالات فقط، أو الاثنين معًا.',
-      },
+      type: 'collapsible',
+      label: 'شريط «على مدار الساعة»',
+      fields: tickerSettingsFields,
     },
     {
       name: 'topLayout',

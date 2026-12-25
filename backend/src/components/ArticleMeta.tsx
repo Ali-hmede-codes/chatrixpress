@@ -56,7 +56,7 @@ export function ArticleMeta({
       ) : null}
       {showDate && publishedIso ? <time dateTime={publishedIso}>{publishedText}</time> : null}
       {showDate && showUpdated && updatedIso ? (
-        <span>
+        <span className="meta-updated">
           آخر تحديث: <time dateTime={updatedIso}>{updatedText}</time>
         </span>
       ) : null}
