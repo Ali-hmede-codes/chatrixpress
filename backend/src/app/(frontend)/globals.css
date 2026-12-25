@@ -2957,7 +2957,13 @@ a.news-ticker-bar-link:focus-visible .news-ticker-bar-title {
   transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
-a.section-chip:hover {
+button.section-chip {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+a.section-chip:hover,
+button.section-chip:not(.section-chip-active):hover {
   border-color: var(--color-primary);
   color: var(--color-primary);
 }
@@ -2966,6 +2972,19 @@ a.section-chip:hover {
   border-color: var(--color-accent);
   background-color: var(--color-accent);
   color: var(--color-surface);
+}
+
+.section-view-more {
+  display: flex;
+  justify-content: flex-end;
+  margin-block: 1rem 0;
+}
+
+.section-view-empty {
+  padding: 1.5rem 1rem;
+  border: 1px dashed var(--color-border);
+  color: var(--color-muted);
+  text-align: center;
 }
 
 .section-design-video .section-media-heading,

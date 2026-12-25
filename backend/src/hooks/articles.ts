@@ -714,6 +714,12 @@ async function purgeArticleStates(
   }
 }
 
+/**
+ * The live row is read with the same `req` so it comes from the transaction that
+ * is still open: any other connection sees the row as it was before this save
+ * and the purge would be skipped. `disableErrors` keeps a missing row from
+ * aborting that transaction.
+ */
 export const purgeArticleAfterChange: CollectionAfterChangeHook = async ({
   doc,
   previousDoc,
@@ -731,6 +737,8 @@ export const purgeArticleAfterChange: CollectionAfterChangeHook = async ({
         draft: false,
         depth: 0,
         overrideAccess: true,
+        disableErrors: true,
+        req: req as never,
       })
     } catch {
       liveDoc = null
@@ -785,6 +793,8 @@ export const purgeArticleAfterDelete: CollectionAfterDeleteHook = async ({ doc, 
           draft: false,
           depth: 0,
           overrideAccess: true,
+          disableErrors: true,
+          req: req as never,
         })
         liveExists = Boolean(live)
       } catch {

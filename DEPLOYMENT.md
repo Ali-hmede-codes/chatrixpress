@@ -165,6 +165,17 @@ sudo bash update.sh --help
 
 The update never deletes PostgreSQL data or the media directory. The database dump is local; keep an off-site backup before real launch.
 
+## Google Search Console says "Couldn't fetch"
+
+```bash
+bash check-google.sh                    # on the VPS, uses the domain from .env
+bash check-google.sh news.example.com   # from any computer
+```
+
+It downloads `robots.txt` and both sitemaps the way Google does and says what is wrong: DNS, SSL, a firewall or Cloudflare bot protection, nginx serving `.txt`/`.xml` files itself, or a wrong `NEXT_PUBLIC_SERVER_URL`. `update.sh` runs it after each deploy.
+
+When everything is OK, remove the old sitemap entries in Search Console, submit `sitemap.xml` and `news-sitemap.xml` again, and request a recrawl under **Settings → robots.txt**. Google shows its last attempt until it tries again, so the message can stay for a few days.
+
 ## Rollback
 
 The update script prints the previous version. If the new code has a problem and the migration is backward-compatible:

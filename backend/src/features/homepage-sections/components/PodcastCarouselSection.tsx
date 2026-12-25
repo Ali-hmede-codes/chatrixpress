@@ -3,8 +3,6 @@ import { relationDoc } from '@/lib/public'
 import { articlePath } from '@/lib/urls'
 import { formatSectionWhen } from '../format'
 import { PodcastCarousel, type PodcastSlide } from './PodcastCarousel'
-import { SectionChips } from './SectionChips'
-import { SectionHeading } from './SectionHeading'
 import type { HomepageSectionData } from './types'
 
 /** Design 6: podcast heading/chips plus a centred manual carousel. */
@@ -15,7 +13,6 @@ export function PodcastCarouselSection({
   section: HomepageSectionData
   timeZone?: string
 }) {
-  const headingId = `${section.id}-heading`
   const slides: PodcastSlide[] = section.articles
     .map((article) => {
       const title = typeof article.title === 'string' ? article.title.trim() : ''
@@ -40,15 +37,5 @@ export function PodcastCarouselSection({
     })
     .filter((slide): slide is PodcastSlide => slide !== null)
 
-  return (
-    <section
-      className="section-block section-design section-design-podcast"
-      data-section-layout={section.layout}
-      aria-labelledby={headingId}
-    >
-      <SectionHeading id={headingId} title={section.category.title} href={section.category.href} />
-      <SectionChips chips={section.chips} />
-      {slides.length > 0 ? <PodcastCarousel slides={slides} /> : null}
-    </section>
-  )
+  return slides.length > 0 ? <PodcastCarousel slides={slides} /> : null
 }

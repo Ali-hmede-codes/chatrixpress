@@ -13,6 +13,7 @@ import {
   relationDoc,
   type AnyDoc,
 } from './public'
+import { cachedPublicRead } from './public-cache'
 import { authorPath } from './urls'
 import type { Where } from 'payload'
 import { cache } from 'react'
@@ -42,19 +43,21 @@ function text(value: unknown): string {
 
 async function countPublishedByAuthor(id: string | number): Promise<number> {
   try {
-    const payload = await getPublicPayload()
-    const result = await payload.count({
-      collection: 'articles',
-      where: {
-        and: [
-          { _status: { equals: 'published' } },
-          { publishedAt: { less_than_equal: new Date().toISOString() } },
-          { author: { equals: id } },
-        ],
-      },
-      ...PUBLIC_READ,
+    return await cachedPublicRead(`author-count:${id}`, async () => {
+      const payload = await getPublicPayload()
+      const result = await payload.count({
+        collection: 'articles',
+        where: {
+          and: [
+            { _status: { equals: 'published' } },
+            { publishedAt: { less_than_equal: new Date().toISOString() } },
+            { author: { equals: id } },
+          ],
+        },
+        ...PUBLIC_READ,
+      })
+      return result.totalDocs
     })
-    return result.totalDocs
   } catch (error) {
     console.error('[authors] published count failed.', error)
     return 0
@@ -75,7 +78,6 @@ function toPublicAuthor(doc: AnyDoc, publishedCount: number): PublicAuthor {
 }
 
 async function readStaffUsers(ids?: Array<string | number>): Promise<AnyDoc[]> {
-  const payload = await getPublicPayload()
   const where: Where =
     ids && ids.length > 0
       ? {
@@ -86,21 +88,24 @@ async function readStaffUsers(ids?: Array<string | number>): Promise<AnyDoc[]> {
         }
       : { role: { in: [...STAFF_ROLES] } }
   try {
-    const result = await payload.find({
-      collection: 'users',
-      where,
-      limit: 1000,
-      pagination: false,
-      depth: 1,
-      sort: 'name',
-      select: PUBLIC_AUTHOR_SELECT,
-      ...PUBLIC_READ,
-      context: {
-        publicAuthorLookup: true,
-        ...(ids && ids.length > 0 ? { publicAuthorIds: ids } : {}),
-      },
+    return await cachedPublicRead(`authors:${ids?.join(',') ?? ''}`, async () => {
+      const payload = await getPublicPayload()
+      const result = await payload.find({
+        collection: 'users',
+        where,
+        limit: 1000,
+        pagination: false,
+        depth: 1,
+        sort: 'name',
+        select: PUBLIC_AUTHOR_SELECT,
+        ...PUBLIC_READ,
+        context: {
+          publicAuthorLookup: true,
+          ...(ids && ids.length > 0 ? { publicAuthorIds: ids } : {}),
+        },
+      })
+      return result.docs as unknown as AnyDoc[]
     })
-    return result.docs as unknown as AnyDoc[]
   } catch (error) {
     console.error('[authors] staff lookup failed.', error)
     return []

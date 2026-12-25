@@ -19,7 +19,9 @@ import {
   resolveSiteSeoSettings,
   type SiteSeoSettings,
 } from './seo/effective'
+import { cachedPublicRead } from './public-cache'
 import { getServerUrl } from './urls'
+import { findInlineVideoBlock } from './video'
 
 export type AnyDoc = Record<string, any> & { id: string | number }
 
@@ -44,12 +46,14 @@ async function loadSiteContext(): Promise<SiteContext> {
   const baseUrl = getServerUrl()
   const ogLocale = (process.env.SITE_OG_LOCALE || '').trim() || null
   try {
-    const payload = await getPublicPayload()
-    const raw = (await payload.findGlobal({
-      slug: 'site-settings',
-      depth: 1,
-      ...PUBLIC_READ,
-    })) as AnyDoc
+    const raw = await cachedPublicRead('site-settings', async () => {
+      const payload = await getPublicPayload()
+      return (await payload.findGlobal({
+        slug: 'site-settings',
+        depth: 1,
+        ...PUBLIC_READ,
+      })) as AnyDoc
+    })
     return {
       site: resolveSiteSeoSettings(raw as Partial<Record<keyof SiteSeoSettings, unknown>>),
       rawSite: raw,
@@ -80,13 +84,33 @@ export type FindArticlesOptions = {
   excludeIds?: Array<string | number>
 }
 
+type PublishedArticles = {
+  docs: AnyDoc[]
+  totalDocs: number
+  totalPages: number
+  page: number
+}
+
 /**
- * Published-only article query. Adds the published constraint explicitly as
- * defense in depth on top of the collection access rule.
+ * Published-only article list. Adds the published constraint explicitly as
+ * defense in depth on top of the collection access rule. List documents carry
+ * no article body: `content` keeps only the inline video block, if any, that
+ * the cards need for their video badge.
  */
 export async function findPublishedArticles(
   options: FindArticlesOptions = {},
-): Promise<{ docs: AnyDoc[]; totalDocs: number; totalPages: number; page: number }> {
+): Promise<PublishedArticles> {
+  try {
+    return await cachedPublicRead(`articles:${JSON.stringify(options)}`, () =>
+      queryPublishedArticles(options),
+    )
+  } catch (error) {
+    console.error('[public] articles query failed.', error)
+    return { docs: [], totalDocs: 0, totalPages: 0, page: options.page ?? 1 }
+  }
+}
+
+async function queryPublishedArticles(options: FindArticlesOptions): Promise<PublishedArticles> {
   const { where, limit = 10, page = 1, sort = '-publishedAt', depth = 2, excludeIds } = options
   const clauses: Record<string, unknown>[] = [
     { _status: { equals: 'published' } },
@@ -96,26 +120,24 @@ export async function findPublishedArticles(
   if (excludeIds && excludeIds.length > 0) {
     clauses.push({ id: { not_in: excludeIds } })
   }
-  try {
-    const payload = await getPublicPayload()
-    const result = await payload.find({
-      collection: 'articles',
-      where: { and: clauses } as never,
-      limit,
-      page,
-      sort,
-      depth,
-      ...PUBLIC_READ,
-    })
-    return {
-      docs: result.docs as unknown as AnyDoc[],
-      totalDocs: result.totalDocs,
-      totalPages: Math.max(1, result.totalPages || 0),
-      page: result.page || page,
-    }
-  } catch (error) {
-    console.error('[public] articles query failed.', error)
-    return { docs: [], totalDocs: 0, totalPages: 0, page }
+  const payload = await getPublicPayload()
+  const result = await payload.find({
+    collection: 'articles',
+    where: { and: clauses } as never,
+    limit,
+    page,
+    sort,
+    depth,
+    ...PUBLIC_READ,
+  })
+  return {
+    docs: (result.docs as unknown as AnyDoc[]).map((doc) => ({
+      ...doc,
+      content: findInlineVideoBlock(doc.content),
+    })),
+    totalDocs: result.totalDocs,
+    totalPages: Math.max(1, result.totalPages || 0),
+    page: result.page || page,
   }
 }
 
@@ -125,15 +147,17 @@ export async function findPublishedArticles(
  */
 export async function findPublishedArticleById(id: string | number): Promise<AnyDoc | null> {
   try {
-    const payload = await getPublicPayload()
-    const doc = (await payload.findByID({
-      collection: 'articles',
-      id,
-      depth: 2,
-      draft: false,
-      disableErrors: true,
-      ...PUBLIC_READ,
-    })) as AnyDoc | null
+    const doc = await cachedPublicRead(`article:${id}`, async () => {
+      const payload = await getPublicPayload()
+      return (await payload.findByID({
+        collection: 'articles',
+        id,
+        depth: 2,
+        draft: false,
+        disableErrors: true,
+        ...PUBLIC_READ,
+      })) as AnyDoc | null
+    })
     if (!doc || doc._status !== 'published') return null
     const published = doc.publishedAt ? new Date(doc.publishedAt) : null
     if (published && published.getTime() > Date.now()) return null
@@ -146,16 +170,18 @@ export async function findPublishedArticleById(id: string | number): Promise<Any
 /** Load all categories (small list) for path resolution and breadcrumbs. */
 async function loadAllCategories(): Promise<CategoryNode[]> {
   try {
-    const payload = await getPublicPayload()
-    const result = await payload.find({
-      collection: 'categories',
-      limit: 1000,
-      pagination: false,
-      depth: 0,
-      sort: 'createdAt',
-      ...PUBLIC_READ,
+    return await cachedPublicRead('categories', async () => {
+      const payload = await getPublicPayload()
+      const result = await payload.find({
+        collection: 'categories',
+        limit: 1000,
+        pagination: false,
+        depth: 0,
+        sort: 'createdAt',
+        ...PUBLIC_READ,
+      })
+      return result.docs as unknown as CategoryNode[]
     })
-    return result.docs as unknown as CategoryNode[]
   } catch (error) {
     console.error('[public] categories query failed.', error)
     return []
@@ -250,9 +276,11 @@ export async function findGlobalDoc(
   depth = 2,
 ): Promise<AnyDoc | null> {
   try {
-    const payload = await getPublicPayload()
-    const doc = await payload.findGlobal({ slug, depth, ...PUBLIC_READ })
-    return (doc as AnyDoc) ?? null
+    return await cachedPublicRead(`global:${slug}:${depth}`, async () => {
+      const payload = await getPublicPayload()
+      const doc = await payload.findGlobal({ slug, depth, ...PUBLIC_READ })
+      return (doc as AnyDoc) ?? null
+    })
   } catch (error) {
     console.error(`[public] global ${slug} unavailable.`, error)
     return null

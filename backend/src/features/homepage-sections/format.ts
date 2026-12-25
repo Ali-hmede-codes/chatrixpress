@@ -1,4 +1,5 @@
 import {
+  dateFormatter,
   formatClockTime,
   formatDayMonth,
   resolveTimeZone,
@@ -11,7 +12,7 @@ function calendarDayKey(
 ): string {
   const date = value instanceof Date ? value : new Date(value)
   try {
-    return new Intl.DateTimeFormat('en-CA', {
+    return dateFormatter('en-CA', {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',

@@ -3,6 +3,7 @@ import { APIError } from 'payload'
 
 import { adminOnly, anyone, hiddenFromAuthors, noone, staffOnly } from '../access'
 import { purgeUrls } from '../lib/cloudflare'
+import { invalidatePublicReads } from '../lib/public-cache'
 import {
   collectMediaUrls,
   inspectImageBuffer,
@@ -91,6 +92,8 @@ export const Media: CollectionConfig = {
       async ({ doc, previousDoc, operation }) => {
         // Replacing a file's contents or metadata that changes URLs purges old + new file URLs.
         if (operation !== 'update') return doc
+        // Alt text, caption and credit are part of cached public documents.
+        invalidatePublicReads()
         const previous = collectMediaUrls(previousDoc as Record<string, unknown>)
         const current = collectMediaUrls(doc as Record<string, unknown>)
         const changed = [...previous, ...current]

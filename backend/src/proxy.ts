@@ -149,6 +149,12 @@ export async function proxy(request: NextRequest) {
     return response
   }
 
+  // Sitemaps set their own headers: a header set here would win over the route
+  // and let the edge keep a temporary 503 for Google. They never vary by visitor.
+  if (pathname === '/sitemap.xml' || pathname === '/news-sitemap.xml') {
+    return NextResponse.next()
+  }
+
   // Search: never cached, noindex but follow.
   if (pathname === '/search' || pathname.startsWith('/search/')) {
     const response = NextResponse.next()

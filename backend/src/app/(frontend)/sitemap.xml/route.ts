@@ -3,13 +3,13 @@ import { getTrendingItems } from '@/features/trending/lib/server'
 import { listPublicAuthors } from '@/lib/authors'
 import { getFeatureFlags } from '@/lib/flags.server'
 import {
-  findPublishedArticles,
   getAllCategories,
   getPublicPayload,
   getSiteContext,
   PUBLIC_READ,
   type AnyDoc,
 } from '@/lib/public'
+import { cachedPublicRead } from '@/lib/public-cache'
 import {
   AUTHORS_INDEX_PATH,
   absoluteUrl,
@@ -21,10 +21,14 @@ import {
 import {
   escapeXml,
   xmlDeclaration,
-  xmlResponseHeaders,
+  xmlResponse,
 } from '@/lib/xml'
 
 export const dynamic = 'force-dynamic'
+
+/** Sitemap protocol limit per file; the newest articles are kept. */
+const MAX_ARTICLES = 45_000
+const SITEMAP_FRESH_MS = 5 * 60_000
 
 type SitemapEntry = { loc: string; lastmod?: string | null }
 
@@ -52,25 +56,47 @@ function renderUrlset(entries: SitemapEntry[]): string {
   return lines.join('\n')
 }
 
-async function allPublishedArticles(): Promise<AnyDoc[]> {
-  const all: AnyDoc[] = []
-  for (let page = 1; page <= 50; page += 1) {
-    const res = await findPublishedArticles({ limit: 1000, page, depth: 0 })
-    all.push(...res.docs)
-    if (page >= res.totalPages || res.docs.length < 1000) break
-  }
-  return all
+/** URL fields only: article bodies would make this read slow enough to time out. */
+async function allPublishedArticles(withTags: boolean): Promise<AnyDoc[]> {
+  const payload = await getPublicPayload()
+  const res = await payload.find({
+    collection: 'articles',
+    where: {
+      and: [
+        { _status: { equals: 'published' } },
+        { publishedAt: { less_than_equal: new Date().toISOString() } },
+      ],
+    },
+    select: { slug: true, updatedAt: true, ...(withTags ? { tags: true } : {}) },
+    limit: MAX_ARTICLES,
+    pagination: false,
+    sort: '-publishedAt',
+    depth: 0,
+    ...PUBLIC_READ,
+  })
+  return res.docs as unknown as AnyDoc[]
 }
 
 /** `/sitemap.xml` (docs/07 section 4.1): published pages only, no drafts/admin/search/pagination. */
-export async function GET() {
+export function GET() {
+  return xmlResponse('sitemap', () =>
+    cachedPublicRead('sitemap.xml', buildSitemap, SITEMAP_FRESH_MS),
+  )
+}
+
+async function buildSitemap(): Promise<string> {
   const base = (await getSiteContext()).baseUrl
   const flags = await getFeatureFlags()
 
   const entries: SitemapEntry[] = [{ loc: absoluteUrl('/', base) }]
 
-  const articles = await allPublishedArticles()
+  const withTags = flags.tags && flags.tagPages
+  const articles = await allPublishedArticles(withTags)
+  const publishedPerTag = new Map<string, number>()
   for (const article of articles) {
+    for (const tagId of Array.isArray(article.tags) ? article.tags : []) {
+      publishedPerTag.set(String(tagId), (publishedPerTag.get(String(tagId)) ?? 0) + 1)
+    }
     if (typeof article.slug !== 'string' || !article.slug) continue
     entries.push({
       loc: absoluteUrl(articlePath({ id: article.id, slug: article.slug }), base),
@@ -113,8 +139,7 @@ export async function GET() {
   }
 
   // Indexable tag hubs only when tags + tagPages are enabled.
-  if (flags.tags && flags.tagPages) {
-    const nowIso = new Date().toISOString()
+  if (withTags) {
     const tagsRes = await payload.find({
       collection: 'tags',
       limit: 1000,
@@ -125,18 +150,8 @@ export async function GET() {
     for (const tag of tagsRes.docs as unknown as AnyDoc[]) {
       if (typeof tag.slug !== 'string' || !tag.slug) continue
       if (typeof tag.id !== 'string' && typeof tag.id !== 'number') continue
-      const count = await payload.count({
-        collection: 'articles',
-        where: {
-          and: [
-            { _status: { equals: 'published' } },
-            { publishedAt: { less_than_equal: nowIso } },
-            { tags: { in: [tag.id] } },
-          ],
-        },
-        ...PUBLIC_READ,
-      })
-      if (!isTagPageIndexable(tag as { description?: string | null }, count.totalDocs)) {
+      const count = publishedPerTag.get(String(tag.id)) ?? 0
+      if (!isTagPageIndexable(tag as { description?: string | null }, count)) {
         continue
       }
       entries.push({
@@ -159,8 +174,5 @@ export async function GET() {
     }
   }
 
-  return new Response(renderUrlset(entries), {
-    status: 200,
-    headers: xmlResponseHeaders(),
-  })
+  return renderUrlset(entries)
 }

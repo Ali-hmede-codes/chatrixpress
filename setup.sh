@@ -576,6 +576,7 @@ if [[ "${WEB_SERVER_MODE}" == "nginx" ]]; then
 else
   if wait_for_https; then
     log "HTTPS health check passed"
+    bash "${REPO_DIR}/check-google.sh" "${SITE_DOMAIN}" || true
   else
     warn "Could not reach https://${SITE_DOMAIN}/api/health yet. Check that DNS points to this server and that ports 80/443 are open; Caddy will keep retrying TLS."
   fi

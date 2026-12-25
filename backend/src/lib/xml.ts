@@ -12,6 +12,22 @@ export function xmlResponseHeaders(extra: Record<string, string> = {}): Record<s
   }
 }
 
+/**
+ * Send generated XML, or a retryable 503 when it cannot be built, so crawlers
+ * come back later instead of reading an incomplete list as removed pages.
+ */
+export async function xmlResponse(name: string, build: () => Promise<string>): Promise<Response> {
+  try {
+    return new Response(await build(), { status: 200, headers: xmlResponseHeaders() })
+  } catch (error) {
+    console.error(`[${name}] could not be generated.`, error)
+    return new Response('Service temporarily unavailable', {
+      status: 503,
+      headers: { 'Cache-Control': 'no-store', 'Retry-After': '120' },
+    })
+  }
+}
+
 export function escapeXml(value: unknown): string {
   return String(value ?? '')
     .replace(/&/g, '&amp;')

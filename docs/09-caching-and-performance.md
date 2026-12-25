@@ -16,6 +16,10 @@
 | PostgreSQL | Content and query cache | Normal DB cache; indexes for hot queries |
 | Local media | Originals + Payload sizes | Immutable files; new upload replaces reference |
 
+### Shared public reads on the origin (ADR-0031)
+
+The origin still renders every page, but anonymous database reads are shared in process memory for 30 seconds and cleared by the purge helpers on every public change. See [ADR-0031](adr/0031-short-lived-public-read-cache.md). Any new hook that changes public content must call `purgeUrls()` or `purgeEverything()`.
+
 ### Why no Next.js ISR/page cache in v1
 
 - Next.js ISR would put a cache inside each app container. Publish invalidation would have to reach every replica and would break the stated "stateless app, add a second server later" goal.

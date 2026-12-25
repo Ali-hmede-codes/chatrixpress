@@ -4,6 +4,7 @@ import type { HomepageSectionLayoutKey } from './layouts'
 export type SectionChildChip = {
   label: string
   href: string
+  categoryId: string
 }
 
 const FALLBACK_CHIP_LABELS: Partial<Record<HomepageSectionLayoutKey, string>> = {
@@ -44,6 +45,7 @@ export function buildHomepageSectionChips({
     ...visibleChildren.map((child) => ({
       label: child.label,
       href: child.href,
+      categoryId: child.categoryId,
     })),
     ...(visibleChildren.length === 0 && fallbackLabel
       ? [{ label: fallbackLabel, href: categoryHref }]

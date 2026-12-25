@@ -5,11 +5,28 @@
 
 export const AR_FORMAT_LOCALE = 'ar-u-ca-gregory-nu-latn'
 
+// Building an Intl formatter is slow and pages format dozens of dates, so each
+// combination is built once. The sets of locales and options are fixed in code.
+const dateFormatters = new Map<string, Intl.DateTimeFormat>()
+
+export function dateFormatter(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  const key = `${locale}|${JSON.stringify(options)}`
+  let formatter = dateFormatters.get(key)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options)
+    dateFormatters.set(key, formatter)
+  }
+  return formatter
+}
+
 /** Validate SITE_TIMEZONE; fall back to UTC when invalid instead of throwing. */
 export function resolveTimeZone(input: string | undefined = process.env.SITE_TIMEZONE): string {
   const tz = (input || 'UTC').trim() || 'UTC'
   try {
-    new Intl.DateTimeFormat('ar', { timeZone: tz }).format(new Date(0))
+    dateFormatter('ar', { timeZone: tz })
     return tz
   } catch {
     console.warn(`[format] Invalid SITE_TIMEZONE "${tz}"; using UTC.`)
@@ -38,7 +55,7 @@ export function formatDate(
   if (!date) return ''
   const timeZone = resolveTimeZone(options.timeZone)
   try {
-    return new Intl.DateTimeFormat(AR_FORMAT_LOCALE, {
+    return dateFormatter(AR_FORMAT_LOCALE, {
       dateStyle: 'medium',
       ...(options.withTime ? { timeStyle: 'short' } : {}),
       timeZone,
@@ -61,7 +78,7 @@ export function formatDayMonth(
   if (!date) return ''
   const timeZone = resolveTimeZone(options.timeZone)
   try {
-    return new Intl.DateTimeFormat(AR_FORMAT_LOCALE, {
+    return dateFormatter(AR_FORMAT_LOCALE, {
       day: 'numeric',
       month: 'long',
       timeZone,
@@ -79,7 +96,7 @@ export function formatLongDate(
   const date = toDate(value) ?? new Date()
   const timeZone = resolveTimeZone(options.timeZone)
   try {
-    return new Intl.DateTimeFormat(AR_FORMAT_LOCALE, {
+    return dateFormatter(AR_FORMAT_LOCALE, {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -100,7 +117,7 @@ export function formatClockTime(
   if (!date) return ''
   const timeZone = resolveTimeZone(options.timeZone)
   try {
-    return new Intl.DateTimeFormat(AR_FORMAT_LOCALE, {
+    return dateFormatter(AR_FORMAT_LOCALE, {
       hour: '2-digit',
       minute: '2-digit',
       hourCycle: 'h23',
@@ -111,9 +128,11 @@ export function formatClockTime(
   }
 }
 
-export function formatNumber(value: number, options: Intl.NumberFormatOptions = {}): string {
+const plainNumber = new Intl.NumberFormat(AR_FORMAT_LOCALE)
+
+export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
   try {
-    return new Intl.NumberFormat(AR_FORMAT_LOCALE, options).format(value)
+    return (options ? new Intl.NumberFormat(AR_FORMAT_LOCALE, options) : plainNumber).format(value)
   } catch {
     return String(value)
   }

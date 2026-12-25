@@ -204,6 +204,8 @@ Current Google News sitemap rules (checked 18 Dec 2026; re-verify before launch)
 - Optional `news:keywords`: comma-separated managed tag titles (plain, no `#`), omitted when the article has no tags. Optional `news:genres` not needed (Google News no longer relies on it). Omit other optional fields unless useful.
 - Query: `_status = published`, `publishedAt >= now - 48h`, `publishedAt <= now`, sorted newest first, limit 1000. Only published, not scheduled/drafts.
 - Cache headers as sitemap; purge on publish/unpublish/delete and tag changes (`purgeEverything`). 48-hour window means the document changes with time even without publishes; the 300s edge TTL + origin query `now` handles expiry.
+- When no article is newer than 48 hours the news sitemap lists the homepage without news metadata, because Search Console rejects a sitemap without any `<url>`.
+- `bash check-google.sh [domain]` shows what Googlebot receives for robots.txt and both sitemaps on the live site; `update.sh` runs it after every deploy.
 - Register both sitemaps in Google Search Console and (if eligible/needed) Google Publisher Center. Structured data and sitemaps do not guarantee Google News/Discover inclusion.
 - Escape XML. Arabic titles and URLs must be valid UTF-8; `loc` values URL-encoded via `lib/urls.ts`.
 

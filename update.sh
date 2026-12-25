@@ -242,6 +242,8 @@ chmod 600 "${DEPLOYED_FILE}"
 
 if curl -fsS --max-time 10 "https://${SITE_DOMAIN}/api/health" >/dev/null 2>&1; then
   log "HTTPS health check passed"
+  # Report only: a Search Console problem must not fail a healthy deploy.
+  bash "${REPO_DIR}/check-google.sh" "${SITE_DOMAIN}" || true
 else
   warn "Local app is healthy, but https://${SITE_DOMAIN}/api/health is not reachable yet."
 fi

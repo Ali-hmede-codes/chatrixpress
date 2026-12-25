@@ -15,6 +15,7 @@ import {
   staffOnly,
 } from '../../../access'
 import { purgeUrls } from '../../../lib/cloudflare'
+import { invalidatePublicReads } from '../../../lib/public-cache'
 import {
   collectMediaUrls,
   mediaResponseCacheHeaders,
@@ -148,6 +149,8 @@ export const Videos: CollectionConfig = {
     afterChange: [
       async ({ doc, previousDoc, operation }) => {
         if (operation !== 'update') return doc
+        // The title is part of cached public articles.
+        invalidatePublicReads()
         const previous = collectMediaUrls(previousDoc as Record<string, unknown>)
         const current = collectMediaUrls(doc as Record<string, unknown>)
         if (previous.length + current.length === 0) return doc

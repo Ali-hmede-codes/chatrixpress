@@ -176,25 +176,32 @@ export function parseUploadedVideo(value: unknown): ParsedVideo | null {
   }
 }
 
-/** True when Lexical content contains a valid inline `videoEmbed` block. */
-export function contentHasVideo(content: unknown): boolean {
+/** First valid inline `videoEmbed` block in Lexical content, or null. */
+export function findInlineVideoBlock(content: unknown): Record<string, unknown> | null {
   if (Array.isArray(content)) {
     for (const child of content) {
-      if (contentHasVideo(child)) return true
+      const block = findInlineVideoBlock(child)
+      if (block) return block
     }
-    return false
+    return null
   }
-  if (!content || typeof content !== 'object') return false
+  if (!content || typeof content !== 'object') return null
   const record = content as Record<string, unknown>
   if (record.type === 'block' && record.fields && typeof record.fields === 'object') {
     const fields = record.fields as Record<string, unknown>
     if (fields.blockType === 'videoEmbed') {
-      if (hasVideoUrl(fields.url) || parseUploadedVideo(fields.video) !== null) return true
+      if (hasVideoUrl(fields.url) || parseUploadedVideo(fields.video) !== null) return record
     }
   }
-  if (Array.isArray(record.children) && contentHasVideo(record.children)) return true
-  if (record.root && contentHasVideo(record.root)) return true
-  return false
+  return (
+    (Array.isArray(record.children) ? findInlineVideoBlock(record.children) : null) ??
+    (record.root ? findInlineVideoBlock(record.root) : null)
+  )
+}
+
+/** True when Lexical content contains a valid inline `videoEmbed` block. */
+export function contentHasVideo(content: unknown): boolean {
+  return findInlineVideoBlock(content) !== null
 }
 
 /**

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { cache } from 'react'
 
 import { ArticleCard } from '@/components/ArticleCard'
 import { AuthorsSection } from '@/components/AuthorsSection'
@@ -10,11 +11,12 @@ import { NewsTickerBar } from '@/components/NewsTickerBar'
 import { SectionHeader } from '@/components/SectionHeader'
 import { StoryList } from '@/components/StoryList'
 import { HomepageSectionDesign } from '@/features/homepage-sections/components/SectionDesign'
-import { SectionChips } from '@/features/homepage-sections/components/SectionChips'
+import { SectionViews } from '@/features/homepage-sections/components/SectionViews'
 import { HomepageTopLeadList } from '@/features/homepage-top/LeadListCards'
 import type {
   HomepageSectionData,
   HomepageSectionSidePanel,
+  HomepageSectionSubcategory,
 } from '@/features/homepage-sections/components/types'
 import { buildHomepageSectionChips } from '@/features/homepage-sections/chips'
 import {
@@ -144,20 +146,53 @@ function pinnedDocsInOrder(
   return ordered
 }
 
+/**
+ * Newest articles of a category and its descendants. Request-memoized because
+ * the same subcategory can appear in several sections.
+ */
+const findCategoryArticles = cache(
+  async (categoryId: string | number, limit: number): Promise<AnyDoc[]> => {
+    const ids = getCategoryAndDescendantIds(categoryId, await getAllCategories())
+    const res = await findPublishedArticles({
+      where: { category: { in: ids } },
+      limit,
+      sort: '-publishedAt',
+      depth: 2,
+    })
+    return res.docs
+  },
+)
+
+function sectionCategory(node: CategoryNode, allCategories: CategoryNode[]) {
+  return {
+    id: node.id,
+    title:
+      typeof node.title === 'string' && node.title.trim() ? node.title.trim() : node.slug,
+    href: categoryPath(node as never, allCategories),
+  }
+}
+
 async function loadHomepageSections(
   sectionDefs: HomepageSectionDef[],
   allCategories: CategoryNode[],
 ) {
   return Promise.all(
     sectionDefs.map(async (section) => {
-      const ids = getCategoryAndDescendantIds(section.node.id, allCategories)
-      const [res, sidePanelsRaw] = await Promise.all([
-        findPublishedArticles({
-          where: { category: { in: ids } },
-          limit: section.articleCount,
-          sort: '-publishedAt',
-          depth: 2,
-        }),
+      const visibleSubcategories = section.showSubcategories
+        ? section.chipCategories.filter(
+            (child) => typeof child.slug === 'string' && child.slug,
+          )
+        : []
+      const [articles, subcategories, sidePanelsRaw] = await Promise.all([
+        findCategoryArticles(section.node.id, section.articleCount),
+        Promise.all(
+          visibleSubcategories.map(
+            async (child): Promise<HomepageSectionSubcategory> => ({
+              category: sectionCategory(child, allCategories),
+              articles: await findCategoryArticles(child.id, section.articleCount),
+            }),
+          ),
+        ),
         section.layout === 'pressPanels' && section.sideCategoryIds.length > 0
           ? Promise.all(
               section.sideCategoryIds.map(async (sideId) => {
@@ -165,25 +200,11 @@ async function loadHomepageSections(
                   (candidate) => String(candidate.id) === String(sideId),
                 )
                 if (!sideNode || typeof sideNode.slug !== 'string' || !sideNode.slug) return null
-                const sideArticleIds = getCategoryAndDescendantIds(sideNode.id, allCategories)
-                const sideRes = await findPublishedArticles({
-                  where: { category: { in: sideArticleIds } },
-                  limit: 2,
-                  sort: '-publishedAt',
-                  depth: 2,
-                })
-                if (sideRes.docs.length === 0) return null
-                const sideTitle =
-                  typeof sideNode.title === 'string' && sideNode.title.trim()
-                    ? sideNode.title.trim()
-                    : sideNode.slug
+                const sideArticles = await findCategoryArticles(sideNode.id, 2)
+                if (sideArticles.length === 0) return null
                 return {
-                  category: {
-                    id: sideNode.id,
-                    title: sideTitle,
-                    href: categoryPath(sideNode as never, allCategories),
-                  },
-                  articles: sideRes.docs,
+                  category: sectionCategory(sideNode, allCategories),
+                  articles: sideArticles,
                 } satisfies HomepageSectionSidePanel
               }),
             ).then((panels) =>
@@ -192,20 +213,15 @@ async function loadHomepageSections(
           : Promise.resolve([] as HomepageSectionSidePanel[]),
       ])
 
-      const childChips = section.chipCategories
-        .filter((child) => typeof child.slug === 'string' && child.slug)
-        .map((child) => ({
-          label:
-            typeof child.title === 'string' && child.title.trim()
-              ? child.title.trim()
-              : child.slug,
-          href: categoryPath(child as never, allCategories),
-        }))
       const chips = buildHomepageSectionChips({
         layout: section.layout,
         categoryTitle: section.categoryTitle,
         categoryHref: section.categoryHref,
-        children: childChips,
+        children: subcategories.map(({ category }) => ({
+          label: category.title,
+          href: category.href,
+          categoryId: String(category.id),
+        })),
         showSubcategories: section.showSubcategories,
       })
 
@@ -217,11 +233,12 @@ async function loadHomepageSections(
           title: section.categoryTitle,
           href: section.categoryHref,
         },
-        articles: res.docs,
+        articles,
         chips,
+        subcategories,
         sidePanels: sidePanelsRaw,
       }
-      return { ...section, articles: res.docs, view }
+      return { ...section, articles, view }
     }),
   )
 }
@@ -323,7 +340,10 @@ export default async function HomePage() {
             where: {
               breaking: { equals: true },
               publishedAt: {
-                greater_than_equal: new Date(now.getTime() - breakingWindowMs()).toISOString(),
+                // Whole minutes keep the shared read's cache key stable.
+                greater_than_equal: new Date(
+                  Math.floor((now.getTime() - breakingWindowMs()) / 60_000) * 60_000,
+                ).toISOString(),
               },
             },
             limit: 5,
@@ -521,7 +541,6 @@ export default async function HomePage() {
                 )
               }
               const headingId = `${section.view.id}-heading`
-              const cardCount = Math.min(4, section.articles.length)
               return (
                 <section
                   key={section.view.id}
@@ -535,20 +554,24 @@ export default async function HomePage() {
                     titleHref={section.view.category.href}
                     href={section.view.category.href}
                   />
-                  <SectionChips chips={section.view.chips} />
-                  <div
-                    className={`card-grid article-grid article-grid-count-${cardCount}`}
-                  >
-                    {section.articles.map((article) => (
-                      <ArticleCard
-                        key={String(article.id)}
-                        article={article}
-                        variant="grid"
-                        allCategories={allCategories}
-                        timeZone={timeZone}
-                      />
-                    ))}
-                  </div>
+                  <SectionViews
+                    section={section.view}
+                    renderBody={({ articles }) => (
+                      <div
+                        className={`card-grid article-grid article-grid-count-${Math.min(4, articles.length)}`}
+                      >
+                        {articles.map((article) => (
+                          <ArticleCard
+                            key={String(article.id)}
+                            article={article}
+                            variant="grid"
+                            allCategories={allCategories}
+                            timeZone={timeZone}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  />
                 </section>
               )
             })

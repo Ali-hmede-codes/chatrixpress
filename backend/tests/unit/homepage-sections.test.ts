@@ -62,8 +62,8 @@ describe('section card timestamps', () => {
 
 describe('homepage section category chips', () => {
   const children = [
-    { label: 'سياسة', href: '/category/سياسة' },
-    { label: 'اقتصاد', href: '/category/اقتصاد' },
+    { label: 'سياسة', href: '/category/سياسة', categoryId: '2' },
+    { label: 'اقتصاد', href: '/category/اقتصاد', categoryId: '3' },
   ]
 
   it('shows the main category plus child categories when enabled', () => {
@@ -77,8 +77,8 @@ describe('homepage section category chips', () => {
       }),
     ).toEqual([
       { label: 'أخبار', href: '/category/أخبار', active: true },
-      { label: 'سياسة', href: '/category/سياسة' },
-      { label: 'اقتصاد', href: '/category/اقتصاد' },
+      { label: 'سياسة', href: '/category/سياسة', categoryId: '2' },
+      { label: 'اقتصاد', href: '/category/اقتصاد', categoryId: '3' },
     ])
   })
 

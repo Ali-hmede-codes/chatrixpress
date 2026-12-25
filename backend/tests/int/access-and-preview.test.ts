@@ -1310,6 +1310,12 @@ describe('editorial homepage', () => {
       expect(page.text).toContain('layout-video-mosaic-grid')
       expect(page.text).toContain('layout-documentary-grid')
       expect(page.text).toContain('podcast-stage')
+      // Subcategory chips switch the section in place instead of navigating.
+      const chips =
+        page.text.match(/<(?:a|button|span)\b[^>]*class="section-chip[^>]*>.*?<\/(?:a|button|span)>/g) ?? []
+      const subcategoryChips = chips.filter((chip) => chip.includes('>سياسة<') && !chip.includes('aria-current'))
+      expect(subcategoryChips.length).toBe(3)
+      expect(subcategoryChips.every((chip) => chip.startsWith('<button'))).toBe(true)
       expect(page.text).toContain('podcast-card-active')
       expect((page.text.match(/class="podcast-card-link"/g) ?? []).length).toBeGreaterThanOrEqual(3)
       if (videoArticle) {
@@ -1532,6 +1538,74 @@ describe('public author pages', () => {
     const xml = await sitemap.text()
     expect(xml).toContain('/authors</loc>')
     expect(xml).toContain(`/author/${authorId}/`)
+  })
+})
+
+describe('files Google fetches', () => {
+  it('serves robots.txt and both sitemaps as complete, valid files', async () => {
+    const robots = await fetch(`${BASE}/robots.txt`)
+    expect(robots.status).toBe(200)
+    expect(robots.headers.get('content-type')).toContain('text/plain')
+    const rules = await robots.text()
+    expect(rules).toMatch(/^Sitemap: https?:\/\/\S+\/sitemap\.xml$/m)
+    expect(rules).toMatch(/^Sitemap: https?:\/\/\S+\/news-sitemap\.xml$/m)
+
+    for (const path of ['/sitemap.xml', '/news-sitemap.xml']) {
+      const response = await fetch(`${BASE}${path}`)
+      expect(response.status).toBe(200)
+      expect(response.headers.get('content-type')).toContain('application/xml')
+      expect(response.headers.get('x-robots-tag')).toBeNull()
+      const xml = await response.text()
+      expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true)
+      expect(xml.trimEnd().endsWith('</urlset>')).toBe(true)
+      // Search Console rejects a sitemap without any URL.
+      expect(xml).toMatch(/<loc>https?:\/\/[^<\s]+<\/loc>/)
+    }
+  })
+
+  it('adds a published article at once and drops it when unpublished', async () => {
+    const title = `خبر خريطة الموقع ${Date.now()}`
+    const source = await api('/api/articles?limit=1&depth=0&sort=-publishedAt')
+    const sample = (source.body?.docs as Json[])[0]
+    const inSitemap = async (id: unknown) =>
+      (await (await fetch(`${BASE}/sitemap.xml`)).text()).includes(`/article/${id}/`)
+    // Fill the shared public cache first, so this proves publishing clears it.
+    await html('/')
+    await inSitemap(0)
+
+    const created = await api('/api/articles', {
+      method: 'POST',
+      token: admin.token,
+      body: {
+        title,
+        category: sample.category,
+        coverImage: sample.coverImage,
+        content: sample.content,
+        publishedAt: new Date(Date.now() - 1000).toISOString(),
+        _status: 'published',
+      },
+    })
+    expect(created.status).toBe(201)
+    const id = created.body?.doc?.id
+    try {
+      expect(await inSitemap(id)).toBe(true)
+      expect((await html('/')).text).toContain(title)
+      const unpublished = await api(`/api/articles/${id}`, {
+        method: 'PATCH',
+        token: admin.token,
+        body: { _status: 'draft' },
+      })
+      expect(unpublished.status).toBe(200)
+      expect(await inSitemap(id)).toBe(false)
+      expect((await html('/')).text).not.toContain(title)
+    } finally {
+      await api(`/api/articles/${id}`, { method: 'DELETE', token: admin.token })
+    }
+  })
+
+  it('asks for browser color hints only in the admin panel', async () => {
+    expect((await fetch(`${BASE}/`)).headers.get('critical-ch')).toBeNull()
+    expect((await fetch(`${BASE}/admin/login`)).headers.get('critical-ch')).toBeTruthy()
   })
 })
 

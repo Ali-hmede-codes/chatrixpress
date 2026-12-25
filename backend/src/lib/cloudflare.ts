@@ -4,6 +4,8 @@
  * env at call time and is never logged or returned.
  */
 
+import { invalidatePublicReads } from './public-cache'
+
 export const CF_API_BASE = 'https://api.cloudflare.com/client/v4'
 export const PURGE_URL_BATCH_SIZE = 30
 export const PURGE_TIMEOUT_MS = 5000
@@ -154,8 +156,32 @@ function configIssue(env: PurgeEnv): string | null {
   return null
 }
 
+/**
+ * Every public content change ends in one of the two purges below, also when
+ * Cloudflare is disabled, so they clear the origin's own reads as well: once
+ * before the request and again after it, because a slow purge can outlive the
+ * first pause while the change is still uncommitted.
+ */
+async function withPublicReadInvalidation(purge: () => Promise<PurgeResult>): Promise<PurgeResult> {
+  invalidatePublicReads()
+  try {
+    return await purge()
+  } finally {
+    invalidatePublicReads()
+  }
+}
+
 /** Purge specific public URLs by URL (chunked). Never throws. */
-export async function purgeUrls(paths: Iterable<string>, options: PurgeOptions = {}): Promise<PurgeResult> {
+export function purgeUrls(paths: Iterable<string>, options: PurgeOptions = {}): Promise<PurgeResult> {
+  return withPublicReadInvalidation(() => requestUrlPurge(paths, options))
+}
+
+/** Purge the entire zone cache. Use only for global changes. Never throws. */
+export function purgeEverything(options: PurgeOptions = {}): Promise<PurgeResult> {
+  return withPublicReadInvalidation(() => requestFullPurge(options))
+}
+
+async function requestUrlPurge(paths: Iterable<string>, options: PurgeOptions): Promise<PurgeResult> {
   const { env, fetchImpl, logger, retries, timeoutMs } = resolveOptions(options)
   const list = Array.isArray(paths) ? paths : Array.from(paths)
   const urls = normalizePurgeUrls(list, env.baseUrl)
@@ -191,8 +217,7 @@ export async function purgeUrls(paths: Iterable<string>, options: PurgeOptions =
   return result
 }
 
-/** Purge the entire zone cache. Use only for global changes. Never throws. */
-export async function purgeEverything(options: PurgeOptions = {}): Promise<PurgeResult> {
+async function requestFullPurge(options: PurgeOptions): Promise<PurgeResult> {
   const { env, fetchImpl, logger, retries, timeoutMs } = resolveOptions(options)
   const result: PurgeResult = { ok: true, purgedUrls: 0, requests: 0, errors: [] }
   if (!env.enabled) {

@@ -183,22 +183,19 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
     new Date(updatedIso as string).getTime() - new Date(publishedIso as string).getTime() >= 60_000
 
   // Latest works by the same author for the reading rail.
-  let authorLatest: AnyDoc[] = []
-  if (authorProfile) {
-    const latest = await findPublishedArticles({
-      where: { author: { equals: authorProfile.id } },
-      limit: 3,
-      excludeIds: [article.id],
-      depth: 2,
-    })
-    authorLatest = latest.docs.filter((doc) => String(doc.id) !== String(article.id)).slice(0, 3)
-  }
-
-  // ---- Related articles: automatic ranking by category and shared tags ------
-  let related: AnyDoc[] = []
-  if (flags.relatedArticles) {
-    related = await getRelatedArticles(article, 3)
-  }
+  // Related articles: automatic ranking by category and shared tags.
+  const [latest, related] = await Promise.all([
+    authorProfile
+      ? findPublishedArticles({
+          where: { author: { equals: authorProfile.id } },
+          limit: 3,
+          excludeIds: [article.id],
+          depth: 2,
+        })
+      : null,
+    flags.relatedArticles ? getRelatedArticles(article, 3) : [],
+  ])
+  const authorLatest: AnyDoc[] = latest?.docs ?? []
 
   return (
     <>
