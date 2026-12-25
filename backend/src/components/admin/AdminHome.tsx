@@ -1,20 +1,11 @@
-import {
-  ArrowLeft,
-  FileText,
-  House,
-  Image,
-  Palette,
-  PenLine,
-  Radio,
-  Send,
-  Settings2,
-} from 'lucide-react'
+import { ChevronLeft, House, ImageOff, Palette, Plus, Radio, Settings2 } from 'lucide-react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import type { AdminViewServerProps } from 'payload'
 
 import { getUserRole } from '@/access'
 import { formatDateTime } from '@/lib/format'
+import { articleListHref } from './article-links'
 import { getAdminSiteBrand } from './site-brand.server'
 
 type ArticleSummary = {
@@ -23,6 +14,7 @@ type ArticleSummary = {
   _status?: unknown
   updatedAt?: unknown
   category?: unknown
+  coverImage?: unknown
 }
 
 function textValue(value: unknown): string {
@@ -32,6 +24,12 @@ function textValue(value: unknown): string {
 function categoryTitle(value: unknown): string {
   if (!value || typeof value !== 'object') return ''
   return textValue((value as { title?: unknown }).title)
+}
+
+function coverThumbnail(value: unknown): string | null {
+  if (!value || typeof value !== 'object') return null
+  const media = value as { url?: unknown; sizes?: { thumbnail?: { url?: unknown } } }
+  return textValue(media.sizes?.thumbnail?.url) || textValue(media.url) || null
 }
 
 export async function AdminHome({ payload, user, initPageResult }: AdminViewServerProps) {
@@ -62,38 +60,34 @@ export async function AdminHome({ payload, user, initPageResult }: AdminViewServ
     payload.find({
       collection: 'articles',
       sort: '-updatedAt',
-      limit: 5,
+      limit: 6,
       depth: 1,
       overrideAccess: true,
       req,
     }),
   ])
 
-  const recentArticles = recentResult.docs as ArticleSummary[]
+  const recentArticles = (recentResult.docs as ArticleSummary[]).filter(
+    (article) => typeof article.id === 'string' || typeof article.id === 'number',
+  )
   const stats = [
-    { label: 'كل المقالات', value: allCount.totalDocs, icon: FileText, tone: 'primary' },
-    { label: 'منشورة', value: publishedCount.totalDocs, icon: Send, tone: 'success' },
-    { label: 'مسودات', value: draftCount.totalDocs, icon: PenLine, tone: 'muted' },
-    { label: 'الوسائط', value: mediaCount.totalDocs, icon: Image, tone: 'accent' },
+    { label: 'كل المقالات', value: allCount.totalDocs, href: articleListHref() },
+    { label: 'منشورة', value: publishedCount.totalDocs, href: articleListHref('published') },
+    { label: 'مسودات', value: draftCount.totalDocs, href: articleListHref('draft') },
+    { label: 'الصور', value: mediaCount.totalDocs, href: '/admin/collections/media' },
   ]
   const shortcuts = [
     {
-      href: '/admin/globals/homepage',
-      label: 'الصفحة الرئيسية',
-      description: 'تنسيق الأقسام وأخبار الصفحة الأولى',
-      icon: House,
-    },
-    {
       href: '/admin/globals/breaking-news',
       label: 'الأخبار العاجلة',
-      description: 'عناوين عاجلة تختفي تلقائيًا بعد 24 ساعة',
+      description: 'أضف عنوانًا عاجلًا يختفي بعد 24 ساعة',
       icon: Radio,
     },
     {
-      href: '/admin/globals/site-settings',
-      label: 'إعدادات الموقع',
-      description: 'الاسم والهوية ومعلومات الموقع',
-      icon: Settings2,
+      href: '/admin/globals/homepage',
+      label: 'الصفحة الرئيسية',
+      description: 'ترتيب الأقسام وتصميمها',
+      icon: House,
     },
     {
       href: '/admin/globals/design-settings',
@@ -101,154 +95,111 @@ export async function AdminHome({ payload, user, initPageResult }: AdminViewServ
       description: 'الألوان والخطوط وشكل الموقع',
       icon: Palette,
     },
+    {
+      href: '/admin/globals/site-settings',
+      label: 'إعدادات الموقع',
+      description: 'الاسم والشعار ومعلومات التواصل',
+      icon: Settings2,
+    },
   ]
 
   return (
     <main className="cp-dashboard">
-      <section className="cp-dashboard__hero" aria-labelledby="cp-dashboard-title">
-        <div className="cp-dashboard__hero-copy">
-          <p className="cp-dashboard__eyebrow">{brand.name}</p>
-          <h1 id="cp-dashboard-title">أهلًا، {name}</h1>
-          <p className="cp-dashboard__lead">
-            اكتب مقالًا جديدًا، أو تابع أحدث المقالات من مكان واحد. أما الرابط والكاتب والتاريخ
-            وSEO فتُضبط تلقائيًا.
-          </p>
+      <header className="cp-dashboard__header">
+        <div>
+          <h1>أهلًا، {name}</h1>
+          <p>هذا ملخص {brand.name} اليوم.</p>
         </div>
-        <div className="cp-dashboard__hero-actions">
-          <Link
-            href="/admin/collections/articles/create"
-            className="cp-button cp-button--primary"
-          >
-            <PenLine size={18} strokeWidth={2} aria-hidden="true" />
-            <span>مقال جديد</span>
-          </Link>
-          <Link href="/admin/collections/articles" className="cp-button">
-            <FileText size={18} strokeWidth={1.9} aria-hidden="true" />
-            <span>كل المقالات</span>
-          </Link>
-        </div>
-      </section>
+        <Link href="/admin/collections/articles/create" className="cp-button cp-button--primary">
+          <Plus size={18} strokeWidth={2.2} aria-hidden="true" />
+          <span>مقال جديد</span>
+        </Link>
+      </header>
 
-      <section className="cp-stats" aria-label="ملخص المحتوى">
-        {stats.map((stat) => {
-          const Icon = stat.icon
-          return (
-            <article className={`cp-stat cp-stat--${stat.tone}`} key={stat.label}>
-              <span className="cp-stat__icon" aria-hidden="true">
-                <Icon size={21} strokeWidth={1.9} />
-              </span>
-              <span className="cp-stat__copy">
-                <strong>{stat.value}</strong>
-                <small>{stat.label}</small>
-              </span>
-            </article>
-          )
-        })}
-      </section>
+      <nav className="cp-stats" aria-label="ملخص المحتوى">
+        {stats.map((stat) => (
+          <Link className="cp-stat" href={stat.href} key={stat.label} prefetch={false}>
+            <strong>{stat.value}</strong>
+            <span>{stat.label}</span>
+          </Link>
+        ))}
+      </nav>
 
       <div className="cp-dashboard__columns">
-        <section className="cp-panel cp-panel--recent" aria-labelledby="cp-recent-title">
+        <section className="cp-panel" aria-labelledby="cp-recent-title">
           <header className="cp-panel__header">
-            <div>
-              <p className="cp-panel__eyebrow">التحرير</p>
-              <h2 id="cp-recent-title">آخر المقالات</h2>
-            </div>
-            <Link href="/admin/collections/articles" className="cp-panel__more">
-              <span>عرض الكل</span>
-              <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
+            <h2 id="cp-recent-title">آخر المقالات</h2>
+            <Link href={articleListHref()} className="cp-panel__more" prefetch={false}>
+              عرض الكل
             </Link>
           </header>
 
           {recentArticles.length > 0 ? (
-            <ul className="cp-recent-list">
+            <ul className="cp-recent">
               {recentArticles.map((article) => {
-                const title = textValue(article.title) || 'بدون عنوان'
                 const published = article._status === 'published'
                 const category = categoryTitle(article.category)
-                const id = article.id
-                if (typeof id !== 'string' && typeof id !== 'number') return null
+                const cover = coverThumbnail(article.coverImage)
+                const meta = [category, article.updatedAt ? formatDateTime(article.updatedAt) : '']
+                  .filter(Boolean)
+                  .join(' · ')
                 return (
-                  <li className="cp-recent-row" key={String(id)}>
-                    <div className="cp-recent-row__main">
-                      <Link
-                        href={`/admin/collections/articles/${id}`}
-                        className="cp-recent-row__title"
-                      >
-                        {title}
-                      </Link>
-                      <div className="cp-recent-row__meta">
-                        {category ? <span>{category}</span> : null}
-                        {article.updatedAt ? (
-                          <span>آخر تحديث {formatDateTime(article.updatedAt)}</span>
-                        ) : null}
-                      </div>
-                    </div>
-                    <span
-                      className={`cp-status ${
-                        published ? 'cp-status--published' : 'cp-status--draft'
-                      }`}
-                    >
-                      {published ? 'منشور' : 'مسودة'}
-                    </span>
+                  <li key={String(article.id)}>
                     <Link
-                      href={`/admin/collections/articles/${id}`}
-                      className="cp-recent-row__edit"
-                      aria-label={`تعديل ${title}`}
+                      href={`/admin/collections/articles/${article.id}`}
+                      className="cp-recent__row"
+                      prefetch={false}
                     >
-                      تعديل
+                      <span className="cp-recent__thumb" aria-hidden="true">
+                        {cover ? (
+                          <img src={cover} alt="" loading="lazy" decoding="async" />
+                        ) : (
+                          <ImageOff size={17} strokeWidth={1.8} />
+                        )}
+                      </span>
+                      <span className="cp-recent__copy">
+                        <strong>{textValue(article.title) || 'بدون عنوان'}</strong>
+                        {meta ? <small>{meta}</small> : null}
+                      </span>
+                      <span
+                        className={`cp-badge ${
+                          published ? 'cp-badge--success' : 'cp-badge--warning'
+                        }`}
+                      >
+                        {published ? 'منشور' : 'مسودة'}
+                      </span>
                     </Link>
                   </li>
                 )
               })}
             </ul>
           ) : (
-            <div className="cp-panel__empty">
-              <p>لا توجد مقالات بعد. ابدأ بأول مقال.</p>
-              <Link
-                href="/admin/collections/articles/create"
-                className="cp-button cp-button--primary"
-              >
-                <PenLine size={18} strokeWidth={2} aria-hidden="true" />
-                <span>مقال جديد</span>
-              </Link>
-            </div>
+            <p className="cp-panel__empty">لا توجد مقالات بعد. ابدأ بزر «مقال جديد».</p>
           )}
         </section>
 
-        <aside className="cp-panel cp-panel--shortcuts" aria-labelledby="cp-shortcuts-title">
+        <section className="cp-panel" aria-labelledby="cp-shortcuts-title">
           <header className="cp-panel__header">
-            <div>
-              <p className="cp-panel__eyebrow">إدارة سريعة</p>
-              <h2 id="cp-shortcuts-title">اختصارات</h2>
-            </div>
+            <h2 id="cp-shortcuts-title">اختصارات</h2>
           </header>
-          <div className="cp-shortcut-list">
+          <ul className="cp-shortcuts">
             {shortcuts.map((shortcut) => {
               const Icon = shortcut.icon
               return (
-                <Link
-                  key={shortcut.href}
-                  href={shortcut.href}
-                  className="cp-shortcut"
-                >
-                  <span className="cp-shortcut__icon" aria-hidden="true">
-                    <Icon size={19} strokeWidth={1.9} />
-                  </span>
-                  <span className="cp-shortcut__copy">
-                    <strong>{shortcut.label}</strong>
-                    <small>{shortcut.description}</small>
-                  </span>
-                  <ArrowLeft
-                    size={16}
-                    strokeWidth={1.9}
-                    aria-hidden="true"
-                    className="cp-shortcut__arrow"
-                  />
-                </Link>
+                <li key={shortcut.href}>
+                  <Link href={shortcut.href} className="cp-shortcut" prefetch={false}>
+                    <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
+                    <span className="cp-shortcut__copy">
+                      <strong>{shortcut.label}</strong>
+                      <small>{shortcut.description}</small>
+                    </span>
+                    <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+                  </Link>
+                </li>
               )
             })}
-          </div>
-        </aside>
+          </ul>
+        </section>
       </div>
     </main>
   )

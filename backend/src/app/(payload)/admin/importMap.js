@@ -28,12 +28,13 @@ import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997e
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ArticleEditorStats as ArticleEditorStats_c25ae56cb1d269fb945ba4837bd7efe7 } from '@/components/admin/ArticleEditorStats'
-import { HashtagsField as HashtagsField_f95303e2a91af93f7735e50d69ec9248 } from '@/features/tags/components/HashtagsField'
 import { OverviewComponent as OverviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { MetaTitleComponent as MetaTitleComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { MetaDescriptionComponent as MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { MetaImageComponent as MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
+import { HashtagsField as HashtagsField_f95303e2a91af93f7735e50d69ec9248 } from '@/features/tags/components/HashtagsField'
+import { ArticleStatusTabs as ArticleStatusTabs_ee2632709c9e1203709e9cd9978dc08e } from '@/components/admin/ArticleStatusTabs'
 import { PageGallery as PageGallery_2f3dec0461de5e163cd0287f15277b03 } from '@/components/admin/PageGallery'
 import { RecordGallery as RecordGallery_7cf370a08306549874cefd0e8fc3fd88 } from '@/components/admin/RecordGallery'
 import { LinkToDoc as LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
@@ -83,12 +84,13 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@/components/admin/ArticleEditorStats#ArticleEditorStats": ArticleEditorStats_c25ae56cb1d269fb945ba4837bd7efe7,
-  "@/features/tags/components/HashtagsField#HashtagsField": HashtagsField_f95303e2a91af93f7735e50d69ec9248,
   "@payloadcms/plugin-seo/client#OverviewComponent": OverviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#MetaTitleComponent": MetaTitleComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#MetaDescriptionComponent": MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#MetaImageComponent": MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
+  "@/features/tags/components/HashtagsField#HashtagsField": HashtagsField_f95303e2a91af93f7735e50d69ec9248,
+  "@/components/admin/ArticleStatusTabs#ArticleStatusTabs": ArticleStatusTabs_ee2632709c9e1203709e9cd9978dc08e,
   "@/components/admin/PageGallery#PageGallery": PageGallery_2f3dec0461de5e163cd0287f15277b03,
   "@/components/admin/RecordGallery#RecordGallery": RecordGallery_7cf370a08306549874cefd0e8fc3fd88,
   "@payloadcms/plugin-search/client#LinkToDoc": LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634,

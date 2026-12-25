@@ -77,15 +77,6 @@ const articleContentFields: Field[] = [
     },
   },
   {
-    name: 'coverImage',
-    type: 'upload',
-    relationTo: 'media',
-    label: 'صورة الغلاف',
-    admin: {
-      description: 'الصورة الرئيسية للمقال. مطلوبة قبل النشر؛ يمكن رفعها مباشرة من هنا.',
-    },
-  },
-  {
     name: 'content',
     type: 'richText',
     label: 'نص المقال',
@@ -108,6 +99,24 @@ const articleContentFields: Field[] = [
       disableListColumn: true,
     },
   },
+]
+
+/**
+ * What an article needs before publishing, shown beside the text (below it on
+ * phones). `position: 'sidebar'` only works for top-level fields, and moving
+ * them out of the unnamed tab changes neither their data path nor the schema.
+ */
+const articleSidebarFields: Field[] = [
+  {
+    name: 'coverImage',
+    type: 'upload',
+    relationTo: 'media',
+    label: 'صورة الغلاف',
+    admin: {
+      position: 'sidebar',
+      description: 'الصورة الرئيسية للمقال. مطلوبة قبل النشر؛ يمكن رفعها مباشرة من هنا.',
+    },
+  },
   {
     name: 'category',
     type: 'relationship',
@@ -115,16 +124,21 @@ const articleContentFields: Field[] = [
     label: 'التصنيف الرئيسي',
     index: true,
     admin: {
+      position: 'sidebar',
       description: 'تصنيف واحد رئيسي للمقال. مطلوب عند النشر.',
     },
   },
-  articleTagsField as Field,
+  {
+    ...articleTagsField,
+    admin: { ...articleTagsField.admin, position: 'sidebar' },
+  } as Field,
   {
     name: 'videoFile',
     type: 'upload',
     relationTo: 'videos',
     label: 'فيديو (رفع مباشر)',
     admin: {
+      position: 'sidebar',
       description: `اختياري: ارفع فيديو MP4 أو WebM أو Ogg حتى ${VIDEO_MAX_UPLOAD_MB} ميغابايت ليظهر مشغّله في أعلى المقال.`,
     },
   },
@@ -278,6 +292,7 @@ const articleFields: Field[] = [
       { label: 'خيارات متقدمة', fields: articleAdvancedFields },
     ],
   },
+  ...articleSidebarFields,
   ...articleHiddenFields,
 ]
 
@@ -293,6 +308,14 @@ export const Articles: CollectionConfig = {
     defaultColumns: ['title', 'category', 'authorName', '_status', 'publishedAt', 'updatedAt'],
     listSearchableFields: ['title', 'excerpt', 'slug', 'authorName'],
     group: 'المحتوى',
+    components: {
+      beforeListTable: [
+        {
+          path: '@/components/admin/ArticleStatusTabs',
+          exportName: 'ArticleStatusTabs',
+        },
+      ],
+    },
     preview: (doc) => {
       const id = doc?.id
       if (typeof id !== 'string' && typeof id !== 'number') return null
@@ -304,7 +327,7 @@ export const Articles: CollectionConfig = {
       )
     },
     description:
-      'اكتب العنوان ثم ارفع صورة الغلاف والفيديو واكتب النص، واختر التصنيف والوسوم. الرابط والكاتب والتاريخ وSEO والمقالات ذات الصلة تُدار تلقائيًا. الخيارات الإضافية في تبويب «خيارات متقدمة».',
+      'اكتب العنوان والنص، ثم أضف صورة الغلاف والتصنيف. الرابط والكاتب والتاريخ وSEO تُضبط تلقائيًا.',
   },
   access: {
     read: articlesRead,

@@ -111,6 +111,8 @@ export async function AdminNav({ payload, user }: AdminNavProps) {
     typeof user?.name === 'string' && user.name.trim() ? user.name.trim() : ''
   const userId =
     typeof user?.id === 'string' || typeof user?.id === 'number' ? String(user.id) : null
+  const profileHref =
+    role === 'author' && userId ? `/admin/collections/users/${userId}` : '/admin/account'
   const authorGroups: AdminNavGroup[] = [
     {
       links: [
@@ -130,7 +132,7 @@ export async function AdminNav({ payload, user }: AdminNavProps) {
           iconId: 'nav-global-breaking-news',
         },
         {
-          href: userId ? `/admin/collections/users/${userId}` : '/admin/account',
+          href: profileHref,
           label: 'ملفي الشخصي',
           iconId: 'nav-users',
         },
@@ -145,6 +147,7 @@ export async function AdminNav({ payload, user }: AdminNavProps) {
       siteHref={brand.siteHref}
       role={role}
       userName={userName}
+      profileHref={profileHref}
       groups={role === 'admin' ? ADMIN_GROUPS : authorGroups}
     />
   )

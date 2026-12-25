@@ -155,6 +155,13 @@ export default buildConfig({
   i18n: {
     supportedLanguages: { ar },
     fallbackLanguage: 'ar',
+    // Payload's Arabic pack misspells "create new" and words statuses as verbs.
+    translations: {
+      ar: {
+        general: { createNew: 'إنشاء جديد' },
+        version: { draft: 'مسودة', published: 'منشور' },
+      },
+    },
   },
   graphQL: {
     disable: true,

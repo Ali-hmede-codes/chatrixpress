@@ -1,9 +1,9 @@
 'use client'
 
-import { useConfig, useListQuery } from '@payloadcms/ui'
 import { ArrowLeftRight, ClipboardList, Inbox, Search } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
+
+import { ListShell, RecordCard, useAdminList } from './ListShell'
 
 type RecordKind = 'forms' | 'form-submissions' | 'redirects' | 'search'
 
@@ -41,42 +41,12 @@ type RecordGalleryProps = {
   kind?: RecordKind
 }
 
-const KIND_LABELS: Record<
-  RecordKind,
-  { count: (total: number) => string; instruction: string; tableInstruction: string; emptyTitle: string }
-> = {
-  forms: {
-    count: (total) => `النماذج: ${total}`,
-    instruction: 'اضغط على أي نموذج لتعديل حقوله أو زر إرساله.',
-    tableInstruction: 'وضع الجدول: يمكنك تحديد عدة نماذج للإجراءات الجماعية.',
-    emptyTitle: 'نموذج بلا عنوان',
-  },
-  'form-submissions': {
-    count: (total) => `رسائل النماذج: ${total}`,
-    instruction: 'اضغط على أي رسالة لعرض محتواها كاملًا.',
-    tableInstruction: 'وضع الجدول: يمكنك تحديد عدة رسائل للإجراءات الجماعية.',
-    emptyTitle: 'رسالة نموذج',
-  },
-  redirects: {
-    count: (total) => `التحويلات: ${total}`,
-    instruction: 'اضغط على أي تحويل لتعديل مساره أو نوعه.',
-    tableInstruction: 'وضع الجدول: يمكنك تحديد عدة تحويلات للإجراءات الجماعية.',
-    emptyTitle: 'تحويل',
-  },
-  search: {
-    count: (total) => `فهرس البحث: ${total}`,
-    instruction: 'اضغط على أي نتيجة لفتح سجلها، أو استخدم زر إعادة الفهرسة أعلاه.',
-    tableInstruction: 'وضع الجدول: يمكنك تحديد عدة نتائج للإجراءات الجماعية.',
-    emptyTitle: 'نتيجة بحث',
-  },
-}
-
-const KIND_ICONS = {
-  forms: ClipboardList,
-  'form-submissions': Inbox,
-  redirects: ArrowLeftRight,
-  search: Search,
-}
+const KIND_META = {
+  forms: { noun: 'النماذج', emptyTitle: 'نموذج بلا عنوان', Icon: ClipboardList },
+  'form-submissions': { noun: 'رسائل النماذج', emptyTitle: 'رسالة نموذج', Icon: Inbox },
+  redirects: { noun: 'التحويلات', emptyTitle: 'تحويل', Icon: ArrowLeftRight },
+  search: { noun: 'فهرس البحث', emptyTitle: 'نتيجة بحث', Icon: Search },
+} as const
 
 let formTitlesPromise: Promise<Record<string, string>> | undefined
 
@@ -127,21 +97,60 @@ function redirectTypeLabel(type: string | null | undefined): string {
   return type || 'تحويل'
 }
 
-/**
- * Shared card view for the remaining plugin/management collections. The
- * default Payload table stays in the DOM and is restored for table mode and
- * for relation drawers.
- */
+type CardContent = {
+  title: string
+  badge: string | null
+  secondary: string | null
+  date: string | null
+}
+
+function cardContent(
+  kind: RecordKind,
+  doc: RecordItem,
+  formTitles: Record<string, string>,
+): CardContent {
+  const { emptyTitle } = KIND_META[kind]
+  switch (kind) {
+    case 'forms': {
+      const submitLabel = doc.submitButtonLabel?.trim()
+      return {
+        title: doc.title?.trim() || emptyTitle,
+        badge: Array.isArray(doc.fields) ? `حقول: ${doc.fields.length}` : null,
+        secondary: submitLabel ? `زر الإرسال: ${submitLabel}` : null,
+        date: doc.updatedAt?.slice(0, 10) || null,
+      }
+    }
+    case 'form-submissions':
+      return {
+        title: formTitleOf(doc, formTitles),
+        badge: null,
+        secondary: submissionPreview(doc) || null,
+        date: doc.createdAt?.slice(0, 10) || null,
+      }
+    case 'search':
+      return {
+        title: doc.title?.trim() || emptyTitle,
+        badge: doc.categoryTitle?.trim() || null,
+        secondary: doc.excerpt?.trim() || null,
+        date: doc.publishedAt?.slice(0, 10) || null,
+      }
+    case 'redirects':
+      return {
+        title: doc.from?.trim() || emptyTitle,
+        badge: redirectTypeLabel(doc.type),
+        secondary: doc.to?.trim() || null,
+        date: doc.updatedAt?.slice(0, 10) || null,
+      }
+  }
+}
+
+/** Card view shared by the plugin and management collections. */
 export function RecordGallery({ kind = 'forms' }: RecordGalleryProps) {
-  const { data } = useListQuery()
-  const { config } = useConfig()
-  const [view, setView] = useState<'cards' | 'table'>('cards')
+  const { docs, total, adminRoute, apiRoute } = useAdminList<RecordItem>()
   const [formTitles, setFormTitles] = useState<Record<string, string>>({})
-  const docs = (data?.docs ?? []) as unknown as RecordItem[]
 
   useEffect(() => {
     if (kind !== 'form-submissions') return
-    const apiRoute = (config?.routes?.api || '/api').replace(/\/+$/, '')
     let active = true
     void loadFormTitles(apiRoute).then((next) => {
       if (active) setFormTitles(next)
@@ -149,111 +158,41 @@ export function RecordGallery({ kind = 'forms' }: RecordGalleryProps) {
     return () => {
       active = false
     }
-  }, [config?.routes?.api, kind])
+  }, [apiRoute, kind])
 
   if (docs.length === 0) return null
 
-  const adminRoute = (config?.routes?.admin || '/admin').replace(/\/+$/, '')
-  const total = data?.totalDocs ?? docs.length
-  const meta = KIND_LABELS[kind]
-  const Icon = KIND_ICONS[kind]
+  const { noun, Icon } = KIND_META[kind]
+  const isRedirect = kind === 'redirects'
 
   return (
-    <section
-      aria-label={meta.count(total)}
-      className={`cp-record-gallery cp-record-gallery--${kind}`}
-      data-view={view}
-    >
-      <div className="cp-record-gallery__header">
-        <div>
-          <strong>{meta.count(total)}</strong>
-          <span>{view === 'cards' ? meta.instruction : meta.tableInstruction}</span>
-        </div>
-        <div className="cp-record-gallery__actions">
-          <button
-            aria-pressed={view === 'table'}
-            className="cp-record-gallery__toggle"
-            type="button"
-            onClick={() => setView((current) => (current === 'cards' ? 'table' : 'cards'))}
+    <ListShell summary={`${noun}: ${total}`}>
+      {docs.map((doc) => {
+        const { title, badge, secondary, date } = cardContent(kind, doc, formTitles)
+        return (
+          <RecordCard
+            key={doc.id}
+            href={`${adminRoute}/collections/${kind}/${encodeURIComponent(String(doc.id))}`}
+            label={`تعديل ${title}`}
+            lead={<Icon size={18} strokeWidth={1.8} />}
+            title={title}
+            titleDir={isRedirect ? 'ltr' : undefined}
+            badge={badge}
           >
-            {view === 'cards' ? 'عرض الجدول' : 'عرض البطاقات'}
-          </button>
-        </div>
-      </div>
-
-      {view === 'cards' ? (
-        <div className="cp-record-grid">
-          {docs.map((doc) => {
-            let title = meta.emptyTitle
-    let badge: string | null = null
-    let secondary: string | null = null
-    let metaLine: string | null = null
-
-            if (kind === 'forms') {
-              title = doc.title?.trim() || meta.emptyTitle
-              badge = Array.isArray(doc.fields) ? `حقول: ${doc.fields.length}` : null
-              secondary = doc.submitButtonLabel?.trim()
-                ? `زر الإرسال: ${doc.submitButtonLabel.trim()}`
-                : null
-              metaLine = doc.updatedAt?.slice(0, 10) || null
-            } else if (kind === 'form-submissions') {
-              title = formTitleOf(doc, formTitles)
-              secondary = submissionPreview(doc) || null
-              metaLine = doc.createdAt?.slice(0, 10) || null
-            } else if (kind === 'search') {
-              title = doc.title?.trim() || meta.emptyTitle
-              badge = doc.categoryTitle?.trim() || null
-              secondary = doc.excerpt?.trim() || null
-              metaLine = doc.publishedAt?.slice(0, 10) || null
-            } else {
-              title = doc.from?.trim() || meta.emptyTitle
-              secondary = doc.to?.trim() || null
-              badge = redirectTypeLabel(doc.type)
-              metaLine = doc.updatedAt?.slice(0, 10) || null
-            }
-
-            return (
-              <Link
-                key={doc.id}
-                aria-label={`تعديل ${title}`}
-                className="cp-record-card"
-                href={`${adminRoute}/collections/${kind}/${encodeURIComponent(String(doc.id))}`}
-              >
-                <span className="cp-record-card__icon" aria-hidden="true">
-                  <Icon size={18} strokeWidth={1.8} />
-                </span>
-                <span className="cp-record-card__body">
-                  <span className="cp-record-card__heading">
-                    <strong
-                      dir={kind === 'redirects' ? 'ltr' : undefined}
-                      title={title}
-                    >
-                      {title}
-                    </strong>
-                    {badge ? <span className="cp-record-card__badge">{badge}</span> : null}
-                  </span>
-                  {secondary ? (
-                    <span
-                      className={`cp-record-card__secondary ${
-                        kind === 'redirects' ? 'cp-record-card__path' : ''
-                      }`}
-                      dir={kind === 'redirects' ? 'ltr' : 'auto'}
-                    >
-                      {kind === 'redirects' ? '← ' : null}
-                      {secondary}
-                    </span>
-                  ) : null}
-                  {metaLine ? (
-                    <span className="cp-record-card__meta" dir="ltr">
-                      {metaLine}
-                    </span>
-                  ) : null}
-                </span>
-              </Link>
-            )
-          })}
-        </div>
-      ) : null}
-    </section>
+            {secondary ? (
+              <span className="cp-card__line">
+                {isRedirect ? 'إلى: ' : null}
+                <bdi dir={isRedirect ? 'ltr' : 'auto'}>{secondary}</bdi>
+              </span>
+            ) : null}
+            {date ? (
+              <span className="cp-card__meta">
+                <bdi dir="ltr">{date}</bdi>
+              </span>
+            ) : null}
+          </RecordCard>
+        )
+      })}
+    </ListShell>
   )
 }

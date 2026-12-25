@@ -1,3 +1,4 @@
+import { House } from 'lucide-react'
 import type { Payload } from 'payload'
 
 import { getAdminSiteBrand } from './site-brand.server'
@@ -14,18 +15,7 @@ export async function AdminLogo({ payload }: { payload?: Payload }) {
   )
 }
 
-/** Compact mark used by Payload's admin breadcrumb/navigation slots. */
+/** Home mark that starts the admin breadcrumb. */
 export function AdminIcon() {
-  return (
-    <svg
-      className="graphic-icon admin-graphic-icon"
-      viewBox="0 0 25 25"
-      width="100%"
-      height="100%"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <rect x="10" y="3.5" width="5" height="18" rx="2.5" fill="currentColor" />
-    </svg>
-  )
+  return <House className="admin-graphic-icon" size={18} strokeWidth={1.9} aria-hidden="true" />
 }

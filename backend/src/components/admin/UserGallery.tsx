@@ -1,8 +1,6 @@
 'use client'
 
-import { useConfig, useListQuery } from '@payloadcms/ui'
-import Link from 'next/link'
-import { useState } from 'react'
+import { ListShell, RecordCard, useAdminList } from './ListShell'
 
 type UserItem = {
   email?: string | null
@@ -12,91 +10,35 @@ type UserItem = {
   role?: string | null
 }
 
-const ROLE_LABELS: Record<string, string> = {
-  admin: 'مسؤول',
-  author: 'كاتب',
-}
-
-/**
- * Card view for the admin Users tab. Payload's table remains underneath for
- * table mode and for any future relation-picker use.
- */
+/** Card view for the Users tab; table mode keeps selection and bulk actions. */
 export function UserGallery() {
-  const { data } = useListQuery()
-  const { config } = useConfig()
-  const [view, setView] = useState<'cards' | 'table'>('cards')
-  const docs = (data?.docs ?? []) as unknown as UserItem[]
-
+  const { docs, total, adminRoute } = useAdminList<UserItem>()
   if (docs.length === 0) return null
 
-  const adminRoute = (config?.routes?.admin || '/admin').replace(/\/+$/, '')
-  const total = data?.totalDocs ?? docs.length
-
   return (
-    <section className="cp-user-gallery" data-view={view} aria-label="المستخدمون">
-      <div className="cp-user-gallery__header">
-        <div>
-          <strong>المستخدمون: {total}</strong>
-          <span>
-            {view === 'cards'
-              ? 'اضغط على أي مستخدم لتعديل دوره أو بياناته العامة.'
-              : 'وضع الجدول: يمكنك تحديد عدة مستخدمين للإجراءات الجماعية.'}
-          </span>
-        </div>
-        <div className="cp-user-gallery__actions">
-          <button
-            aria-pressed={view === 'table'}
-            className="cp-user-gallery__toggle"
-            type="button"
-            onClick={() => setView((current) => (current === 'cards' ? 'table' : 'cards'))}
+    <ListShell summary={`المستخدمون: ${total}`}>
+      {docs.map((doc) => {
+        const name = doc.name?.trim() || doc.email?.trim() || 'مستخدم'
+        const isAdmin = doc.role === 'admin'
+        return (
+          <RecordCard
+            key={doc.id}
+            href={`${adminRoute}/collections/users/${encodeURIComponent(String(doc.id))}`}
+            label={`تعديل المستخدم: ${name}`}
+            lead={Array.from(name)[0] || 'م'}
+            title={name}
+            badge={isAdmin ? 'مسؤول' : 'كاتب'}
+            badgeTone={isAdmin ? 'primary' : 'neutral'}
           >
-            {view === 'cards' ? 'عرض الجدول' : 'عرض البطاقات'}
-          </button>
-        </div>
-      </div>
-
-      {view === 'cards' ? (
-        <div className="cp-user-grid">
-          {docs.map((doc) => {
-            const name = doc.name?.trim() || doc.email?.trim() || 'مستخدم'
-            const role = doc.role || 'author'
-            const initial = Array.from(name)[0] || 'م'
-            return (
-              <Link
-                key={doc.id}
-                aria-label={`تعديل المستخدم: ${name}`}
-                className="cp-user-card"
-                href={`${adminRoute}/collections/users/${encodeURIComponent(String(doc.id))}`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`cp-user-card__avatar cp-user-card__avatar--${role === 'admin' ? 'admin' : 'author'}`}
-                >
-                  {initial}
-                </span>
-                <span className="cp-user-card__body">
-                  <span className="cp-user-card__heading">
-                    <strong>{name}</strong>
-                    <span
-                      className={`cp-user-card__role cp-user-card__role--${role === 'admin' ? 'admin' : 'author'}`}
-                    >
-                      {ROLE_LABELS[role] || 'كاتب'}
-                    </span>
-                  </span>
-                  {doc.email ? (
-                    <span className="cp-user-card__email" dir="ltr">
-                      {doc.email}
-                    </span>
-                  ) : null}
-                  {doc.jobTitle ? (
-                    <span className="cp-user-card__job">{doc.jobTitle}</span>
-                  ) : null}
-                </span>
-              </Link>
-            )
-          })}
-        </div>
-      ) : null}
-    </section>
+            {doc.jobTitle ? <span className="cp-card__line">{doc.jobTitle}</span> : null}
+            {doc.email ? (
+              <span className="cp-card__meta">
+                <bdi dir="ltr">{doc.email}</bdi>
+              </span>
+            ) : null}
+          </RecordCard>
+        )
+      })}
+    </ListShell>
   )
 }

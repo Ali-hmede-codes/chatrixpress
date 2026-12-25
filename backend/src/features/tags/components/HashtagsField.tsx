@@ -99,17 +99,24 @@ export function HashtagsField({ field, path, readOnly }: HashtagsFieldProps) {
     if (missing.length === 0) return
     for (const id of missing) requestedRef.current.add(String(id))
 
-    let cancelled = false
+    // Not cancelled on re-run: results are keyed by id, and `requestedRef` would
+    // stop a second request, leaving saved tags invisible.
+    const allowRetry = () => {
+      for (const id of missing) requestedRef.current.delete(String(id))
+    }
     void fetch(`${apiRoute}/hashtags?ids=${missing.map(encodeURIComponent).join(',')}`, {
       credentials: 'include',
       headers: { Accept: 'application/json' },
     })
       .then(async (response) => {
-        if (!response.ok) return null
+        if (!response.ok) {
+          allowRetry()
+          return null
+        }
         return (await response.json()) as { tags?: TagSummary[] }
       })
       .then((data) => {
-        if (cancelled || !data?.tags?.length) return
+        if (!data?.tags?.length) return
         setKnown((previous) => {
           const next = { ...previous }
           for (const tag of data.tags ?? []) {
@@ -121,11 +128,9 @@ export function HashtagsField({ field, path, readOnly }: HashtagsFieldProps) {
         })
       })
       .catch(() => {
-        // The chips resolve again on the next render/save; save validation still checks ids.
+        // The chips resolve again on the next change/save; save validation still checks ids.
+        allowRetry()
       })
-    return () => {
-      cancelled = true
-    }
     // `known` is intentionally read as a snapshot; ids/value drive refetching.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, ids, apiRoute])
@@ -286,7 +291,9 @@ export function HashtagsField({ field, path, readOnly }: HashtagsFieldProps) {
       />
       <div className="hashtags-field__chips" aria-live="polite">
         {selected.length === 0 ? (
-          <span className="hashtags-field__empty">لم تُضف وسوم بعد.</span>
+          <span className="hashtags-field__empty">
+            {ids.length === 0 ? 'لم تُضف وسوم بعد.' : 'جارٍ تحميل الوسوم…'}
+          </span>
         ) : (
           selected.map((tag) => (
             <span key={String(tag.id)} className="hashtags-field__chip" dir="auto">
@@ -316,7 +323,7 @@ export function HashtagsField({ field, path, readOnly }: HashtagsFieldProps) {
               type="text"
               dir="auto"
               value={query}
-              placeholder="اكتب وسمًا ثم اضغط Enter (مثال: #اقتصاد)"
+              placeholder="مثال: اقتصاد"
               role="combobox"
               aria-autocomplete="list"
               aria-expanded={Boolean(suggestionsOpen && query.trim())}

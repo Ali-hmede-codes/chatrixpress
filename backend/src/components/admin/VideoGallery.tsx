@@ -1,9 +1,9 @@
 'use client'
 
-import { useConfig, useListQuery } from '@payloadcms/ui'
 import { Play } from 'lucide-react'
 import Link from 'next/link'
-import { useState } from 'react'
+
+import { ListShell, useAdminList } from './ListShell'
 
 type VideoItem = {
   filename?: string | null
@@ -11,7 +11,6 @@ type VideoItem = {
   id: number | string
   mimeType?: string | null
   title?: string | null
-  url?: string | null
 }
 
 function formatSize(bytes: number | null | undefined): string | null {
@@ -31,87 +30,38 @@ function formatLabel(doc: VideoItem): string {
   return subtype ? subtype.toUpperCase() : 'فيديو'
 }
 
-/**
- * Card view for the admin Videos tab. Payload's table remains underneath for
- * table mode and for relation-picker drawers in the article editor.
- */
+/** Tile view for the Videos tab; pickers keep Payload's selectable table. */
 export function VideoGallery() {
-  const { data } = useListQuery()
-  const { config } = useConfig()
-  const [view, setView] = useState<'cards' | 'table'>('cards')
-  const docs = (data?.docs ?? []) as unknown as VideoItem[]
-
+  const { docs, total, adminRoute } = useAdminList<VideoItem>()
   if (docs.length === 0) return null
 
-  const adminRoute = (config?.routes?.admin || '/admin').replace(/\/+$/, '')
-  const total = data?.totalDocs ?? docs.length
-  const page = data?.page ?? 1
-  const totalPages = data?.totalPages ?? 1
-
   return (
-    <section className="cp-video-gallery" data-view={view} aria-label="معرض الفيديوهات">
-      <div className="cp-video-gallery__header">
-        <div>
-          <strong>الفيديوهات: {total}</strong>
-          <span>
-            {view === 'cards'
-              ? 'اضغط على أي فيديو لتعديل عنوانه أو استبدال الملف.'
-              : 'وضع الجدول: يمكنك تحديد عدة فيديوهات للإجراءات الجماعية.'}
-          </span>
-        </div>
-        <div className="cp-video-gallery__actions">
-          {totalPages > 1 ? (
-            <span className="cp-video-gallery__page">
-              الصفحة {page} من {totalPages}
-            </span>
-          ) : null}
-          <button
-            aria-pressed={view === 'table'}
-            className="cp-video-gallery__toggle"
-            type="button"
-            onClick={() => setView((current) => (current === 'cards' ? 'table' : 'cards'))}
+    <ListShell summary={`الفيديوهات: ${total}`} layout="media">
+      {docs.map((doc) => {
+        const title = doc.title?.trim() || doc.filename || 'فيديو'
+        return (
+          <Link
+            key={doc.id}
+            aria-label={`تعديل الفيديو: ${title}`}
+            className="cp-tile"
+            href={`${adminRoute}/collections/videos/${encodeURIComponent(String(doc.id))}`}
+            prefetch={false}
           >
-            {view === 'cards' ? 'عرض الجدول' : 'عرض البطاقات'}
-          </button>
-        </div>
-      </div>
-
-      {view === 'cards' ? (
-        <div className="cp-video-grid">
-          {docs.map((doc) => {
-            const title = doc.title?.trim() || doc.filename || 'فيديو'
-            const size = formatSize(doc.filesize)
-            return (
-              <Link
-                key={doc.id}
-                aria-label={`تعديل الفيديو: ${title}`}
-                className="cp-video-card"
-                href={`${adminRoute}/collections/videos/${encodeURIComponent(String(doc.id))}`}
-              >
-                <span className="cp-video-card__preview">
-                  <span className="cp-video-card__play" aria-hidden="true">
-                    <Play fill="currentColor" size={24} strokeWidth={1.5} />
-                  </span>
-                  <span className="cp-video-card__format">{formatLabel(doc)}</span>
-                </span>
-                <span className="cp-video-card__body">
-                  <strong title={title}>{title}</strong>
-                  {doc.filename ? (
-                    <span className="cp-video-card__meta" dir="ltr">
-                      {doc.filename}
-                    </span>
-                  ) : null}
-                  {size ? (
-                    <span className="cp-video-card__meta" dir="ltr">
-                      {size}
-                    </span>
-                  ) : null}
-                </span>
-              </Link>
-            )
-          })}
-        </div>
-      ) : null}
-    </section>
+            <span className="cp-tile__media cp-tile__media--video">
+              <span className="cp-tile__play" aria-hidden="true">
+                <Play fill="currentColor" size={20} strokeWidth={1.5} />
+              </span>
+              <span className="cp-tile__format">{formatLabel(doc)}</span>
+            </span>
+            <span className="cp-tile__body">
+              <strong title={title}>{title}</strong>
+              <span className="cp-tile__meta" dir="ltr">
+                {[doc.filename, formatSize(doc.filesize)].filter(Boolean).join(' · ')}
+              </span>
+            </span>
+          </Link>
+        )
+      })}
+    </ListShell>
   )
 }

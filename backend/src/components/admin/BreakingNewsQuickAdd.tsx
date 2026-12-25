@@ -45,9 +45,11 @@ function remainingLabel(addedAt: string | null): string {
   if (!Number.isFinite(addedMs)) return ''
   const remainingMs = addedMs + QUICK_NEWS_TTL_MS - Date.now()
   if (remainingMs <= 0) return 'منتهي الصلاحية'
-  const hours = Math.floor(remainingMs / (60 * 60 * 1000))
-  const minutes = Math.max(1, Math.ceil((remainingMs % (60 * 60 * 1000)) / (60 * 1000)))
+  const totalMinutes = Math.ceil(remainingMs / (60 * 1000))
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
   if (hours <= 0) return `يُحذف تلقائيًا خلال ${minutes} د`
+  if (minutes === 0) return `يُحذف تلقائيًا خلال ${hours} س`
   return `يُحذف تلقائيًا خلال ${hours} س ${minutes} د`
 }
 
@@ -182,8 +184,8 @@ export function BreakingNewsQuickAdd() {
   }
 
   return (
-    <section className="cp-breaking-quick-add" aria-labelledby="cp-breaking-quick-add-title">
-      <div className="cp-breaking-quick-add__head">
+    <section className="cp-breaking cp-breaking-quick-add" aria-labelledby="cp-breaking-quick-add-title">
+      <div className="cp-breaking__head">
         <h2 id="cp-breaking-quick-add-title">إدارة الأخبار العاجلة</h2>
         <p>
           أضف خبرًا جديدًا أو عدّل/احذف الأخبار الحالية. يظهر الخبر في الشريطين حسب إعدادات
@@ -191,8 +193,8 @@ export function BreakingNewsQuickAdd() {
         </p>
       </div>
 
-      <div className="cp-breaking-quick-add__form" role="group" aria-label="إضافة خبر عاجل">
-        <label className="cp-breaking-quick-add__field">
+      <div className="cp-breaking__form" role="group" aria-label="إضافة خبر عاجل">
+        <label className="cp-breaking__field">
           <span>نص الخبر</span>
           <input
             type="text"
@@ -210,11 +212,11 @@ export function BreakingNewsQuickAdd() {
             }}
           />
         </label>
-        <label className="cp-breaking-quick-add__field">
+        <label className="cp-breaking__field">
           <span>الرابط (اختياري)</span>
           <input
             type="text"
-            className="cp-breaking-quick-add__url"
+           
             value={url}
             onChange={(event) => setUrl(event.target.value)}
             placeholder="/article/... or https://..."
@@ -232,7 +234,7 @@ export function BreakingNewsQuickAdd() {
         </label>
         <button
           type="button"
-          className="cp-breaking-quick-add__submit"
+          className="cp-breaking__action cp-breaking__action--primary"
           disabled={busy}
           onClick={() => void submitAdd()}
         >
@@ -241,42 +243,42 @@ export function BreakingNewsQuickAdd() {
       </div>
 
       {error ? (
-        <p className="cp-breaking-quick-add__error" role="alert">
+        <p className="cp-breaking__error" role="alert">
           {error}
         </p>
       ) : null}
 
-      <div className="cp-breaking-quick-add__existing">
-        <div className="cp-breaking-quick-add__existing-head">
+      <div className="cp-breaking__existing">
+        <div className="cp-breaking__existing-head">
           <h3>الأخبار العاجلة الحالية</h3>
           {!loading && !loadError ? (
             <span>{items.length > 0 ? `${items.length} أخبار نشطة` : ''}</span>
           ) : null}
         </div>
 
-        {loading ? <p className="cp-breaking-quick-add__empty">جارٍ تحميل الأخبار…</p> : null}
+        {loading ? <p className="cp-breaking__empty">جارٍ تحميل الأخبار…</p> : null}
         {!loading && loadError ? (
-          <p className="cp-breaking-quick-add__error" role="alert">
+          <p className="cp-breaking__error" role="alert">
             {loadError}
           </p>
         ) : null}
         {!loading && !loadError && items.length === 0 ? (
-          <p className="cp-breaking-quick-add__empty">لا توجد أخبار عاجلة حالية.</p>
+          <p className="cp-breaking__empty">لا توجد أخبار عاجلة حالية.</p>
         ) : null}
 
         {!loading && !loadError && items.length > 0 ? (
-          <ul className="cp-breaking-quick-add__list">
+          <ul className="cp-breaking__list">
             {items.map((item) => {
               const isEditing = editingId === item.id
               return (
-                <li key={item.id} className="cp-breaking-quick-add__item">
+                <li key={item.id} className="cp-breaking__item">
                   {isEditing ? (
                     <div
-                      className="cp-breaking-quick-add__edit"
+                      className="cp-breaking__edit"
                       role="group"
                       aria-label="تعديل الخبر العاجل"
                     >
-                      <label className="cp-breaking-quick-add__field">
+                      <label className="cp-breaking__field">
                         <span>نص الخبر</span>
                         <input
                           type="text"
@@ -293,11 +295,11 @@ export function BreakingNewsQuickAdd() {
                           }}
                         />
                       </label>
-                      <label className="cp-breaking-quick-add__field">
+                      <label className="cp-breaking__field">
                         <span>الرابط (اختياري)</span>
                         <input
                           type="text"
-                          className="cp-breaking-quick-add__url"
+                         
                           value={editUrl}
                           onChange={(event) => setEditUrl(event.target.value)}
                           placeholder="/article/... or https://..."
@@ -312,10 +314,10 @@ export function BreakingNewsQuickAdd() {
                           }}
                         />
                       </label>
-                      <div className="cp-breaking-quick-add__item-actions">
+                      <div className="cp-breaking__item-actions">
                         <button
                           type="button"
-                          className="cp-breaking-quick-add__action cp-breaking-quick-add__action--save"
+                          className="cp-breaking__action cp-breaking__action--primary"
                           disabled={busy}
                           onClick={() => void submitEdit(item.id)}
                         >
@@ -323,7 +325,7 @@ export function BreakingNewsQuickAdd() {
                         </button>
                         <button
                           type="button"
-                          className="cp-breaking-quick-add__action"
+                          className="cp-breaking__action"
                           onClick={cancelEditing}
                           disabled={busy}
                         >
@@ -333,17 +335,17 @@ export function BreakingNewsQuickAdd() {
                     </div>
                   ) : (
                     <>
-                      <div className="cp-breaking-quick-add__item-copy">
+                      <div className="cp-breaking__item-copy">
                         <strong>{item.headline}</strong>
-                        <div className="cp-breaking-quick-add__item-meta">
+                        <div className="cp-breaking__item-meta">
                           {item.url ? <span dir="ltr">{item.url}</span> : <span>بدون رابط</span>}
                           <span>{remainingLabel(item.addedAt)}</span>
                         </div>
                       </div>
-                      <div className="cp-breaking-quick-add__item-actions">
+                      <div className="cp-breaking__item-actions">
                         <button
                           type="button"
-                          className="cp-breaking-quick-add__action cp-breaking-quick-add__action--edit"
+                          className="cp-breaking__action"
                           onClick={() => startEditing(item)}
                           disabled={busy}
                         >
@@ -351,7 +353,7 @@ export function BreakingNewsQuickAdd() {
                         </button>
                         <button
                           type="button"
-                          className="cp-breaking-quick-add__action cp-breaking-quick-add__action--delete"
+                          className="cp-breaking__action cp-breaking__action--delete"
                           onClick={() => void handleDelete(item.id)}
                           disabled={busy}
                         >
