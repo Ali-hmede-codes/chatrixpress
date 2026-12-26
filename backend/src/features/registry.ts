@@ -9,6 +9,7 @@ import { tagPagesFeature } from './tag-pages/manifest'
 import { tagsFeature } from './tags/manifest'
 import { trendingFeature } from './trending/manifest'
 import { trendingPageFeature } from './trending-page/manifest'
+import { webhooksFeature } from './webhooks/manifest'
 import type { FeatureManifest } from './types'
 
 /**
@@ -27,6 +28,7 @@ export const FEATURE_MODULES: readonly FeatureManifest[] = [
   relatedArticlesFeature,
   shareButtonsFeature,
   readingTimeFeature,
+  webhooksFeature,
 ]
 
 /** Modules whose database collections/fields must always be registered. */

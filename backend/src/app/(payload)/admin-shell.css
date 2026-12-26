@@ -231,6 +231,7 @@
 #nav-form-submissions { --admin-icon: url("/admin-icons/inbox.svg"); }
 #nav-search { --admin-icon: url("/admin-icons/search.svg"); }
 #nav-redirects { --admin-icon: url("/admin-icons/redirects.svg"); }
+#nav-webhooks { --admin-icon: url("/admin-icons/webhooks.svg"); }
 
 .cp-nav__foot {
   flex-shrink: 0;

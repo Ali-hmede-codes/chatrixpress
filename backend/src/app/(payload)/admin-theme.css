@@ -155,6 +155,11 @@ h3 {
   color: var(--admin-warning);
 }
 
+.cp-badge--danger {
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+}
+
 /* ---------- Segmented control ---------- */
 
 .cp-segmented {

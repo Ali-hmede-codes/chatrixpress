@@ -84,6 +84,11 @@ const ADMIN_GROUPS: AdminNavGroup[] = [
         label: 'التحويلات',
         iconId: 'nav-redirects',
       },
+      {
+        href: '/admin/collections/webhooks',
+        label: 'الربط الخارجي',
+        iconId: 'nav-webhooks',
+      },
     ],
   },
 ]

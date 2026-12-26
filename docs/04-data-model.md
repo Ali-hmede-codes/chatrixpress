@@ -18,6 +18,8 @@
 | Collection (plugin) | `search` | البحث | Search index, published articles only |
 | Collection (plugin) | `forms` | النماذج | Form Builder forms; contact form |
 | Collection (plugin) | `form-submissions` | إرسالات النماذج | Contact form submissions |
+| Collection | `webhooks` | الربط الخارجي | Receiving systems for breaking news and new articles; admin-only, encrypted signing key ([`25-webhooks.md`](25-webhooks.md)) |
+| Collection | `webhook-deliveries` | سجل الإرسال | Server-written delivery log, admin read only, kept 30 days |
 | Global | `homepage` | الصفحة الرئيسية | Top layout, automatic newest top lead, trending section/pins, automatic category sections/exclusions, breaking toggle |
 | Global | `breaking-news` | الأخبار العاجلة | Newest-first manual breaking headlines with optional safe links, quick-add, 24-hour expiry, no article required |
 | Global | `header` | الترويسة | Logo, navigation |

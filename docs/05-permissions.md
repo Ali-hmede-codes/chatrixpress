@@ -78,6 +78,9 @@ Legend: `Y` allowed; `N` denied; `Own` own documents only; `Pub` published docum
 | `form-submissions` read/update/delete | N | N | Y |
 | `search` read | Pub (published index only) | Pub | Y |
 | `search` manage/reindex | N | N | Y |
+| `webhooks` read/create/update/delete, reveal/replace key, test | N | N | Y (the key is returned only by the reveal and replace actions) |
+| `webhook-deliveries` read, resend | N | N | Y |
+| `webhook-deliveries` create/update/delete | N | N | N (server only) |
 | `payload-jobs` / jobs run | N | N | Y/system only |
 | Cloudflare purge utility | N | N | system (hook only) |
 | Payload jobs HTTP runner (`GET /api/payload-jobs/run`) | N | N (401) | Y |
@@ -209,6 +212,7 @@ Run against the real app + PostgreSQL, using HTTP requests and session cookies (
 | PERM-38 | author A / admin | POST `/api/articles/{id}/duplicate` for own/other published article; admin duplicate | Own draft only; other 403; admin draft with `publishedAt`, `featured`, `breaking`, `trending`, `trendingUntil`, `relatedArticles` reset; no purge |
 | PERM-39 | author A / admin / anonymous | POST `/api/videos`; PATCH/DELETE video | staff upload 201; author update/delete 403; admin update/delete allowed; delete blocked while an article hero uses it |
 | PERM-40 | author A / anonymous | POST `/api/hashtags` resolve/create; GET `/api/hashtags?ids=...` | staff 200 with existing/new tags; admin allowed; anonymous 403 |
+| PERM-41 | anonymous / author A / admin | `/api/webhooks`, `/api/webhook-deliveries`, and the reveal, replace, test and resend actions | anonymous and author 403; admin allowed, and no list or record contains `secret` |
 
 Add tests for GraphQL returning disabled/not found, and for `/api/users/first-register` only working on an empty DB. Test raw REST with `credentials` cookies; UI-only checks are insufficient. API paths like `/api/articles/{draftId}` in tests are REST endpoints, not public routes.
 

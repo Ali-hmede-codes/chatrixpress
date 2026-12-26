@@ -158,6 +158,7 @@ Full process: [`16-feature-addition-playbook.md`](16-feature-addition-playbook.m
 | Design settings | core (admin settings) | `design-settings` global, presets, CSS vars | whole site styling | Remove global (migration) and fall back to default preset in code; see [`22-design-and-editorial-tools.md`](22-design-and-editorial-tools.md). |
 | Share buttons | `shareButtons` | share row/copy button | article share row | Remove component; no schema. |
 | Reading time | `readingTime` | reading-time helper/line | article meta | Remove component/helper; no schema. |
+| Webhooks | none (on/off per webhook) | `src/features/webhooks/` | article and breaking-news save hooks, job tasks, admin panel | See `REMOVAL.md`; drops `webhooks` and `webhook_deliveries` |
 | Pages layout blocks | core | `pages.layout` blocks content/media/form | static pages | Remove a block = registry/block config change + migration if data; form block requires `contactForm` flag. |
 | Homepage sections/designs | core | `homepage` global, `src/features/homepage-sections/` layout registry/renderer | `/` | Remove a layout = remove its registry key/component; removing the whole selector needs a reviewed migration dropping `layout` + side-category columns/enum after backup (ADR-0011). |
 | Homepage top layout | core | `homepage.topLayout`, `src/features/homepage-top/` component/layout registry | `/` | Remove the new top design = remove its option/component; removing the selector needs a reviewed migration dropping `top_layout` + enum after backup; `/` falls back in code (ADR-0012). |

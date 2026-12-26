@@ -38,6 +38,7 @@ Placeholders use `<...>`. Generate random secrets with a password manager or `op
 | `SITE_TIMEZONE` | app | recommended | `UTC` default; e.g. `Asia/Baghdad` | IANA timezone for display and date formatting. Owner to confirm. |
 | `SITE_OG_LOCALE` | app | no | empty; e.g. `ar_IQ` | Optional `og:locale`; omit unless owner confirms |
 | `BREAKING_WINDOW_HOURS` | app | no | `24` | Breaking strip window |
+| `WEBHOOK_ALLOW_PRIVATE_URLS` | app | no | unset (`false`) | `true` lets webhooks reach private addresses and plain `http://`, only for a receiver on the same server ([`25-webhooks.md`](25-webhooks.md)) |
 | `PREVIEW_SECRET` | app | yes | random | Preview route secret, used together with a staff session by `/next/preview` and the admin Preview button; rotate if leaked; never log full preview URLs |
 | `CLOUDFLARE_PURGE_ENABLED` | app | production yes | `true` | `false` in dev/test to skip API calls |
 | `CLOUDFLARE_ZONE_ID` | app | when purge enabled | `<zone id>` | Not secret but server-only |
@@ -135,6 +136,7 @@ MEDIA_DIR=/data/media
 SITE_TIMEZONE=UTC
 SITE_OG_LOCALE=
 BREAKING_WINDOW_HOURS=24
+WEBHOOK_ALLOW_PRIVATE_URLS=false
 PREVIEW_SECRET=replace-me-with-a-random-preview-secret
 
 # ---- Cloudflare purge (server-only) ----

@@ -842,6 +842,52 @@ input#field-title {
   }
 }
 
+/* ---------- Webhooks ---------- */
+
+.cp-webhook {
+  margin-top: 12px;
+}
+
+.cp-webhook .cp-breaking__head {
+  margin-bottom: 12px;
+}
+
+.cp-webhook__hint {
+  color: var(--admin-muted);
+}
+
+.cp-webhook__notice {
+  min-height: 24px;
+  margin-block: 10px;
+  color: var(--admin-accent);
+  font-weight: 600;
+}
+
+.cp-webhook__notice--ok {
+  color: var(--admin-primary-strong);
+}
+
+.cp-webhook__secret {
+  display: block;
+  margin-bottom: 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius-m);
+  background: var(--admin-surface);
+  color: var(--admin-ink);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.cp-webhook__status {
+  align-items: center;
+}
+
+.cp-webhook__status .cp-badge {
+  flex: none;
+}
+
 /* ---------- Versions ---------- */
 
 .versions .table {

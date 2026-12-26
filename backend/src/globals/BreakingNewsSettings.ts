@@ -7,6 +7,7 @@ import {
   purgeQuickNewsHomepage,
   stampAndPruneQuickNews,
 } from '../features/quick-news/hooks'
+import { announceBreakingNews } from '../features/webhooks/hooks'
 
 export const BreakingNewsSettings: GlobalConfig = {
   slug: 'breaking-news',
@@ -24,7 +25,7 @@ export const BreakingNewsSettings: GlobalConfig = {
   hooks: {
     beforeChange: [stampAndPruneQuickNews],
     afterRead: [filterExpiredQuickNewsAfterRead],
-    afterChange: [purgeQuickNewsHomepage],
+    afterChange: [purgeQuickNewsHomepage, announceBreakingNews],
   },
   fields: [
     {

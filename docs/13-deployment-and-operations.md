@@ -22,6 +22,7 @@
 - Docker Engine + Docker Compose plugin from the official Docker install docs for Ubuntu.
 - DNS managed by Cloudflare (free plan), domain proxied (orange cloud).
 - Outbound HTTPS allowed for Cloudflare purge API, Let's Encrypt if used, restic bucket, package installs.
+- Outbound HTTPS to any host is also needed when webhooks are used.
 - Timezone UTC on host; application display timezone from `SITE_TIMEZONE`.
 
 Prepare host basics (verify exact package names): updates, unattended-upgrades, UFW, fail2ban optional, swap 2-4 GB if desired, SSH key login, disable SSH password auth, create a sudo deploy user, Docker install. Do not install Redis, a separate web server, or a control panel.

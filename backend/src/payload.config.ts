@@ -28,6 +28,14 @@ import {
   updateBreakingNewsItem,
 } from './features/quick-news/endpoint'
 import { pruneExpiredBreakingNews } from './features/quick-news/cleanup'
+import { WebhookDeliveries, Webhooks } from './features/webhooks/collections'
+import {
+  deliverWebhook,
+  pruneWebhookDeliveries,
+  WEBHOOK_MAX_ATTEMPTS,
+  WEBHOOK_RETRY_DELAY_MS,
+} from './features/webhooks/deliver'
+import { WEBHOOK_QUEUE, WEBHOOK_TASK } from './features/webhooks/queue'
 import { DesignSettings } from './globals/DesignSettings'
 import { FeatureFlags } from './globals/FeatureFlags'
 import { Footer } from './globals/Footer'
@@ -86,7 +94,7 @@ export default buildConfig({
       icons: siteIcons,
     },
   },
-  collections: [Users, Media, Videos, Categories, Tags, Articles, Pages],
+  collections: [Users, Media, Videos, Categories, Tags, Articles, Pages, Webhooks, WebhookDeliveries],
   globals: [
     Homepage,
     BreakingNewsSettings,
@@ -134,7 +142,11 @@ export default buildConfig({
     access: {
       run: ({ req }) => isAdminUser(req.user),
     },
-    autoRun: [{ cron: '* * * * *', queue: 'default' }],
+    autoRun: [
+      { cron: '* * * * *', queue: 'default' },
+      // Breaking news cannot wait a minute; idle runs are one small query.
+      { cron: '*/5 * * * * *', queue: WEBHOOK_QUEUE, limit: 20, disableScheduling: true },
+    ],
     tasks: [
       {
         slug: 'pruneExpiredBreakingNews',
@@ -149,6 +161,24 @@ export default buildConfig({
           },
         ],
         handler: pruneExpiredBreakingNews,
+      },
+      {
+        slug: WEBHOOK_TASK,
+        label: 'إرسال خبر إلى نظام خارجي',
+        retries: {
+          attempts: WEBHOOK_MAX_ATTEMPTS - 1,
+          backoff: { type: 'exponential', delay: WEBHOOK_RETRY_DELAY_MS },
+        },
+        inputSchema: [{ name: 'deliveryId', type: 'number', required: true }],
+        outputSchema: [{ name: 'result', type: 'text' }],
+        handler: deliverWebhook,
+      },
+      {
+        slug: 'pruneWebhookDeliveries',
+        label: 'حذف سجل الإرسال القديم',
+        retries: 2,
+        schedule: [{ cron: '0 20 3 * * *', queue: 'default' }],
+        handler: pruneWebhookDeliveries,
       },
     ],
   },

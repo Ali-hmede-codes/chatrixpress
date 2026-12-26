@@ -27,6 +27,7 @@ import {
   validateArticleRelations,
   validateArticleSlug,
 } from '../hooks/articles'
+import { announceArticle, rememberLiveArticle } from '../features/webhooks/hooks'
 
 /** Admin-only fields per docs/04 and docs/05. */
 const adminWriteAccess = {
@@ -357,8 +358,9 @@ export const Articles: CollectionConfig = {
       enforceArticleFields,
       validateArticleRelations,
       validateArticlePublish,
+      rememberLiveArticle,
     ],
-    afterChange: [purgeArticleAfterChange, logArticleAuditAfterChange],
+    afterChange: [purgeArticleAfterChange, logArticleAuditAfterChange, announceArticle],
     afterDelete: [purgeArticleAfterDelete],
   },
   fields: articleFields,

@@ -18,6 +18,7 @@ import * as migration_20261223_121600_add_homepage_ticker_sources from './202612
 import * as migration_20261223_133519_add_header_logo_display from './20261223_133519_add_header_logo_display';
 import * as migration_20261225_145417_add_ticker_box_settings from './20261225_145417_add_ticker_box_settings';
 import * as migration_20261225_151253_add_automatic_footer from './20261225_151253_add_automatic_footer';
+import * as migration_20261226_143247_add_webhooks from './20261226_143247_add_webhooks';
 
 export const migrations = [
   {
@@ -118,6 +119,11 @@ export const migrations = [
   {
     up: migration_20261225_151253_add_automatic_footer.up,
     down: migration_20261225_151253_add_automatic_footer.down,
-    name: '20261225_151253_add_automatic_footer'
+    name: '20261225_151253_add_automatic_footer',
+  },
+  {
+    up: migration_20261226_143247_add_webhooks.up,
+    down: migration_20261226_143247_add_webhooks.down,
+    name: '20261226_143247_add_webhooks'
   },
 ];
