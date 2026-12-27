@@ -110,7 +110,7 @@ All purge targets are built through `src/lib/urls.ts` so Arabic segments are `en
 | Category create/rename/move/order/delete | `purgeEverything()` — the automatic header category navigation appears on every public page, in addition to old/new category paths, home, and sitemaps. |
 | Page publish/unpublish/delete, or a live title/slug change | `purgeEverything()` — the automatic footer links to every published page from every public page. A content-only edit of a live page purges only home, the sitemap and the page itself. |
 | Any article publish, seen from other article pages | No extra purge: their "آخر الأخبار" list and "اليوم/أمس" labels refresh with the normal 5-minute edge lifetime |
-| Homepage global save | `/`; if `showTrending`/`trendingStories` changed, also `/trending` (when enabled) and sitemaps |
+| Homepage global save | `/`; if `showTrending`/`trendingMode`/`trendingStories` changed, also `/trending` (when enabled) and sitemaps |
 | Header/footer/site-settings save | `purgeEverything()` |
 | Design settings save | `purgeEverything()` (tokens/data attributes affect every HTML page) |
 | Feature flag toggle | `purgeEverything()` (routes may appear/disappear; sitemaps/schema/links change; dependency validation still enforced) |
@@ -145,7 +145,7 @@ Category ancestors: load categories (small list), compute ancestor chain, build 
 - Public listing queries: `where: { _status: { equals: 'published' } }` is already enforced by access; add explicit where for clarity only where it does not accidentally bypass access. Sort `-publishedAt`.
 - Deduplicate per-request queries with React `cache()` (for example `getSiteSettings()`, `getHeader()`, `getFooter()`, `getFeatureFlags()`, `getDesignSettings()` called from layout and page). Flags and design settings are read from the DB/in-memory per request via memoized helpers, never fetched per component; no cookies or headers used for design.
 - Parallelize independent queries (`Promise.all`) for home sections and article related data, but cap home sections to ~8 and related to 3-4.
-- Tag hub: one tag lookup + one published count query + one page query, not N+1; indexability gate and article list use the same `now`/access rules. Trending: one pinned query by IDs (order restored in memory) + one active query with explicit `limit`/`where`; never compute from views/likes (none exist).
+- Tag hub: one tag lookup + one published count query + one page query, not N+1; indexability gate and article list use the same `now`/access rules. Trending: one pinned query by IDs (order restored in memory), one flagged query, one light query for the automatic ranking (100 articles, 8 fields, depth 0) and one query by IDs for the at most 20 ranked articles; never compute from views/likes (none exist).
 - Avoid `depth` population of large relationships in lists; fetch category/author/media/tags fields needed for cards and use `select` (tags display uses title/slug only).
 - Article body may be large; do not load full bodies for cards. Query list fields without `content` using `select`.
 - Search page runs at most 2 queries (search + articles by IDs); no N+1.
@@ -156,7 +156,7 @@ Category ancestors: load categories (small list), compute ancestor chain, build 
 ### Homepage request path (measured 20 Dec 2026)
 
 - `getSiteContext()`, `getAllCategories()` and `listPublicAuthors()` are request-memoized with React `cache()` (same pattern as flags/design settings), so metadata, layout and page share one read of the same data.
-- The homepage starts the section article queries at the same time as the latest, breaking, trending-pinned and active-trending reads. Trending pin IDs are resolved in one `id in` query; the latest-8 result feeds the automatic top lead (main/secondary/cards) and the trending fallback directly, so the old manual main/secondary fill queries are gone.
+- The homepage starts the section article queries at the same time as the latest, breaking and trending reads. Trending pin IDs are resolved in one `id in` query; the latest-8 result feeds the automatic top lead (main/secondary/cards) directly, so the old manual main/secondary fill queries are gone.
 - The homepage global is read at depth 0; categories are resolved from the memoized category list. The site continues to render dynamically (no shared Next page cache); Cloudflare remains the HTML cache layer per ADR-0002.
 - Local owner/review runs use the production server (`npm run build` then `npm run start`). `next dev` compiles routes on demand and is not the performance baseline.
 - Measured on the local seeded database: production warm home HTML TTFB was about 226-249 ms before the query plan change and about 146-184 ms after it; a cold home request was 539 ms; admin login about 395 ms; article/category pages about 60-110 ms. Dev-mode home was about 1.8-2.7 s because of on-demand compilation and is not used for owner browsing.

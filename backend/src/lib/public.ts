@@ -80,6 +80,8 @@ export type FindArticlesOptions = {
   page?: number
   sort?: string
   depth?: number
+  /** Load only these fields, for lists that rank articles without showing them. */
+  select?: Record<string, true>
   /** Exclude a specific article id (e.g. current article or main story). */
   excludeIds?: Array<string | number>
 }
@@ -111,7 +113,7 @@ export async function findPublishedArticles(
 }
 
 async function queryPublishedArticles(options: FindArticlesOptions): Promise<PublishedArticles> {
-  const { where, limit = 10, page = 1, sort = '-publishedAt', depth = 2, excludeIds } = options
+  const { where, limit = 10, page = 1, sort = '-publishedAt', depth = 2, select, excludeIds } = options
   const clauses: Record<string, unknown>[] = [
     { _status: { equals: 'published' } },
     { publishedAt: { less_than_equal: new Date().toISOString() } },
@@ -128,6 +130,7 @@ async function queryPublishedArticles(options: FindArticlesOptions): Promise<Pub
     page,
     sort,
     depth,
+    ...(select ? { select } : {}),
     ...PUBLIC_READ,
   })
   return {

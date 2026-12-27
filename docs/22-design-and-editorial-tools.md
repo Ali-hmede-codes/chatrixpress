@@ -61,7 +61,7 @@ The owner can pick custom primary and secondary colors (optional `#RRGGBB` overr
 5. Caching: public HTML is cached at Cloudflare; `design-settings` save calls `purgeEverything()`. Sitemaps/schema unaffected. If purge fails, 300s TTL bounds staleness.
 6. Adding a preset: add token set + metadata in `presets.ts`, unit contrast tests, RTL/manual screenshot at 320/desktop, docs update; no component edits. Hard removal of design settings: remove global/migration and registry, fall back to the Classic tokens in code; purge everything.
 
-## 2. Editorial trending (no views, no likes)
+## 2. Trending, manual and automatic (no views, no likes)
 
 ### 2.1 Article fields
 
@@ -85,12 +85,13 @@ isTrendingActive(article, now) =
   now <= (article.trendingUntil ?? addHours(article.publishedAt, 48))
 ```
 
-- `getTrendingArticles()` returns `{ pinned, active, combined }`:
-  - `pinned`: `homepage.trendingStories` resolved published-only, order preserved, deduplicated, max 5; unpublished/missing skipped.
-  - `active`: published articles where `isTrendingActive` (optionally excluding pinned IDs), sorted by `trendingUntil` (or publishedAt+48h) descending, then `publishedAt` descending, limit 5 for home fill or paginated for `/trending`.
-  - `combined` (home): pinned first, then active fill up to `TRENDING_LIMIT = 5`; if empty, fallback latest published 5 (excluding duplicates) so the section is useful on day one; if site has no published articles, skip section.
-  - `/trending` page: pinned published + active flagged (deduped) sorted as above; paginate 10/page; if none, empty state, `noindex, follow`; if at least 1 item and flag on, indexable + sitemap entry. Manual pinned articles do **not** need to be flagged `trending`: pinning is editorial selection, and active flagged articles without pinning also appear. Document this in admin help.
-- Query rules: published-only via access; `overrideAccess: false`; one query for pinned (by IDs, preserve order in memory), one query for active with `where` on `_status`, `trending`, `publishedAt`/`trendingUntil`; avoid N+1; add index for trending listing (`_status + trending + trendingUntil`, `_status + trending + publishedAt`; verify query plan and which index helps).
+- `homepage.trendingMode` (ADR-0034) decides how the list is filled, on the homepage and on `/trending`: `mixed` (default), `auto` or `manual`. `selectTrending()` returns two lists that never share an article:
+  - `manual`: `homepage.trendingStories` in saved order (published and not in the future, max 5), then articles where `isTrendingActive`, sorted by end time and then `publishedAt`, both descending. Pinned articles do **not** need the `trending` flag. Empty in `auto` mode.
+  - `automatic`: `rankAutomaticTrending()` on the newest 100 published articles. Score = freshness (halves every 24h) × (1 + breaking 0.5 + featured 0.35 + busy tag up to 0.6 + busy category up to 0.15). Up to 20 articles of the last 7 days; older ones only top up a list shorter than 13. Empty in `manual` mode.
+- An article whose end time has passed (explicit `trendingUntil`, or 48h for a flagged article without one) is excluded from the automatic list too.
+- Homepage: `selectHomepageTrending()` takes 5, manual first. Automatic picks already shown in the top block are used only when nothing else is left. No items, no section.
+- `/trending`: both lists, 10 per page; if none, empty state and `noindex, follow`; if at least 1 item and flag on, indexable + sitemap entry.
+- Loader: `src/features/trending/lib/server.ts` (`getTrendingLists`, `getTrendingItems`). Published-only via access with `overrideAccess: false`; the ranking query loads 8 fields at depth 0, then only the chosen articles are loaded in full.
 - Time is injected (`now`) so tests freeze time. Timezone display uses `SITE_TIMEZONE`.
 - Expiry needs no cron: queries filter by `now`; however cached home/trending HTML can show an expired item for up to the 300s TTL after expiry. That is acceptable; publish/flag changes purge immediately.
 
@@ -101,18 +102,19 @@ Add to `homepage`:
 | Field | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `showTrending` | checkbox | true | Effective only if `trending` flag on and content exists. |
-| `trendingStories` | relationship `articles`, hasMany, max 5 | none | Manual pinned list in display order; unpublished skipped. |
+| `trendingMode` | select | `mixed` | `mixed` = يدوي ثم تلقائي, `auto` = تلقائي فقط, `manual` = يدوي فقط. Also applies to `/trending`. |
+| `trendingStories` | relationship `articles`, hasMany, max 5 | none | Manual pinned list in display order; unpublished skipped. Hidden and ignored in `auto` mode, but kept. |
 
-Home section order (updated from 06, owner revisions 19 Dec 2026): **animated top news bar** → **top layout** (`homepage.topLayout`; default `leadListCards` = main feature right + three "أخبار أخرى" rows left + four cards below, no visible heading; optional `classic` = main story right + transparent **"على مدار الساعة" ticker rail** left, no container background/border, plain red label on the left, then the **"أخبار أخرى"** secondary strip). In the new layout, **"على مدار الساعة"** is a transparent left rail beside the top block on desktop (above 1100px; it stacks below the top block on narrower screens), showing up to five ticker rows to match the top height; classic keeps its own left rail → **trending "رائج الآن"** → category sections → **"كتّاب المنصة"** author strip (up to 4 staff with published works, linked to `/authors` and author profiles). The animated bar is the single allowed auto-moving element: transparent/no container background or border, server-rendered CSS marquee moving left-to-right (owner-requested opposite direction), no visible pause button per owner, pause on hover/focus, `aria-hidden`/non-focusable duplicate track, and static scrollable fallback under `prefers-reduced-motion`. The ticker itself is static and text-first, with breaking markers and the newest breaking row highlighted; plain red labels, no pill backgrounds. Each bar has its own source select: `homepage.topBarSource` for the top bar and `homepage.tickerSource` for the rail; each accepts `both` (default: breaking rows + latest articles), `breakingOnly`, or `latestOnly`. Manual breaking items are newest-first and come from the instant-save **الأخبار العاجلة** page. Trending section layout: compact numbered list, max 5; RTL order; two columns on desktop; no auto-moving carousel; each item links to article; include "المزيد" link to `/trending` only when `trendingPage` flag is on. No engagement numbers.
+Home section order (updated from 06, owner revisions 19 Dec 2026): **animated top news bar** → **top layout** (`homepage.topLayout`; default `leadListCards` = main feature right + three "أخبار أخرى" rows left + four cards below, no visible heading; optional `classic` = main story right + transparent **"على مدار الساعة" ticker rail** left, no container background/border, plain red label on the left, then the **"أخبار أخرى"** secondary strip). In the new layout, **"على مدار الساعة"** is a transparent left rail beside the top block on desktop (above 1100px; it stacks below the top block on narrower screens), showing up to five ticker rows to match the top height; classic keeps its own left rail → **trending "رائج الآن"** → category sections → **"كتّاب المنصة"** author strip (up to 4 staff with published works, linked to `/authors` and author profiles). The animated bar is the single allowed auto-moving element: transparent/no container background or border, server-rendered CSS marquee moving left-to-right (owner-requested opposite direction), no visible pause button per owner, pause on hover/focus, `aria-hidden`/non-focusable duplicate track, and static scrollable fallback under `prefers-reduced-motion`. The ticker itself is static and text-first, with breaking markers and the newest breaking row highlighted; plain red labels, no pill backgrounds. Each bar has its own source select: `homepage.topBarSource` for the top bar and `homepage.tickerSource` for the rail; each accepts `both` (default: breaking rows + latest articles), `breakingOnly`, or `latestOnly`. Manual breaking items are newest-first and come from the instant-save **الأخبار العاجلة** page. Trending section layout (ADR-0034): a panel with a large image for the first article and four numbered rows with small images, max 5; RTL order; side by side on desktop, two columns of rows under the image on tablets, one column on phones; no auto-moving carousel; each item links to article; include "المزيد" link to `/trending` only when `trendingPage` flag is on. No engagement numbers.
 
 ### 2.4 Trending page `/trending`
 
 - Wrapper route checks `trending` + `trendingPage` flags; otherwise 404.
-- H1 and breadcrumb label: **رائج الآن** (use this Arabic label consistently). Visible breadcrumb الرئيسية > رائج الآن. Intro line: "أبرز الموضوعات التي يتابعها المحررون الآن."
-- Grid/list of trending articles, 10 per page, pagination; empty state.
+- H1 and breadcrumb label: **رائج الآن** (use this Arabic label consistently). Visible breadcrumb الرئيسية > رائج الآن. Intro line: "أبرز الأخبار والموضوعات التي تستحق المتابعة الآن."
+- Page 1 opens with the homepage feature block (ranks 1–5), then numbered rows with excerpts; 10 per page, pagination; empty state.
 - Metadata: title `رائج الآن - {siteName}`, description auto; canonical `/trending`; `noindex, follow` when fewer than 1 item; indexable + sitemap when >=1 item; page N self-canonical.
 - Schema: CollectionPage + ItemList + BreadcrumbList.
-- Purge `/trending` on: article publish/unpublish/delete, changes to `trending`/`trendingUntil`/title/excerpt/cover/category/publishedAt on published articles, homepage changes (`showTrending`, `trendingStories`), flag changes (`purgeEverything`). Draft-only saves purge nothing. Expiry bounded by 300s TTL.
+- Purge `/trending` on: article publish/unpublish/delete, changes to `trending`/`trendingUntil`/title/excerpt/cover/category/publishedAt on published articles, homepage changes (`showTrending`, `trendingMode`, `trendingStories`), flag changes (`purgeEverything`). Draft-only saves purge nothing. Expiry bounded by 300s TTL.
 - Removal: disable `trendingPage` (keeps home section); hard remove per doc 19 (delete route wrapper, sitemap/schema provider, homepage/global fields if desired; article fields stay if `trending` stays).
 
 ### 2.5 Homepage section design layouts (19 Dec 2026 owner reference designs)

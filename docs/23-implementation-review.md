@@ -103,6 +103,7 @@ Guest, author, and admin boundaries were also checked by direct HTTP requests. G
 64. **Configurable "على مدار الساعة" box (25 Dec 2026, ADR-0032).** Aligned rows with times, three looks, breaking news first or newest first, 3 to 12 rows, and an on/off switch, all in the homepage settings.
 65. **Automatic footer (25 Dec 2026).** Main categories and published pages fill the footer by themselves, repeated manual links are hidden, and the footer uses the primary brand color.
 66. **Article page (25 Dec 2026).** Tighter aligned top, clear times, end sharing, reader text size kept in the browser only, and latest news beside or below the story. `SITE_TIMEZONE` must be set correctly because hours are now shown.
+67. **Automatic and manual trending (27 Dec 2026, ADR-0034).** One homepage setting (manual then automatic, automatic only, manual only) for the homepage section and `/trending`, ranked by freshness, breaking, featured and busy topics without reader data, and a new image-led design shared by both.
 
 ## 3. Still required before launch
 

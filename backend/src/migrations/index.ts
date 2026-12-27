@@ -19,6 +19,7 @@ import * as migration_20261223_133519_add_header_logo_display from './20261223_1
 import * as migration_20261225_145417_add_ticker_box_settings from './20261225_145417_add_ticker_box_settings';
 import * as migration_20261225_151253_add_automatic_footer from './20261225_151253_add_automatic_footer';
 import * as migration_20261226_143247_add_webhooks from './20261226_143247_add_webhooks';
+import * as migration_20261227_205924_add_trending_mode from './20261227_205924_add_trending_mode';
 
 export const migrations = [
   {
@@ -124,6 +125,11 @@ export const migrations = [
   {
     up: migration_20261226_143247_add_webhooks.up,
     down: migration_20261226_143247_add_webhooks.down,
-    name: '20261226_143247_add_webhooks'
+    name: '20261226_143247_add_webhooks',
+  },
+  {
+    up: migration_20261227_205924_add_trending_mode.up,
+    down: migration_20261227_205924_add_trending_mode.down,
+    name: '20261227_205924_add_trending_mode'
   },
 ];

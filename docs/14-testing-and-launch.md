@@ -64,7 +64,7 @@ pnpm build           # production build; must pass without a database
 | Date/number formatting | `ar-u-ca-gregory-nu-latn` produces Western digits and Gregorian dates in `SITE_TIMEZONE`; ticker 24-hour clock; Arabic article-count labels; invalid timezone fallback warning; ISO `<time>` values. |
 | JSON-LD graph builder | Single `@graph`: `NewsMediaOrganization`/`WebSite` (+SearchAction only when search flag on), `WebPage`/`AboutPage`/`ContactPage`/`ProfilePage`, `CollectionPage`+`ItemList` (omit when empty), `BreadcrumbList` only for visible breadcrumbs, `NewsArticle`/`AnalysisNewsArticle`/`OpinionNewsArticle` mapping + fallback, absolute encoded URLs, ISO dates, author `Person` has name only unless a public author profile URL is supplied, `keywords` plain tag titles, no `interactionStatistic`/ratings/reviews, and serialized JSON escapes `<`/`>`/`&`/U+2028/U+2029. |
 | Tag helpers | Title cleanup/leading `#`/max 60; `key = normalizeArabic(title)` duplicate equality; slug collision suffix; alias dedupe/limits; `isTagPageIndexable(tag, count)` (0/1/2 vs 3, empty/whitespace description); tag page count/list shape. |
-| Trending helper | `isTrendingActive` with frozen `now`: 48h default, explicit `trendingUntil` future/past, unpublished/future-published ignored; pinned order/dedupe/unpublished skipped; home fill max 5; latest fallback; `/trending` pagination/empty. |
+| Trending helper | `isTrendingActive` with frozen `now`: 48h default, explicit `trendingUntil` future/past, unpublished/future-published ignored; pinned order/dedupe/unpublished skipped; automatic ranking (freshness, breaking, featured, busy tags/categories, ended articles, top-up and cap); the three modes; home fill max 5 without repeating the top block; `/trending` pagination/empty. |
 | Design presets/tokens | Every preset has all required tokens; contrast ratios pass (body ≥4.5:1, large ≥3:1, buttons/badges); invalid preset/field falls back to default; no component hard-coded hex (lint/grep check optional). |
 | Feature registry/flags | Every module has unique key, valid `dependsOn`, removal doc, existing route wrapper; flag defaults correct; dependency rules reject invalid combinations; disabled slot/sitemap/schema providers return null/omit; no module imports another's private code. |
 | Reading time / article type | Word count examples, min 1, Arabic plural forms for 1/2/3-10/11+; `articleType` → label/schema type mapping + fallback. |
@@ -112,7 +112,7 @@ Also cover:
 | Related articles / homepage references to unpublished docs | Filtered/skipped at render; no draft leak, no broken card. |
 | Breaking window | Article older than 24h excluded from markers; max 5 newest; unpublished excluded; toggle off hides markers while the ticker remains as latest news. |
 | Editorial trending window | Flagged published article active within 48h or explicit `trendingUntil`; expired item excluded after frozen clock; unpublished/draft ignored; no views/likes stored or queried. |
-| Homepage trending pins | `trendingStories` order preserved, unpublished skipped, deduped; active fill then latest fallback; max 5; `showTrending` off hides section; `/trending` link only when `trendingPage` on. |
+| Homepage trending pins | `trendingStories` order preserved, unpublished skipped, deduped; then flagged, then automatic articles by `trendingMode`; max 5; `showTrending` off hides section; `/trending` link only when `trendingPage` on. |
 | Category descendants | Article in child category appears on parent page and child page; pagination counts include descendants. |
 | Category rename/move | Old path 404 unless admin added redirect; new path renders; purge targets include old/new/descendants (or documented delegation). |
 | Related articles (automatic) | Published candidates ranked by shared-tag count, same category, then newest; current/drafts/unpublished excluded; up to 3; latest published articles fill remaining slots; legacy manual values ignored; flag off hides/skips. |
@@ -124,7 +124,7 @@ Also cover:
 | Hooks on draft-only create/save | No Cloudflare purge call, including author edits to tags/trending fields in a pending draft (admin-only fields still rejected for author). |
 | Slug/title change while published | Old URL redirects by ID to new canonical; both URLs purged; sitemap has new URL only. |
 | Page blocks | Published page renders content/media/form blocks; draft page not public. |
-| Globals update | Homepage save purges `/` (+ `/trending` when pins/showTrending changed); header/footer/site-settings/design-settings/feature-flags call `purgeEverything`; logged via spy. |
+| Globals update | Homepage save purges `/` (+ `/trending` when pins/mode/showTrending changed); header/footer/site-settings/design-settings/feature-flags call `purgeEverything`; logged via spy. |
 
 Run a lightweight purge-call spy (inject a test sink or inspect structured logs) to assert which URLs were requested per change; do not call the real Cloudflare API in this suite.
 
@@ -183,7 +183,7 @@ Use one desktop viewport and one narrow mobile viewport (e.g. 360x800 and 1280x9
 4. Article: canonical `/article/{id}/{encodedSlug}`, visible full breadcrumb, title, optional article-type badge, linked byline/author card, formatted date/Western digits, optional reading time, hero image (or video player when set), body renders headings/lists/quotes/links/inline images/inline video blocks, author rail/latest works, linked `#` tag chips (or non-linked when `tagPages` off), share row flag on/off with encoded canonical URL, copy-link button Arabic confirmation, automatic related articles flag on/off, back-to-category. No view/like/reaction/share counts.
 5. Category: visible breadcrumb + child category link; article grid order; pagination to page 2, next/previous, page numbers; category page includes descendant article; empty category state (test fixture).
 6. Tag hub: indexable tag shows breadcrumb, H1 `# title`, description, article grid, pagination, indexable robots meta; thin tag renders 200 with `noindex, follow` and is absent from sitemap; `/page/1` canonical/redirect behavior; old tag slug redirect row; empty tag state. Flag off → 404.
-7. Trending page: `/trending` shows pinned + active deduped list, breadcrumb, pagination; empty state 200 with `noindex, follow`; flag off → 404; never computed from traffic.
+7. Trending page: `/trending` shows the deduped list for the chosen mode, breadcrumb, pagination; empty state 200 with `noindex, follow`; flag off → 404; never computed from traffic.
 8. Search: empty query prompt; variants from SRCH table return article; tag title/alias query finds article; no-results message; pagination preserved query; mixed Arabic/English/numbers query; `%`/long query safe; result links canonical; flag off → 404.
 9. Static page/contact: page renders blocks; submit empty form shows accessible Arabic errors; valid submission shows success; admin sees submission in admin; no third-party requests; `contactForm` flag off hides form/submission rejects.
 10. 404: unknown path shows Arabic 404 page with 404 HTTP status (check response status, not just UI), no redirect to home.

@@ -35,7 +35,7 @@ src/features/
     manifest.ts
     fields.ts
     lib/trending.ts
-    components/TrendingSection.tsx, TrendingBadge.tsx
+    components/TrendingSection.tsx, TrendingList.tsx
     tests/...
     REMOVAL.md
   ...
@@ -90,7 +90,7 @@ Global `feature-flags` (public read, admin-only update; labels Arabic). It store
 | `tags` | `true` | Hashtags/keywords | - | Hashtag chips hidden on public site; tag pages return 404; public `tags` REST read remains governed by normal access rules (public tag data is not sensitive; see section 4). | Tags admin and article relation preserved. |
 | `tagPages` | `true` | Public tag hub | `tags` | `/tag/...` routes return 404; hashtag chips stay visible but non-linked; tag pages purged and omitted from sitemap/schema. | Tag data preserved. |
 | `breaking` | `true` | Breaking markers | - | "عاجل" markers and highlight hidden in the homepage ticker; homepage ignores breaking flags; breaking queries skipped. | Article `breaking` field preserved (admin-only). |
-| `trending` | `true` | Editorial trending | - | Homepage trending section and trending badges hidden; `/trending` returns 404; trending list not rendered. | `trending`/`trendingUntil` fields and homepage list preserved. |
+| `trending` | `true` | Trending (manual and automatic) | - | Homepage trending section hidden; `/trending` returns 404; trending list not rendered. | `trending`/`trendingUntil` fields and homepage list preserved. |
 | `trendingPage` | `true` | `/trending` page | `trending` | `/trending` returns 404; omitted from sitemap; homepage trending section still works. | Same. |
 | `relatedArticles` | `true` | Related articles | - | Related articles block hidden; related queries skipped. Related articles are fully automatic and no manual field is used. | Legacy `relatedArticles` field and data preserved (hidden, not writable). |
 | `shareButtons` | `true` | Article share links/copy | - | Share row hidden; no share code rendered. | n/a |

@@ -81,7 +81,7 @@ Rules:
 | `/category/[...path]` | `app/(frontend)/category/[...path]/page.tsx` | Dynamic | Public, 300s edge | Handles nested path and trailing `/page/[n]`; resolver validates category |
 | `/tag/[slug]` | `app/(frontend)/tag/[slug]/page.tsx` | Dynamic | Public, 300s edge | Thin wrapper; checks `tags` + `tagPages` flags; indexability gate (description + 3+ published articles) |
 | `/tag/[slug]/page/[page]` | `app/(frontend)/tag/[slug]/page/[page]/page.tsx` | Dynamic | Public, 300s edge | Page N ≥ 2; `/page/1` redirects or 404s to page 1 canonical; inherits indexability |
-| `/trending` | `app/(frontend)/trending/page.tsx` | Dynamic | Public, 300s edge | Thin wrapper; checks `trending` + `trendingPage` flags; editorial "رائج الآن" list |
+| `/trending` | `app/(frontend)/trending/page.tsx` | Dynamic | Public, 300s edge | Thin wrapper; checks `trending` + `trendingPage` flags; "رائج الآن" list (manual and automatic, ADR-0034) |
 | `/trending/page/[page]` | `app/(frontend)/trending/page/[page]/page.tsx` | Dynamic | Public, 300s edge | Page N ≥ 2; page 1 canonical `/trending` |
 | `/search` | `app/(frontend)/search/page.tsx` | Dynamic | No cache, noindex | `q` and `page` query params; checks `search` flag (404 when off) |
 | `/robots.txt` | `app/robots.ts` | Static | Public | No DB |
@@ -110,7 +110,7 @@ Order on mobile and desktop (sections come from registry `homepageSections`; eac
 2. **Top news area** (selected by `homepage.topLayout`; the animated top bar above always renders):
     - `leadListCards` (default, owner reference top design): main story as the large overlay feature on the right, up to 3 "أخبار أخرى" rows (thumbnail, category, title, time) on the left, and up to 4 cards below. The side rows use a compact gap and the desktop feature height matches the stacked rows. It uses the same image/list/overlay primitives and tokens as category design 1. Articles are automatic: the newest published articles from every category, de-duplicated, up to 8. There is no visible section heading, matching the reference top composition; the main feature image gets `priority`. On desktop, the **"على مدار الساعة"** ticker is a transparent left rail beside this top block, showing up to five rows selected by `homepage.tickerSource` (`both` default, `breakingOnly`, or `latestOnly`) so the rail height matches the top; on narrower screens it stacks below the top block. This restores the ticker that the earlier top replacement had hidden.
     - `classic`: retains the old top arrangement. The main story is a large image (`sizes` tuned) with category link, article-type badge if not `news`, headline as H2, excerpt, byline/time, and the **"على مدار الساعة" ticker rail** on the left (look, order, row count and highlight come from its homepage settings, ADR-0032; no images; same height as the stories beside it above 1100px with inner scrolling, two columns on tablets, first five rows on phones). Below it, **"أخبار أخرى"** is up to 4 compact media rows in a two-column grid on desktop/one column on mobile, excluding breaking articles.
-3. **Trending "رائج الآن"** (`trending` flag; `homepage.showTrending`; if items exist): an editorial list of up to 5 — pinned `trendingStories` first, then active flagged fill, then newest-published fallback on day one — large numeric rank, no auto-moving carousel, "المزيد" link to `/trending` only when `trendingPage` flag is on; never computed from views/likes. It spans the content width; the ranked list uses two columns on desktop and one on mobile.
+3. **Trending "رائج الآن"** (`trending` flag; `homepage.showTrending`; if items exist): up to 5 articles by `homepage.trendingMode` — pinned `trendingStories`, then active flagged, then automatic picks that skip articles already in the top block (ADR-0034) — no auto-moving carousel, "المزيد" link to `/trending` only when `trendingPage` flag is on; never computed from views/likes. `.trending-panel` spans the content width: the first article is a large overlay image with rank 1, the next four are numbered rows with small images. From 1024px the rows sit beside the image at the same height; from 640px they form two columns under it; phones use one column.
 4. **Category sections**: for each homepage section, title (category name) links to category page; latest articles come from that category and descendants. The chosen category may be a parent or child category; content never leaks from its parent or siblings. Each section row has a `layout` design choice; new designs set their article count automatically and the manual `limit` field is shown only for `cards`. Top-level categories are added automatically with default `cards` settings unless excluded; existing/stored rows keep the admin's order and design, and removing a row persists an exclusion so it does not return on the next read (clearing the exclusion or adding the category row back re-enables it). A per-section `showSubcategories` toggle (default on) adds immediate child-category chips under the heading; designs without base chips show a chip row when they have visible children, while the video and podcast designs also keep their "all" link when no child chips are visible. Subcategory chips are buttons, not links: a click swaps the section body in place for that subcategory's articles in the same design (preloaded with the page), the main-category chip restores the section, and the visitor stays on the homepage. The subcategory page is reached only through the "كل مقالات …" link under the swapped content; a subcategory without articles shows a short empty message.
    - `cards` (default): the existing adaptive card grid (2-8 cards, 1-4 columns by count/width, "المزيد" link).
    - `featureListCards`: one large feature card (right), three side rows (left), four bottom cards (owner reference 1; 8 articles automatically).
@@ -183,7 +183,7 @@ Full behavior in [`20-hashtags-and-keywords.md`](20-hashtags-and-keywords.md) se
 Full behavior in [`22-design-and-editorial-tools.md`](22-design-and-editorial-tools.md) section 2.4. Summary:
 
 - Wrapper checks `trending` and `trendingPage` flags; disabled → 404.
-- H1 "رائج الآن"; visible breadcrumb الرئيسية › رائج الآن; short editorial intro line; grid/list of pinned + active trending articles (deduped), 10/page, pagination; empty state 200.
+- H1 "رائج الآن"; visible breadcrumb الرئيسية › رائج الآن; short intro line; the same feature block as the homepage for ranks 1–5 on page 1, then numbered rows with excerpts (two columns from 640px), manual picks first, deduped, 10/page, pagination; empty state 200.
 - `noindex, follow` when there are zero items; indexable + listed in sitemap when at least one item. Page N self-canonical.
 - Editorial only: never computed from views, likes, or traffic; no engagement counters.
 
@@ -232,10 +232,10 @@ Presentational components (planned names; match template where possible):
 - `LeadStory` (homepage lead with priority image), `StoryList` (media/text compact rows), `SectionHeader` (consistent section headings)
 - `src/features/homepage-sections/`: allowlisted layout registry + renderer for the six new category-section designs; `SectionHeading`, `SectionChips`, `SectionMeta`, `OverlayCard`, `MediaCard`, `MediaRow`, and the cyclic 3D `PodcastCarousel` client component
 - `AuthorAvatar`, `AuthorCard` (grid/sidebar variants), `AuthorsSection` (homepage authors strip); bylines link via `authorPath()`
-- `TrendingSection` (feature slot; uses `SectionHeader`)
+- `TrendingSection` (feature slot; uses `SectionHeader` with an icon), `TrendingFeature` and `TrendingRow` (shared with `/trending`; reuse `OverlayCard` and `MediaRow`)
 - `ArticleCard` (variants: hero, secondary, grid, compact/list; respects `cardStyle` variables; on default `flat` style, grid cards are borderless with larger smooth media corners, a 3:2 image frame, kicker, clamped title/excerpt and bottom-anchored meta; fixed image aspect ratios with `MediaImage cover`)
 - `ArticleMeta` (linked author, dates, category, optional `ReadingTime`)
-- `ArticleTypeBadge`, `TrendingBadge`, `TagChips` (feature slots)
+- `ArticleTypeBadge`, `TagChips` (feature slots)
 - `ShareLinks`, `CopyLinkButton`
 - `Breadcrumbs`
 - `Pagination`
@@ -335,7 +335,7 @@ Implementation rules:
 - Tags collection screen: admin curates title/slug/description/aliases; authors see read/create only; deletion guard message is Arabic; indexability hint shown.
 - Design settings screen: Arabic-labeled selects for preset/font pairing/density/header/card style with a help note that saving purges the cache; no free-form CSS field. Optional swatches are a Should item.
 - Feature flags screen: admin-only group of Arabic-labeled switches with dependency validation messages.
-- Trending/home: admin pins `trendingStories` (max 5) and toggles `showTrending`; article editor exposes `trending`/`trendingUntil` to admins with help text that selection is editorial, not traffic-based.
+- Trending/home: admin chooses `trendingMode` (manual then automatic, automatic only, manual only), pins `trendingStories` (max 5; hidden in automatic mode) and toggles `showTrending`; article editor exposes `trending`/`trendingUntil` to admins. Help text says views are not used.
 - Author view: clear "حفظ كمسودة" action and a visible note that publishing is done by an admin. Do not show broken publish buttons.
 - Admin article/page preview: implemented by Payload `admin.preview` links to `/next/preview?secret=...&path=...`. The route requires the preview secret **and** a staff session, authorizes the target with `overrideAccess: false` (authors: own article drafts only; admins: any draft/page), builds the redirect from the stored document, and enables Next draft mode. Preview/draft responses are `noindex, nofollow`, `no-store`, drop JSON-LD, and show an exit banner. Only same-origin relative preview targets are accepted.
 - Media edit screen: alt required, caption/credit optional, image preview sizes. Warn in help text: "لتغيير صورة منشورة، ارفع صورة جديدة واستبدل المرجع؛ لا تستبدل الملف نفسه."
@@ -349,7 +349,7 @@ Implementation rules:
 - [ ] No physical left/right classes in new UI; RTL manual checklist complete.
 - [ ] Self-hosted font(s) load; no third-party font/CDN requests.
 - [ ] Article page shows visible full breadcrumb, `#` hashtag chips (linked only when tag pages enabled), optional share/reading-time/related per flags, and no view/like counters.
-- [ ] Home sections respect flags and pinned/active/fallback trending order; `/trending` empty state and noindex behavior work.
+- [ ] Home sections respect flags and the trending mode (pinned, flagged, automatic); `/trending` empty state and noindex behavior work.
 - [ ] Playwright smoke tests pass for all routes and flag on/off states in RTL viewport sizes.
 - [ ] Core Web Vitals lab check recorded; hero images optimized; no analytics/social third-party requests.
 - [ ] No client-side fetch for primary page content; no secrets or tokens in browser bundles.

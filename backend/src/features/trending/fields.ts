@@ -1,6 +1,7 @@
 import type { Field } from 'payload'
 
 import { adminFieldOnly, adminOnlyCondition } from '../../access'
+import { normalizeTrendingMode, TRENDING_HOME_LIMIT, TRENDING_MODE_OPTIONS } from './lib/trending'
 
 /**
  * Homepage global additions owned by the trending module (docs/22 2.3).
@@ -17,17 +18,31 @@ export const homepageTrendingFields: Field[] = [
     },
   },
   {
+    name: 'trendingMode',
+    type: 'select',
+    label: 'كيف تُختار الأخبار الرائجة؟',
+    required: true,
+    defaultValue: TRENDING_MODE_OPTIONS[0].value,
+    options: [...TRENDING_MODE_OPTIONS],
+    admin: {
+      description:
+        'يسري على قسم الرئيسية وصفحة «رائج الآن». يعتمد الاختيار التلقائي على حداثة الخبر والعاجل والمميز والمواضيع النشطة، لا على عدد المشاهدات.',
+    },
+  },
+  {
     name: 'trendingStories',
     type: 'relationship',
     relationTo: 'articles',
     hasMany: true,
-    label: 'تثبيت يدوي لـ«رائج الآن»',
+    label: 'مقالات مثبّتة',
     validate: (value: unknown) =>
-      !Array.isArray(value) || value.length <= 5
+      !Array.isArray(value) || value.length <= TRENDING_HOME_LIMIT
         ? true
         : 'يمكن تثبيت 5 مقالات كحد أقصى في «رائج الآن».',
     admin: {
-      description: 'حتى 5 مقالات تظهر أولًا. اتركه فارغًا ليمتلئ القسم تلقائيًا.',
+      condition: (data) => normalizeTrendingMode(data?.trendingMode) !== 'auto',
+      description:
+        'حتى 5 مقالات تظهر أولًا وبهذا الترتيب. ويمكنك أيضًا تفعيل «رائج الآن» من صفحة أي مقال.',
     },
   },
 ]
@@ -40,7 +55,7 @@ export const trendingFields: Field[] = [
   {
     name: 'trending',
     type: 'checkbox',
-    label: 'رائج الآن (اختيار تحريري)',
+    label: 'إضافة إلى «رائج الآن»',
     defaultValue: false,
     index: true,
     access: {
@@ -53,13 +68,13 @@ export const trendingFields: Field[] = [
     admin: {
       condition: adminOnlyCondition,
       description:
-        'اختيار تحريري لعرض المقال في «رائج الآن»؛ لا يعتمد على المشاهدات.',
+        'يضيف المقال يدويًا إلى «رائج الآن». لا أثر له إذا كان الاختيار «تلقائي فقط» في إعدادات الصفحة الرئيسية.',
     },
   },
   {
     name: 'trendingUntil',
     type: 'date',
-    label: 'ينتهي الرائج في',
+    label: 'يخرج من «رائج الآن» في',
     index: true,
     access: {
       create: adminFieldOnly,
@@ -74,7 +89,7 @@ export const trendingFields: Field[] = [
         pickerAppearance: 'dayAndTime',
       },
       description:
-        'اختياري: ينتهي الرائج تلقائيًا بعد 48 ساعة من النشر إن تُرك فارغًا.',
+        'اختياري. إذا تركته فارغًا يخرج المقال بعد 48 ساعة من نشره.',
     },
   },
 ]

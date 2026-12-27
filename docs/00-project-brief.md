@@ -55,7 +55,7 @@ Detailed matrix and server-side rules: [`05-permissions.md`](05-permissions.md).
 - Authors directory `/authors` and author profile `/author/{id}/{author-name-slug}` with `/page/{n}`
 - Category `/category/{nested/path}` with pagination `/category/{nested/path}/page/{n}`
 - Tag hub `/tag/{arabic-slug}` with pagination `/tag/{arabic-slug}/page/{n}` (feature `tagPages`; indexable only with a description and 3+ published articles)
-- Trending `/trending` (feature `trendingPage`; editorial "رائج الآن" list, not traffic-computed)
+- Trending `/trending` (feature `trendingPage`; "رائج الآن" list, manual and automatic, not traffic-computed)
 - Search `/search?q=...`
 - Static pages from the `pages` collection: `about`, `contact`, `privacy-policy` (path `/{slug}`; Arabic slugs also allowed)
 - Contact form is a Form Builder form embedded in the contact page
@@ -92,7 +92,7 @@ Title, short summary (auto-filled from the body when empty), Arabic slug, cover 
 - Main story: automatic newest published article from all categories, skipping an active breaking story for the lead slot so the same story is not repeated against the ticker highlight; no admin pin.
 - Top layout (`homepage.topLayout`): default `leadListCards` — main story as the large feature, up to 3 secondary "أخبار أخرى" rows, up to 4 more cards below (newest published articles from all categories, de-duplicated, max 8), no visible heading, plus a transparent "على مدار الساعة" ticker left rail beside the top block on desktop (five rows; stacked below at ≤1100px). `classic` — main story right + transparent left "على مدار الساعة" ticker rail (latest 8 + breaking, newest breaking highlighted), followed by the compact "أخبار أخرى" strip. Manual **الأخبار العاجلة** admin rows appear at the start of both the top bar and ticker.
 - Secondary stories: automatic next newest published articles, up to 4, filling the top design's rows/cards and, in `classic`, the "أخبار أخرى" strip; no admin pin.
-- Editorial trending section "رائج الآن" (`trending` flag): up to 5 pinned `trendingStories` first, then active flagged articles (`trending + trendingUntil`, default 48h from `publishedAt`), with newest published as a day-one fallback if none are selected; link "المزيد" to `/trending` only when `trendingPage` is enabled. Never computed from views/likes.
+- Trending section "رائج الآن" (`trending` flag): up to 5 articles by `homepage.trendingMode`: `mixed` (default: pinned `trendingStories`, then active flagged articles, then automatic ones), `auto`, or `manual` (ADR-0034); link "المزيد" to `/trending` only when `trendingPage` is enabled. Never computed from views/likes.
 - Category sections: admin-ordered list of categories each with a display design; top-level categories are added automatically (up to 8) and a removed row is remembered as excluded, while child categories can still be added manually. `cards` shows 2–8 manually chosen articles, the six reference designs use automatic counts (8/8/6/5/4/5). Each section shows latest published articles from that category **and its descendants**.
 - "كتّاب المنصة" authors strip after category sections, linking to public author profiles and `/authors`.
 - All selections are filtered to currently published articles at render time. Draft/unpublished references are skipped, never shown.
@@ -176,7 +176,7 @@ Full controls: [`11-security.md`](11-security.md).
 | Category URL | `/category/{nested-path}` | ADR-0004, `04`, `07` |
 | Tag URL | `/tag/{arabic-slug}`; indexable only with description + 3+ published articles | ADR-0007, `20` |
 | Article tags | Managed `tags` relationship; max 10; `#` chips; no view/like counts | ADR-0007, `20` |
-| Trending | Editorial `trending`/`trendingUntil` (default 48h), homepage pins max 5, fallback latest, `/trending` when enabled | ADR-0008, `22` |
+| Trending | Mode `mixed`/`auto`/`manual`; editorial `trending`/`trendingUntil` (default 48h), homepage pins max 5, automatic ranking without reader data, `/trending` when enabled | ADR-0008, ADR-0034, `22` |
 | Design presets | `classic` / `modern` / `bold`; font pairing `sans` / `kufiHeadings`; density comfortable/compact; header standard/centered; cards flat (default, borderless editorial)/bordered/elevated | ADR-0008, `22` |
 | Feature flags | Optional modules all enabled by default; admin-only flags; disabling hides public surface but preserves data | ADR-0006, `19` |
 | Date/time display | Gregorian, Western digits, `SITE_TIMEZONE` env; default `UTC` | `06`, `12` |
@@ -218,7 +218,7 @@ Adapted from the brief to the local-storage decision. Every item is checked in [
 - [ ] A published article appears at `/article/{id}/{arabic-slug}`, on the home page, in its category (and parent category) page, and on affected tag hubs after publish; wrong/old slugs 308 to canonical.
 - [ ] Author edits to a published article stay pending and do not change the live page until the admin publishes.
 - [ ] Tags: author can add/select tags while writing; admin can curate/rename/delete unused tags; duplicate spelling variants blocked; `#` chips link to tag hubs; thin tag hubs are `noindex` and excluded from sitemap; qualifying hubs are indexable.
-- [ ] Homepage shows editorial trending according to pinned/active/fallback rules and hides sections per flags; `/trending` works when enabled; no view/like counters or tracking scripts exist.
+- [ ] Homepage shows trending according to the chosen mode (manual, automatic or both) and hides sections per flags; `/trending` works when enabled; no view/like counters or tracking scripts exist.
 - [ ] Admin can change design preset/font pairing/density/header/card style; public pages update after purge-all, pass contrast/RTL checks, and accept no arbitrary CSS/HTML.
 - [ ] Feature flags: turning off each optional module returns its routes to 404, removes its public slots/sitemap/schema entries, purges cache, and preserves data when re-enabled; admin-only update enforced; removal contract documented.
 - [ ] Arabic search finds articles across alef/taa marbuta/haa/yaa/alef maqsura variants and ignores diacritics/tatweel; tag titles and aliases are searchable; tag rename triggers resync.

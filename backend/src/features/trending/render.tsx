@@ -1,19 +1,13 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
 
 import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { EmptyState, EmptyStateLinks } from '@/components/EmptyState'
 import { JsonLd } from '@/components/JsonLd'
 import { Pagination } from '@/components/Pagination'
-import { TrendingBadge } from '@/components/TrendingBadge'
-import { formatDate, toIsoString } from '@/lib/format'
+import { TrendingIcon } from '@/components/icons'
 import { getFeatureFlags } from '@/lib/flags.server'
-import {
-  getSiteContext,
-  relationDoc,
-  type AnyDoc,
-} from '@/lib/public'
+import { getSiteContext } from '@/lib/public'
 import { getTrendingSeo, TRENDING_HEADING, TRENDING_INTRO } from '@/lib/seo/effective'
 import { buildMetadata } from '@/lib/seo/metadata'
 import {
@@ -21,12 +15,9 @@ import {
   listingItemFromArticle,
   type ListingItem,
 } from '@/lib/seo/schema'
-import { absoluteUrl, articlePath, trendingPath } from '@/lib/urls'
-import {
-  isTrendingActive,
-  paginate,
-  TRENDING_PAGE_SIZE,
-} from './lib/trending'
+import { absoluteUrl, trendingPath } from '@/lib/urls'
+import { TrendingFeature, TrendingRow } from './components/TrendingList'
+import { paginate, TRENDING_HOME_LIMIT, TRENDING_PAGE_SIZE } from './lib/trending'
 import { getTrendingItems } from './lib/server'
 
 const STRICT_PAGE = /^[1-9]\d*$/
@@ -69,12 +60,15 @@ export async function TrendingPage({ rawPage }: { rawPage?: string }) {
   if (parsedPage === 'page1') permanentRedirect(trendingPath())
   const page = parsedPage
 
-  const now = new Date()
-  const [ctx, items] = await Promise.all([getSiteContext(), getTrendingItems(now)])
+  const [ctx, items] = await Promise.all([getSiteContext(), getTrendingItems()])
   const totalPages = Math.max(1, Math.ceil(items.length / TRENDING_PAGE_SIZE))
   if (page > 1 && page > totalPages) notFound()
 
   const pageItems = paginate(items, page, TRENDING_PAGE_SIZE)
+  // Page 1 opens with the same block as the homepage section.
+  const featured = page === 1 ? pageItems.slice(0, TRENDING_HOME_LIMIT) : []
+  const rows = pageItems.slice(featured.length)
+  const firstRowRank = (page - 1) * TRENDING_PAGE_SIZE + featured.length + 1
   const seo = getTrendingSeo(ctx.site, {
     page,
     hasItems: items.length > 0,
@@ -105,59 +99,41 @@ export async function TrendingPage({ rawPage }: { rawPage?: string }) {
       <JsonLd graph={graph} />
       <main id="main" tabIndex={-1} className="site-container pt-6 pb-10">
         <Breadcrumbs items={visibleCrumbs} />
-        <h1 className="article-title">{TRENDING_HEADING}</h1>
-        <p className="article-excerpt mt-3">{TRENDING_INTRO}</p>
+        <header className="trending-page-header">
+          <span className="section-heading-icon" aria-hidden="true">
+            <TrendingIcon />
+          </span>
+          <div>
+            <h1 className="article-title">{TRENDING_HEADING}</h1>
+            <p className="trending-page-intro">{TRENDING_INTRO}</p>
+          </div>
+        </header>
 
         {pageItems.length > 0 ? (
-          <ol className="ranked-list mt-6">
-            {pageItems.map((article, index) => {
-              const href = articlePath(article as never)
-              const excerpt =
-                typeof article.excerpt === 'string' ? article.excerpt.trim() : ''
-              const publishedIso = toIsoString(article.publishedAt)
-              const active = isTrendingActive(article as never, now)
-              const position = (page - 1) * TRENDING_PAGE_SIZE + index + 1
-              const categoryDoc = relationDoc(article.category)
-              const categoryTitle =
-                categoryDoc && typeof categoryDoc.title === 'string'
-                  ? categoryDoc.title.trim()
-                  : ''
-              return (
-                <li key={String(article.id)}>
-                  <span className="rank-number" aria-hidden="true">
-                    {position}
-                  </span>
-                  <div className="min-w-0 flex-1 flex flex-col gap-1">
-                    <h2 className="text-lg md:text-xl font-bold leading-snug">
-                      <Link
-                        href={href}
-                        dir="auto"
-                        className="no-underline hover:text-[var(--color-primary)]"
-                      >
-                        {article.title}
-                      </Link>
-                    </h2>
-                    {excerpt ? (
-                      <p className="text-sm text-[var(--color-muted)] leading-relaxed" dir="auto">
-                        {excerpt}
-                      </p>
-                    ) : null}
-                    <div className="meta-row">
-                      {active ? <TrendingBadge /> : null}
-                      {categoryTitle ? <span>{categoryTitle}</span> : null}
-                      {publishedIso ? (
-                        <time dateTime={publishedIso}>{formatDate(publishedIso)}</time>
-                      ) : null}
-                    </div>
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
+          <>
+            {featured.length > 0 ? (
+              <div className="trending-panel">
+                <TrendingFeature items={featured} headingLevel="h2" priority />
+              </div>
+            ) : null}
+            {rows.length > 0 ? (
+              <ol className="trending-rows" start={firstRowRank}>
+                {rows.map((article, index) => (
+                  <TrendingRow
+                    key={String(article.id)}
+                    article={article}
+                    rank={firstRowRank + index}
+                    headingLevel="h2"
+                    showExcerpt
+                  />
+                ))}
+              </ol>
+            ) : null}
+          </>
         ) : (
           <EmptyState
             title="لا توجد موضوعات رائجة حالياً"
-            description="يختار المحررون الموضوعات البارزة يدوياً؛ ستظهر هنا فور إضافتها."
+            description="ستظهر هنا أبرز الأخبار فور إضافتها."
           >
             <EmptyStateLinks searchEnabled={flags.search} />
           </EmptyState>

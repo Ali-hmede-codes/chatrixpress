@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 18 Dec 2026
 - **Decision owners:** Build team (owner request)
-- **Supersedes / superseded by:** amended by ADR-0017 (optional custom primary/secondary brand colors)
+- **Supersedes / superseded by:** amended by ADR-0017 (optional custom primary/secondary brand colors) and ADR-0034 (automatic trending without reader tracking)
 - **Related docs:** [`22-design-and-editorial-tools.md`](../22-design-and-editorial-tools.md), [`04-data-model.md`](../04-data-model.md), [`06-frontend-blueprint.md`](../06-frontend-blueprint.md), [`09-caching-and-performance.md`](../09-caching-and-performance.md)
 
 ## Context

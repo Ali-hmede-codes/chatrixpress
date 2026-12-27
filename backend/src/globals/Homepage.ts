@@ -22,6 +22,8 @@ export const purgeHomepageAfterChange: GlobalAfterChangeHook = async ({
   try {
     const targets = new Set<string>(['/', '/sitemap.xml', '/news-sitemap.xml'])
     const trendingChanged =
+      JSON.stringify((doc as Record<string, unknown> | undefined)?.trendingMode) !==
+        JSON.stringify((previousDoc as Record<string, unknown> | undefined)?.trendingMode) ||
       JSON.stringify((doc as Record<string, unknown> | undefined)?.showTrending) !==
         JSON.stringify((previousDoc as Record<string, unknown> | undefined)?.showTrending) ||
       JSON.stringify((doc as Record<string, unknown> | undefined)?.trendingStories) !==
@@ -97,10 +99,10 @@ export const Homepage: GlobalConfig = {
     },
     {
       type: 'collapsible',
-      label: 'الرائج الآن',
+      label: 'رائج الآن',
       admin: {
         initCollapsed: true,
-        description: 'اختيار يدوي اختياري لعناصر قسم «رائج الآن» في الصفحة الرئيسية.',
+        description: 'اختر بين التعبئة التلقائية والاختيار اليدوي، وثبّت المقالات التي تريدها أولًا.',
       },
       fields: homepageTrendingFields,
     },

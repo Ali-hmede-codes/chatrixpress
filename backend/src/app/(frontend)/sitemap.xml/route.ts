@@ -161,7 +161,7 @@ async function buildSitemap(): Promise<string> {
     }
   }
 
-  // /trending only when enabled and it has at least one editorial item.
+  // /trending only when enabled and it has at least one item.
   if (flags.trending && flags.trendingPage) {
     const items = await getTrendingItems()
     if (items.length > 0) {

@@ -20,7 +20,7 @@ Base URL comes from `NEXT_PUBLIC_SERVER_URL` (production `https://<domain>`, no 
 | Tag hub (page 1) | `/tag/{slug}` | Only when `tags` + `tagPages` flags on; indexability gate (description + 3+ published articles) |
 | Tag hub pagination | `/tag/{slug}/page/{n}` | `n >= 2`; inherits page-1 indexability |
 | Search | `/search?q=...&page=N` | `noindex, follow`; disallowed in robots; feature `search` |
-| Trending | `/trending` and `/trending/page/{n}` | Only when `trending` + `trendingPage` flags on; editorial list; `noindex, follow` when empty |
+| Trending | `/trending` and `/trending/page/{n}` | Only when `trending` + `trendingPage` flags on; manual and automatic list; `noindex, follow` when empty |
 | Static page | `/{slug}` | `about`, `contact`, `privacy-policy`, or Arabic slug; reserved top-level slugs excluded |
 | Sitemap | `/sitemap.xml` | |
 | News sitemap | `/news-sitemap.xml` | |
@@ -108,7 +108,7 @@ Always convert to an absolute URL with `absoluteMediaUrl()` (root-relative media
 | Category | `{category.title} - {siteName}` | `meta.description`/description or category description or auto Arabic fallback sentence |
 | Category page N | `{category.title} - صفحة {N} - {siteName}` | Category description/auto fallback |
 | Tag hub | `{tag.title} - {siteName}`; page N adds `- صفحة {N}` | `tag.description` or auto Arabic sentence about `{tag.title}` |
-| Trending | `رائج الآن - {siteName}`; page N adds `- صفحة {N}` | Auto Arabic sentence describing editorial trending in `{siteName}` |
+| Trending | `رائج الآن - {siteName}`; page N adds `- صفحة {N}` | Fixed Arabic sentence (`TRENDING_INTRO`) |
 | Search | `البحث - {siteName}` | `نتائج البحث في {siteName}`; robots noindex, follow |
 | Static page | SEO title or `{page.title} - {siteName}` | SEO description or first ~160 chars of content |
 | 404 | `الصفحة غير موجودة - {siteName}` | Arabic 404 message; noindex |
@@ -165,7 +165,7 @@ Because the origin is dynamic and cached at Cloudflare, implement sitemaps as **
   - Every category: `/category/{encodedPath}`, `lastmod` = category `updatedAt` (or omit if noisy).
   - Every published page: `/{encodedSlug}`, `lastmod` = `updatedAt`.
   - Every **indexable** tag (when `tags` + `tagPages` flags on): `isTagPageIndexable(tag, publishedCount)` = non-empty `description` AND published count >= 3; URL `/tag/{encodedSlug}`, `lastmod` = tag `updatedAt` or omit. Thin/empty tags are excluded.
-  - `/trending` when `trending` + `trendingPage` flags on and the page has at least 1 item (pinned published or active); `lastmod` = newest item `updatedAt` or omit.
+  - `/trending` when `trending` + `trendingPage` flags on and the page has at least 1 item (manual or automatic); `lastmod` = newest item `updatedAt` or omit.
 - Do not include drafts, admin, API, search, preview, pagination pages (including `/tag/.../page/N` and `/trending/page/N`), disabled-module routes, redirects, or noindex tag hubs/empty trending.
 - `changefreq` and `priority` are optional and ignored by Google; omit or keep minimal. Prefer no misleading hints.
 - Limits per sitemap: 50,000 URLs and 50 MB uncompressed. If approaching, split with a sitemap index (`generateSitemaps` or a custom index). Record the threshold in monitoring; v1 should stay far below.

@@ -36,10 +36,8 @@ import {
 } from '@/features/quick-news/sources'
 import { readTickerSettings, selectTickerEntries } from '@/features/quick-news/ticker'
 import { TrendingSection } from '@/features/trending/components/TrendingSection'
-import {
-  selectHomepageTrending,
-  TRENDING_HOME_LIMIT,
-} from '@/features/trending/lib/trending'
+import { getTrendingLists } from '@/features/trending/lib/server'
+import { selectHomepageTrending } from '@/features/trending/lib/trending'
 import {
   getCategoryChipNodes,
   getCategoryAndDescendantIds,
@@ -132,19 +130,6 @@ type PublishedArticlesResult = Awaited<ReturnType<typeof findPublishedArticles>>
 
 function emptyArticleResult(): PublishedArticlesResult {
   return { docs: [], totalDocs: 0, totalPages: 0, page: 1 }
-}
-
-/** Resolve prefetched pinned docs in the order stored on the homepage. */
-function pinnedDocsInOrder(
-  ids: Array<string | number>,
-  byId: Map<string, AnyDoc>,
-): AnyDoc[] {
-  const ordered: AnyDoc[] = []
-  for (const id of ids) {
-    const doc = byId.get(String(id))
-    if (doc) ordered.push(doc)
-  }
-  return ordered
 }
 
 /**
@@ -267,7 +252,6 @@ export default async function HomePage() {
   const graph = buildHomeGraph(seo, site, ctx.baseUrl, { searchEnabled: flags.search })
   const topLayout = normalizeHomepageTopLayout(homepage?.topLayout)
 
-  const trendingIds = uniqueIds(homepage?.trendingStories)
   const breakingEnabled = flags.breaking && homepage?.showBreaking !== false
   const trendingEnabled = flags.trending && homepage?.showTrending !== false
   const topBarSource = normalizeHomepageTickerSource(homepage?.topBarSource)
@@ -333,8 +317,8 @@ export default async function HomePage() {
   }
   const sectionsPromise = loadHomepageSections(sectionDefs, allCategories)
 
-  // ---- Shared reads: latest, breaking, trending pins and sections ----------
-  const [latestRes, breakingRes, pinnedTrendingRes, activeTrendingRes, sections] =
+  // ---- Shared reads: latest, breaking, trending and sections ---------------
+  const [latestRes, breakingRes, trending, sections] =
     await Promise.all([
       findPublishedArticles({
         // The side box may list more articles than the rest of the top needs.
@@ -357,29 +341,15 @@ export default async function HomePage() {
             depth: 2,
           })
         : Promise.resolve(emptyArticleResult()),
-      trendingIds.length > 0
-        ? findPublishedArticles({
-            where: { id: { in: trendingIds } },
-            limit: trendingIds.length,
-            depth: 2,
-          })
-        : Promise.resolve(emptyArticleResult()),
       trendingEnabled
-        ? findPublishedArticles({
-            where: { trending: { equals: true } },
-            limit: 20,
-            sort: '-trendingUntil',
-            depth: 2,
-          })
-        : Promise.resolve(emptyArticleResult()),
+        ? getTrendingLists(now)
+        : Promise.resolve({ manual: [], automatic: [] }),
       sectionsPromise,
     ])
   const latest = latestRes.docs.slice(0, LATEST_LIMIT)
   const breaking: AnyDoc[] = breakingRes.docs
   const breakingIds = breaking.map((article) => article.id)
 
-  const pinnedById = new Map<string, AnyDoc>()
-  for (const doc of pinnedTrendingRes.docs) pinnedById.set(String(doc.id), doc)
   // The top lead is never editorially pinned: use the newest articles from
   // every category, skipping active breaking leads to avoid ticker duplicates.
   const { main, secondary } = selectHomepageLeadStories(
@@ -418,22 +388,15 @@ export default async function HomePage() {
     TOP_LEAD_LIMIT,
   )
 
-  // ---- Trending (editorial only; never views/likes) ------------------------
-  let trendingItems: AnyDoc[] = []
-  if (trendingEnabled) {
-    const pinnedTrending = pinnedDocsInOrder(trendingIds, pinnedById)
-    const selected = selectHomepageTrending<AnyDoc & { id: string | number }>({
-      pinned: pinnedTrending,
-      activeCandidates: activeTrendingRes.docs,
-      fallbackCandidates: latest,
-      now,
-      limit: TRENDING_HOME_LIMIT,
-    })
-    trendingItems = selected.combined
-  }
+  // ---- Trending (manual and automatic; never views/likes) ------------------
+  const storiesAbove =
+    topLayout === 'leadListCards' ? topArticles : [...(main ? [main] : []), ...secondary]
+  const trendingItems = selectHomepageTrending<AnyDoc>({
+    ...trending,
+    shownIds: storiesAbove.map((article) => article.id),
+  })
 
   const timeZone = undefined
-  const showTrendingSection = trendingItems.length > 0
   const newsTicker =
     railEntries.length > 0 ? (
       <NewsTicker
@@ -511,16 +474,11 @@ export default async function HomePage() {
           </section>
         ) : null}
 
-        {showTrendingSection ? (
-          <div className="home-trending">
-            <TrendingSection
-              items={trendingItems}
-              showMoreHref={flags.trendingPage ? '/trending' : null}
-              timeZone={timeZone}
-              now={now}
-            />
-          </div>
-        ) : null}
+        <TrendingSection
+          items={trendingItems}
+          showMoreHref={flags.trendingPage ? '/trending' : null}
+          timeZone={timeZone}
+        />
 
         {main
           ? sections.map((section) => {

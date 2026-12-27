@@ -35,7 +35,7 @@ export const SEO_TITLE_SOFT_MAX = 65
 export const SITE_NAME_FALLBACK = 'ChatrixPress'
 export const SITE_DESCRIPTION_FALLBACK = 'موقع إخباري عربي'
 export const TRENDING_HEADING = 'رائج الآن'
-export const TRENDING_INTRO = 'أبرز الموضوعات التي يتابعها المحررون الآن.'
+export const TRENDING_INTRO = 'أبرز الأخبار والموضوعات التي تستحق المتابعة الآن.'
 
 export type MediaSizeLike = {
   url?: string | null

@@ -48,8 +48,8 @@ export const FEATURE_FLAG_LABELS: FeatureFlagLabels = {
     description: 'وسم «عاجل» وإبراز الخبر العاجل الأحدث في شريط «على مدار الساعة» بالرئيسية.',
   },
   trending: {
-    label: 'الرائج الآن (تحريري)',
-    description: 'قسم «رائج الآن» في الرئيسية وشارة الرائج. اختيار تحريري فقط بلا عدّاد مشاهدات.',
+    label: 'رائج الآن',
+    description: 'قسم «رائج الآن» في الرئيسية، تلقائي أو يدوي من إعدادات الصفحة الرئيسية، بلا عدّاد مشاهدات.',
   },
   trendingPage: {
     label: 'صفحة رائج الآن',
@@ -104,7 +104,7 @@ export function validateFeatureFlagDependencies(flagsInput: unknown): FlagDepend
     return {
       code: 'TRENDING_PAGE_REQUIRES_TRENDING',
       message:
-        'تعارض في المزايا: صفحة «رائج الآن» تتطلب تفعيل ميزة الرائج. فعّل «الرائج الآن (تحريري)» أولاً، أو عطّل «صفحة رائج الآن».',
+        'تعارض في المزايا: صفحة «رائج الآن» تتطلب تفعيل ميزة الرائج. فعّل «رائج الآن» أولاً، أو عطّل «صفحة رائج الآن».',
     }
   }
   return null

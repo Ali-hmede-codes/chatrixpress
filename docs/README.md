@@ -130,3 +130,4 @@ Do not silently change a **Decided** item. Add an ADR that supersedes the old on
 - [`adr/0031-short-lived-public-read-cache.md`](adr/0031-short-lived-public-read-cache.md)
 - [`adr/0032-configurable-around-the-clock-box.md`](adr/0032-configurable-around-the-clock-box.md)
 - [`adr/0033-outgoing-webhooks.md`](adr/0033-outgoing-webhooks.md)
+- [`adr/0034-automatic-and-manual-trending.md`](adr/0034-automatic-and-manual-trending.md)
