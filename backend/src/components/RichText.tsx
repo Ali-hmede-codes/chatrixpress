@@ -158,7 +158,7 @@ function renderNode(node: LexicalNode, key: string, ctx: { headingIndex: number 
       const title =
         typeof fields.title === 'string' && fields.title.trim()
           ? fields.title.trim()
-          : uploadTitle || 'مقطع فيديو'
+          : uploadTitle || null
       const caption =
         typeof fields.caption === 'string' && fields.caption.trim()
           ? fields.caption.trim()

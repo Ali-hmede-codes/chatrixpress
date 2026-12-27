@@ -280,7 +280,7 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
                 <ArticleVideo
                   video={video}
                   title={videoTitle || title}
-                  caption={videoTitle || null}
+                  heading={videoTitle || null}
                   posterMedia={cover}
                   priority
                 />

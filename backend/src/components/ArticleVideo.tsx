@@ -6,13 +6,14 @@ import { VideoPlayer } from './VideoPlayer'
 export function ArticleVideo({
   video,
   title,
-  caption,
+  heading,
   posterMedia,
   priority = false,
 }: {
   video: ParsedVideo
   title: string
-  caption?: string | null
+  /** The video's own title, when the editor set one. */
+  heading?: string | null
   posterMedia?: unknown
   priority?: boolean
 }) {
@@ -20,20 +21,23 @@ export function ArticleVideo({
   const watchUrl = video.provider !== 'direct' ? video.watchUrl : null
   return (
     <figure className="article-video-figure">
-      <VideoPlayer video={video} title={title} poster={poster} priority={priority} />
-      {caption || watchUrl ? (
-        <figcaption dir="auto">
-          <span>{caption || ''}</span>
-          {watchUrl ? (
-            <a
-              className="article-video-source"
-              href={watchUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              مشاهدة على {video.provider === 'youtube' ? 'YouTube' : 'Vimeo'}
-            </a>
-          ) : null}
+      <VideoPlayer
+        video={video}
+        title={title}
+        heading={heading}
+        poster={poster}
+        priority={priority}
+      />
+      {watchUrl ? (
+        <figcaption>
+          <a
+            className="article-video-source"
+            href={watchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            مشاهدة على {video.provider === 'youtube' ? 'YouTube' : 'Vimeo'}
+          </a>
         </figcaption>
       ) : null}
     </figure>

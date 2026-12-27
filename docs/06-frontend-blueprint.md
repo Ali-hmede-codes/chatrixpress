@@ -242,7 +242,7 @@ Presentational components (planned names; match template where possible):
 - `CategoryChips`
 - `RichText` / Lexical renderer (template component adapted for RTL and safe links; renders validated `videoEmbed` blocks with `InlineVideo`)
 - `Media` / `MediaImage` wrapper around `next/image` with size selection, fallback, and optional `cover` crop for fixed-ratio frames
-- `VideoBadge`, `VideoPlayer` (click-to-play facade; privacy-enhanced YouTube/Vimeo or native direct video), `ArticleVideo` (article hero slot)
+- `VideoBadge`, `VideoPlayer` (shared click-to-play cover; privacy-enhanced YouTube/Vimeo iframe), `DirectVideoPlayer` (Arabic custom controls for uploaded/direct files: timeline, 10-second skips, volume, speed, picture-in-picture, full screen, keyboard keys), `ArticleVideo` (article hero slot)
 - `JsonLd` (escaped single graph script from `lib/seo/schema.ts`)
 - `EmptyState`
 - shadcn/ui primitives for new UI: `Button`, `Input`, `Textarea`, `Select`, `Checkbox`, `Card`, `Badge`, `Breadcrumb`, `Sheet`, `Dialog` (only as needed). Do not add unused primitives.

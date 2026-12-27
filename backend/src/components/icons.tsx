@@ -98,3 +98,84 @@ export function PlayIcon({ className }: IconProps) {
     </svg>
   )
 }
+
+export function PauseIcon({ className }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className ? `icon ${className}` : 'icon'}
+      fill="currentColor"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <rect x="6.5" y="5" width="4" height="14" rx="1" />
+      <rect x="13.5" y="5" width="4" height="14" rx="1" />
+    </svg>
+  )
+}
+
+export function ReplayIcon({ className }: IconProps) {
+  return (
+    <IconSvg className={className}>
+      <path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5L4.5 8.8" />
+      <path d="M4.5 4.5v4.3h4.3" />
+    </IconSvg>
+  )
+}
+
+/** Skip ten seconds; `forward` mirrors the arrow. */
+export function SkipTenIcon({ className, forward = false }: IconProps & { forward?: boolean }) {
+  return (
+    <IconSvg className={className}>
+      <g transform={forward ? 'translate(24 0) scale(-1 1)' : undefined}>
+        <path d="M4 12.5a8 8 0 1 0 2.6-5.9L4 9" />
+        <path d="M4 4.6V9h4.4" />
+      </g>
+      <text
+        x="12"
+        y="15.6"
+        textAnchor="middle"
+        fontSize="8"
+        fontWeight="700"
+        fill="currentColor"
+        stroke="none"
+      >
+        10
+      </text>
+    </IconSvg>
+  )
+}
+
+export function VolumeIcon({ className, muted = false }: IconProps & { muted?: boolean }) {
+  return (
+    <IconSvg className={className}>
+      <path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5H4Z" fill="currentColor" />
+      {muted ? (
+        <path d="m16 9.5 5 5M21 9.5l-5 5" />
+      ) : (
+        <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" />
+      )}
+    </IconSvg>
+  )
+}
+
+export function FullscreenIcon({ className, exit = false }: IconProps & { exit?: boolean }) {
+  return (
+    <IconSvg className={className}>
+      {exit ? (
+        <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+      ) : (
+        <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+      )}
+    </IconSvg>
+  )
+}
+
+export function PictureInPictureIcon({ className }: IconProps) {
+  return (
+    <IconSvg className={className}>
+      <rect x="3" y="5" width="18" height="14" rx="1.5" />
+      <rect x="12" y="11.5" width="6.5" height="5" rx="0.8" fill="currentColor" stroke="none" />
+    </IconSvg>
+  )
+}

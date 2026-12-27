@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { hasVideoUrl, parseVideoUrl } from '../../src/lib/video'
+import { formatVideoTime, hasVideoUrl, parseVideoUrl } from '../../src/lib/video'
 
 describe('article video URLs', () => {
   it('parses standard YouTube links with a privacy-enhanced embed URL', () => {
@@ -65,4 +65,18 @@ describe('article video URLs', () => {
     }
   })
 
+})
+
+describe('formatVideoTime', () => {
+  it('formats short, long and hour-length positions', () => {
+    expect(formatVideoTime(7.9)).toBe('0:07')
+    expect(formatVideoTime(725)).toBe('12:05')
+    expect(formatVideoTime(3729)).toBe('1:02:09')
+  })
+
+  it('reads unknown lengths as zero', () => {
+    for (const value of [Number.NaN, Number.POSITIVE_INFINITY, -3]) {
+      expect(formatVideoTime(value)).toBe('0:00')
+    }
+  })
 })

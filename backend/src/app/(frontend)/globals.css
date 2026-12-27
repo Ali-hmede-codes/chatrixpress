@@ -4382,12 +4382,7 @@ button.section-chip:not(.section-chip-active):hover {
   line-height: 1.75;
 }
 
-.article-video-figure {
-  --video-bg: color-mix(in srgb, var(--color-text) 88%, #000);
-}
-
 .article-inline-video {
-  --video-bg: color-mix(in srgb, var(--color-text) 88%, #000);
   width: 100%;
   max-width: 100%;
   margin-block: 1.75rem;
@@ -4397,76 +4392,35 @@ button.section-chip:not(.section-chip-active):hover {
   text-align: start;
 }
 
+/* Video player. White-on-dark whatever the theme; the accent color marks the
+   play button and the played part of the timeline. */
+
 .video-frame {
+  --video-bg: color-mix(in srgb, var(--color-text) 45%, #000);
   position: relative;
+  container-type: inline-size;
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: var(--radius);
-  background-color: var(--video-bg, var(--color-text));
-}
-
-.video-poster,
-.video-frame > img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.video-facade-fallback {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background:
-    radial-gradient(circle at 70% 25%, color-mix(in srgb, var(--color-primary) 45%, transparent), transparent 50%),
-    var(--video-bg, var(--color-text));
-}
-
-.video-facade-overlay {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background-color: rgb(0 0 0 / 0.18);
-}
-
-.video-play {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.75rem 1.15rem;
-  border: 0;
-  border-radius: 999px;
-  background-color: var(--color-surface);
-  color: var(--color-text);
-  font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.22);
-}
-
-.video-play:hover,
-.video-play:focus-visible {
-  color: var(--color-primary);
-}
-
-.video-play .icon {
-  width: 1rem;
-  height: 1rem;
-}
-
-.video-facade-title {
-  position: absolute;
-  inset-inline: 1rem;
-  bottom: 0.85rem;
-  margin: 0;
+  background-color: var(--video-bg);
   color: #fff;
-  font-size: 0.92rem;
-  font-weight: 700;
-  line-height: 1.6;
-  text-shadow: 0 1px 4px rgb(0 0 0 / 0.55);
+}
+
+/* Phone videos get a taller frame once the reader starts them. */
+.video-frame-portrait {
+  aspect-ratio: 4 / 5;
+  max-height: 85vh;
+}
+
+.video-frame:fullscreen {
+  aspect-ratio: auto;
+  max-height: none;
+  border-radius: 0;
+}
+
+.video-frame-idle {
+  cursor: none;
 }
 
 .video-player {
@@ -4474,28 +4428,390 @@ button.section-chip:not(.section-chip-active):hover {
   width: 100%;
   height: 100%;
   border: 0;
+  object-fit: contain;
 }
 
-.video-close {
+/* The cover image stands alone until the first frame plays. */
+.video-player:has(~ .video-poster) {
+  opacity: 0;
+}
+
+.video-frame .video-poster {
   position: absolute;
-  inset-block-start: 0.7rem;
-  inset-inline-start: 0.7rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.4rem;
-  height: 2.4rem;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.video-facade-fallback {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 75% 15%, color-mix(in srgb, var(--color-primary) 55%, transparent), transparent 60%),
+    var(--video-bg);
+  pointer-events: none;
+}
+
+.video-facade {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
   padding: 0;
-  border: 1px solid color-mix(in srgb, #fff 35%, transparent);
-  border-radius: 999px;
-  background-color: rgb(0 0 0 / 0.55);
+  border: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.82), rgb(0 0 0 / 0.18) 55%, rgb(0 0 0 / 0.12));
   color: #fff;
+  font-family: inherit;
+  text-align: start;
   cursor: pointer;
 }
 
+.video-big-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: clamp(3.4rem, 11cqi, 5rem);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--color-accent);
+  color: #fff;
+  box-shadow:
+    0 0 0 0.4rem rgb(255 255 255 / 0.2),
+    0 12px 32px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.video-big-play .icon {
+  width: 52%;
+  height: 52%;
+}
+
+.video-facade:hover .video-big-play,
+.video-facade:focus-visible .video-big-play,
+button.video-big-play:hover {
+  box-shadow:
+    0 0 0 0.6rem rgb(255 255 255 / 0.24),
+    0 12px 32px rgb(0 0 0 / 0.35);
+  transform: translate(-50%, -50%) scale(1.05);
+}
+
+/* While playing, touch screens keep a pause button; a mouse clicks the video. */
+.video-big-play-touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .video-big-play-touch {
+    display: grid;
+  }
+}
+
+.video-facade-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 1.1rem 1.25rem;
+}
+
+.video-facade-copy {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.video-facade-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.7;
+  opacity: 0.88;
+}
+
+.video-facade-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--font-heading);
+  font-size: clamp(0.95rem, 2.6cqi, 1.2rem);
+  font-weight: 700;
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.video-chip {
+  flex-shrink: 0;
+  padding: 0.15rem 0.55rem;
+  border-radius: 0.3rem;
+  background-color: rgb(0 0 0 / 0.68);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+
+.video-frame .video-top {
+  position: absolute;
+  inset: 0 0 auto;
+  margin: 0;
+  padding: 0.7rem 1rem 2rem;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.6) 45%, transparent);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.6;
+  text-align: right;
+  pointer-events: none;
+}
+
+.video-controls {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 2.6rem 0.75rem 0.45rem;
+  /* Dark behind the whole row, so white icons read over bright footage. */
+  background: linear-gradient(to top, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.7) 4rem, transparent);
+  pointer-events: none;
+}
+
+.video-controls > * {
+  pointer-events: auto;
+}
+
+.video-top,
+.video-controls,
+.video-big-play-touch {
+  transition: opacity 0.2s ease, transform 0.18s ease;
+}
+
+/* Hidden while watching, but never away from a keyboard user. */
+.video-frame-idle:not(:has(:focus-visible)) :is(.video-top, .video-controls, .video-big-play-touch) {
+  opacity: 0;
+}
+
+.video-frame-idle:not(:has(:focus-visible)) :is(.video-controls > *, .video-big-play-touch) {
+  pointer-events: none;
+}
+
+.video-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.video-button {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.4rem;
+  background: none;
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.video-button:hover {
+  background-color: rgb(255 255 255 / 0.18);
+}
+
+.video-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.video-button .icon {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.video-time {
+  margin-inline: 0.5rem auto;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.video-time span {
+  opacity: 0.75;
+}
+
+.video-range {
+  --track: linear-gradient(
+    to right,
+    var(--range-color, #fff) var(--fill, 0%),
+    rgb(255 255 255 / 0.5) var(--fill, 0%) var(--buffered, 0%),
+    rgb(255 255 255 / 0.28) max(var(--fill, 0%), var(--buffered, 0%))
+  );
+  display: block;
+  height: 1.25rem;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+
+.video-range::-webkit-slider-runnable-track {
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.video-range::-moz-range-track {
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.video-range::-webkit-slider-thumb {
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-top: -0.3rem;
+  appearance: none;
+  border-radius: 999px;
+  background-color: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
+}
+
+.video-range::-moz-range-thumb {
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  background-color: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
+}
+
+.video-seek {
+  --range-color: var(--color-accent);
+  width: 100%;
+}
+
+.video-volume {
+  width: 4.5rem;
+}
+
+.video-frame :focus-visible {
+  outline-color: #fff;
+  outline-offset: -3px;
+}
+
+.video-spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3rem;
+  height: 3rem;
+  margin: -1.5rem 0 0 -1.5rem;
+  border: 0.25rem solid rgb(255 255 255 / 0.3);
+  border-top-color: #fff;
+  border-radius: 999px;
+  animation: video-spin 0.9s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes video-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.video-message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  background-color: rgb(0 0 0 / 0.7);
+  text-align: center;
+}
+
+.video-message p {
+  margin: 0;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.video-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background-color: #fff;
+  color: #111;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.video-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-block-start: 0.4rem;
+  padding: 0.35rem 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.video-close:hover {
+  color: var(--color-text);
+}
+
 .video-close .icon {
-  width: 1rem;
-  height: 1rem;
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+@container (max-width: 34rem) {
+  .video-volume,
+  .video-button-pip {
+    display: none;
+  }
+
+  .video-facade-foot {
+    padding: 0.75rem 0.85rem;
+  }
+}
+
+@container (max-width: 22rem) {
+  .video-button-skip {
+    display: none;
+  }
+}
+
+/* Touch devices set the volume with their own buttons. */
+@media (hover: none) {
+  .video-volume {
+    display: none;
+  }
 }
 
 .article-video-source {
