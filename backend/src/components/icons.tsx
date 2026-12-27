@@ -68,16 +68,6 @@ export function ArrowLeftIcon({ className }: IconProps) {
   )
 }
 
-/** Rising line, drawn right to left to match the reading direction. */
-export function TrendingIcon({ className }: IconProps) {
-  return (
-    <IconSvg className={className}>
-      <path d="m21 17-7.5-7.5-4.5 4.5L3 8" />
-      <path d="M3 13V8h5" />
-    </IconSvg>
-  )
-}
-
 export function CopyIcon({ className }: IconProps) {
   return (
     <IconSvg className={className}>

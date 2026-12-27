@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import Link from 'next/link'
 
 import { ArrowLeftIcon } from './icons'
@@ -11,7 +10,6 @@ export function SectionHeader({
   moreLabel = 'المزيد',
   id,
   subtitle,
-  icon,
 }: {
   title: string
   titleHref?: string
@@ -19,18 +17,11 @@ export function SectionHeader({
   moreLabel?: string
   id?: string
   subtitle?: string
-  /** Decorative icon shown before the title. */
-  icon?: ReactNode
 }) {
   return (
     <div className="section-heading-row">
       <div className="section-heading-wrap">
         <h2 id={id} className="section-heading">
-          {icon ? (
-            <span className="section-heading-icon" aria-hidden="true">
-              {icon}
-            </span>
-          ) : null}
           {titleHref ? (
             <Link href={titleHref} className="section-heading-link">
               <span dir="auto">{title}</span>

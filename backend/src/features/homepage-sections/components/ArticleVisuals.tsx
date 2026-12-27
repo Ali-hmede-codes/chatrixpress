@@ -19,7 +19,7 @@ export type VisualArticleProps = {
   headingLevel?: 'h2' | 'h3'
 }
 
-function articleCopy(article: AnyDoc) {
+export function articleCopy(article: AnyDoc) {
   const title = typeof article.title === 'string' ? article.title.trim() : ''
   const excerpt = typeof article.excerpt === 'string' ? article.excerpt.trim() : ''
   return {

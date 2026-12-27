@@ -39,7 +39,7 @@ function linkedIds(html: string): number[] {
 
 async function homepageSection(): Promise<number[] | null> {
   const html = await (await fetch(`${BASE}/`)).text()
-  const section = html.match(/<section class="trending-panel"[\s\S]*?<\/section>/)
+  const section = html.match(/<section class="[^"]*trending-section"[\s\S]*?<\/section>/)
   return section ? linkedIds(section[0]) : null
 }
 

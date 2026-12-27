@@ -5,7 +5,6 @@ import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { EmptyState, EmptyStateLinks } from '@/components/EmptyState'
 import { JsonLd } from '@/components/JsonLd'
 import { Pagination } from '@/components/Pagination'
-import { TrendingIcon } from '@/components/icons'
 import { getFeatureFlags } from '@/lib/flags.server'
 import { getSiteContext } from '@/lib/public'
 import { getTrendingSeo, TRENDING_HEADING, TRENDING_INTRO } from '@/lib/seo/effective'
@@ -100,21 +99,14 @@ export async function TrendingPage({ rawPage }: { rawPage?: string }) {
       <main id="main" tabIndex={-1} className="site-container pt-6 pb-10">
         <Breadcrumbs items={visibleCrumbs} />
         <header className="trending-page-header">
-          <span className="section-heading-icon" aria-hidden="true">
-            <TrendingIcon />
-          </span>
-          <div>
-            <h1 className="article-title">{TRENDING_HEADING}</h1>
-            <p className="trending-page-intro">{TRENDING_INTRO}</p>
-          </div>
+          <h1 className="article-title">{TRENDING_HEADING}</h1>
+          <p className="trending-page-intro">{TRENDING_INTRO}</p>
         </header>
 
         {pageItems.length > 0 ? (
           <>
             {featured.length > 0 ? (
-              <div className="trending-panel">
-                <TrendingFeature items={featured} headingLevel="h2" priority />
-              </div>
+              <TrendingFeature items={featured} headingLevel="h2" priority />
             ) : null}
             {rows.length > 0 ? (
               <ol className="trending-rows" start={firstRowRank}>

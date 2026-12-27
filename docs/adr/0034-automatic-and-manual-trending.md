@@ -41,7 +41,11 @@ The top of the homepage already shows the newest articles, which also rank high.
 
 ### Design
 
-The first article is a large image with its title on it, and the next four are numbered rows with small images. Desktop puts them side by side, tablets put the rows in two columns under the image, and phones use one column. `/trending` opens with the same block and continues with numbered rows. Both reuse the cards of the homepage sections and the design tokens, so all presets work.
+An open newspaper layout: no panel, tint, icon or text over images, because the owner rejected a first boxed version (27 Dec 2026) and asked for a press look. Stories are separated by thin rules only.
+
+- The first article has a large image, then its number, headline and excerpt below it. The next four are rows: number, headline, small image.
+- Desktop puts the rows beside the first article with a column rule between them. Tablets put the first article's image beside its headline and the rows in two columns below. Phones use one column.
+- `/trending` opens with the same block and continues with numbered rows. Colors and corners come from the design tokens, so all presets work.
 
 ## Consequences
 
