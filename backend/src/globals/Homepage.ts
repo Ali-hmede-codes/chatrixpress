@@ -70,16 +70,32 @@ export const Homepage: GlobalConfig = {
       },
     },
     {
-      name: 'topBarSource',
-      type: 'select',
-      label: 'مصدر شريط «آخر الأخبار» العلوي',
-      required: true,
-      defaultValue: 'both',
-      options: HOMEPAGE_TICKER_SOURCE_OPTIONS,
-      admin: {
-        description:
-          'اختر ما يظهر في الشريط المتحرك أعلى الصفحة: الأخبار العاجلة من تبويب الأخبار العاجلة، أو آخر المقالات المنشورة، أو الاثنين معًا.',
-      },
+      type: 'collapsible',
+      label: 'شريط «آخر الأخبار» العلوي',
+      fields: [
+        {
+          name: 'topBarEnabled',
+          type: 'checkbox',
+          label: 'إظهار الشريط في الصفحة الرئيسية',
+          defaultValue: true,
+          admin: {
+            description: 'أوقفه لإخفاء الشريط المتحرك أعلى الصفحة. لا يؤثر على شريط «على مدار الساعة».',
+          },
+        },
+        {
+          name: 'topBarSource',
+          type: 'select',
+          label: 'مصدر الأخبار',
+          required: true,
+          defaultValue: 'both',
+          options: HOMEPAGE_TICKER_SOURCE_OPTIONS,
+          admin: {
+            condition: (data) => data?.topBarEnabled !== false,
+            description:
+              'اختر ما يظهر في الشريط: الأخبار العاجلة من تبويب الأخبار العاجلة، أو آخر المقالات المنشورة، أو الاثنين معًا.',
+          },
+        },
+      ],
     },
     {
       type: 'collapsible',

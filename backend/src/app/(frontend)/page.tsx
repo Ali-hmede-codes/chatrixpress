@@ -413,13 +413,15 @@ export default async function HomePage() {
       <main id="main" tabIndex={-1} className="site-container home-page">
         <h1 className="sr-only">{site.siteName}</h1>
 
-        <NewsTickerBar
-          articles={topBarArticles}
-          breakingIds={topBarBreakingIds}
-          manualBreaking={topBarManualItems}
-          timeZone={timeZone}
-          label={topBarVisibility.topBarLabel}
-        />
+        {homepage?.topBarEnabled !== false ? (
+          <NewsTickerBar
+            articles={topBarArticles}
+            breakingIds={topBarBreakingIds}
+            manualBreaking={topBarManualItems}
+            timeZone={timeZone}
+            label={topBarVisibility.topBarLabel}
+          />
+        ) : null}
 
         {main ? (
           topLayout === 'leadListCards' ? (

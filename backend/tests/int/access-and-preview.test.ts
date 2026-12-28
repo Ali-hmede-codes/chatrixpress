@@ -1467,6 +1467,32 @@ describe('manual breaking headlines', () => {
     }
   })
 
+  it('hides only the top آخر الأخبار bar when its switch is off', async () => {
+    const saved = (await api('/api/globals/homepage?depth=0')).body as Json
+    const save = (body: Json, token = admin.token) =>
+      api('/api/globals/homepage', { method: 'POST', token, body })
+    const topBar = 'class="news-ticker-bar"'
+    const sideBox = 'class="news-ticker news-ticker-rail"'
+    try {
+      const on = { topBarEnabled: true, topBarSource: 'both', tickerEnabled: true, tickerSource: 'both' }
+      expect((await save(on)).status).toBe(200)
+      const shown = (await html('/')).text
+      expect(shown).toContain(topBar)
+      expect(shown).toContain(sideBox)
+
+      expect((await save({ topBarEnabled: false }, authorA.token)).status).toBe(403)
+      expect((await save({ topBarEnabled: false })).status).toBe(200)
+      const hidden = (await html('/')).text
+      expect(hidden).not.toContain(topBar)
+      expect(hidden).toContain(sideBox)
+    } finally {
+      const { topBarEnabled, topBarSource, tickerEnabled, tickerSource } = saved
+      expect(
+        (await save({ topBarEnabled, topBarSource, tickerEnabled, tickerSource })).status,
+      ).toBe(200)
+    }
+  })
+
   it('lets an author add, edit, and delete a breaking headline from the manager block', async () => {
     const originalResponse = await api('/api/globals/breaking-news?depth=0')
     const originalItems = (originalResponse.body?.items as Json[] | undefined) ?? []

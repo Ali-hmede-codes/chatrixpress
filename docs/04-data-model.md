@@ -373,6 +373,7 @@ All globals: public read; update admin only; Arabic labels. Do not enable drafts
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `showBreaking` | checkbox, default true | no | Master switch for manual breaking headlines and article-derived "عاجل" markers when the `breaking` flag is on. Each bar's source select below controls whether its content comes from breaking news, latest articles, or both. |
+| `topBarEnabled` | checkbox, default on | no | Shows or hides the animated top **آخر الأخبار** bar; the **على مدار الساعة** box has its own `tickerEnabled`. Migration `20261227_232158_add_top_bar_switch`. |
 | `topBarSource` | select, required, default `both` | yes | Source for the animated top **آخر الأخبار** bar: `breakingOnly` (manual breaking headlines only), `latestOnly` (latest articles only), or `both`. Selects the label "الأخبار العاجلة" for breaking-only. |
 | `tickerSource` | select, required, default `both` | yes | Source for the **على مدار الساعة** rail: `breakingOnly`, `latestOnly`, or `both`. Added with `topBarSource` by migration `20261223_121600_add_homepage_ticker_sources`. |
 | `tickerEnabled`, `tickerTitle`, `tickerStyle`, `tickerOrder`, `tickerLimit`, `tickerHighlightBreaking`, `tickerShowTime` | mixed, all with defaults | no | Look and behavior of the **على مدار الساعة** box (ADR-0032): on/off, title (max 40), `timeline`/`box`/`simple`, `breakingFirst`/`newestFirst`, 3 to 12 rows (default 8), highlight of the newest breaking item, time. Added by migration `20261225_145417_add_ticker_box_settings`. |
