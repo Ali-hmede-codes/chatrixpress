@@ -3,16 +3,30 @@
 import { useAuth, useConfig } from '@payloadcms/ui'
 import { useEffect, useState } from 'react'
 
+import { AttachmentPreview, BreakingNewsForm, type Attachment, type BreakingNewsValues } from './BreakingNewsForm'
+
 type QuickNewsRow = {
   id: string
   headline: string
   url: string | null
   addedAt: string | null
+  breaking: boolean
+  attachment: Attachment | null
 }
 
 type ApiError = { error?: unknown }
 
 const QUICK_NEWS_TTL_MS = 24 * 60 * 60 * 1000
+
+function readAttachment(record: Record<string, unknown>): Attachment | null {
+  for (const type of ['video', 'image'] as const) {
+    const file = record[type] as { id?: number; url?: string; thumbnailURL?: string } | null
+    if (file && typeof file === 'object' && file.id && file.url) {
+      return { type, id: file.id, url: file.thumbnailURL || file.url }
+    }
+  }
+  return null
+}
 
 function normalizeRows(value: unknown): QuickNewsRow[] {
   if (!Array.isArray(value)) return []
@@ -29,6 +43,8 @@ function normalizeRows(value: unknown): QuickNewsRow[] {
           headline,
           url: typeof record.url === 'string' && record.url.trim() ? record.url.trim() : null,
           addedAt: typeof record.addedAt === 'string' ? record.addedAt : null,
+          breaking: record.breaking !== false,
+          attachment: readAttachment(record),
         },
       ]
     })
@@ -61,7 +77,7 @@ async function readError(response: Response): Promise<string> {
 }
 
 /**
- * One self-contained block for breaking news: add, edit and delete rows.
+ * One self-contained block for quick headlines, breaking or normal: add, edit and delete rows.
  * Every action posts immediately and reloads the saved admin document, so the
  * hidden items field (and the homepage cache) always stay in sync.
  *
@@ -78,19 +94,15 @@ export function BreakingNewsQuickAdd() {
   const [items, setItems] = useState<QuickNewsRow[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
-  const [headline, setHeadline] = useState('')
-  const [url, setUrl] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [editHeadline, setEditHeadline] = useState('')
-  const [editUrl, setEditUrl] = useState('')
 
   useEffect(() => {
     let active = true
     async function loadItems() {
       try {
-        const response = await fetch(`${apiRoute}/globals/breaking-news?depth=0`, {
+        const response = await fetch(`${apiRoute}/globals/breaking-news?depth=1`, {
           credentials: 'include',
           cache: 'no-store',
         })
@@ -104,7 +116,7 @@ export function BreakingNewsQuickAdd() {
         setLoadError(
           loadFailure instanceof Error && loadFailure.message
             ? loadFailure.message
-            : 'تعذّر تحميل الأخبار العاجلة الحالية.',
+            : 'تعذّر تحميل الأخبار الحالية.',
         )
       } finally {
         if (active) setLoading(false)
@@ -116,9 +128,8 @@ export function BreakingNewsQuickAdd() {
     }
   }, [apiRoute])
 
-  async function postAction(path: string, body: Record<string, unknown>): Promise<boolean> {
-    setBusy(true)
-    setError('')
+  /** Resolves to an error message, or null after a save (the page then reloads). */
+  async function postAction(path: string, body: Record<string, unknown>): Promise<string | null> {
     try {
       const response = await fetch(`${apiRoute}/breaking-news/${path}`, {
         method: 'POST',
@@ -126,63 +137,34 @@ export function BreakingNewsQuickAdd() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
-      if (!response.ok) {
-        setError(await readError(response))
-        setBusy(false)
-        return false
-      }
-      return true
+      if (!response.ok) return await readError(response)
     } catch {
-      setError('تعذّر الاتصال بالخادم. حاول مرة أخرى.')
-      setBusy(false)
-      return false
+      return 'تعذّر الاتصال بالخادم. حاول مرة أخرى.'
     }
+    window.location.reload()
+    return null
   }
 
-  async function submitAdd() {
-    const cleanHeadline = headline.trim()
-    if (!cleanHeadline) {
-      setError('اكتب نص الخبر العاجل أولًا.')
-      return
-    }
-    const ok = await postAction('quick-add', {
-      headline: cleanHeadline,
-      url: url.trim() || undefined,
-    })
-    if (ok) window.location.reload()
-  }
-
-  function startEditing(item: QuickNewsRow) {
-    setEditingId(item.id)
-    setEditHeadline(item.headline)
-    setEditUrl(item.url || '')
-    setError('')
-  }
-
-  function cancelEditing() {
-    setEditingId(null)
-    setEditHeadline('')
-    setEditUrl('')
-  }
-
-  async function submitEdit(id: string) {
-    const cleanHeadline = editHeadline.trim()
-    if (!cleanHeadline) {
-      setError('اكتب نص الخبر العاجل أولًا.')
-      return
-    }
-    const ok = await postAction('quick-update', {
+  function save(path: string, values: BreakingNewsValues, id?: string) {
+    const { attachment, headline, url, breaking } = values
+    return postAction(path, {
       id,
-      headline: cleanHeadline,
-      url: editUrl.trim() || undefined,
+      headline,
+      url: url || undefined,
+      breaking,
+      image: attachment?.type === 'image' ? attachment.id : null,
+      video: attachment?.type === 'video' ? attachment.id : null,
     })
-    if (ok) window.location.reload()
   }
 
   async function handleDelete(id: string) {
-    if (!window.confirm('هل تريد حذف هذا الخبر العاجل؟')) return
-    const ok = await postAction('quick-delete', { id })
-    if (ok) window.location.reload()
+    if (!window.confirm('هل تريد حذف هذا الخبر؟')) return
+    setBusy(true)
+    setError('')
+    const failure = await postAction('quick-delete', { id })
+    if (failure === null) return
+    setError(failure)
+    setBusy(false)
   }
 
   return (
@@ -190,8 +172,8 @@ export function BreakingNewsQuickAdd() {
       <div className="cp-breaking__head">
         <h2 id="cp-breaking-quick-add-title">إدارة الأخبار العاجلة</h2>
         <p>
-          أضف خبرًا جديدًا أو عدّل/احذف الأخبار الحالية. يظهر الخبر في الشريطين حسب إعدادات
-          الصفحة الرئيسية، ويُحذف تلقائيًا بعد 24 ساعة.
+          اختر «عاجل» أو «خبر عادي»، واكتب النص، وأضف صورة أو فيديو إن أردت. يظهر الخبر في
+          الشريطين حسب إعدادات الصفحة الرئيسية، ويُحذف تلقائيًا بعد 24 ساعة.
         </p>
         {user?.role === 'admin' ? (
           <p>
@@ -202,54 +184,12 @@ export function BreakingNewsQuickAdd() {
         ) : null}
       </div>
 
-      <div className="cp-breaking__form" role="group" aria-label="إضافة خبر عاجل">
-        <label className="cp-breaking__field">
-          <span>نص الخبر</span>
-          <input
-            type="text"
-            value={headline}
-            onChange={(event) => setHeadline(event.target.value)}
-            placeholder="عاجل: ..."
-            maxLength={220}
-            disabled={busy}
-            autoComplete="off"
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                void submitAdd()
-              }
-            }}
-          />
-        </label>
-        <label className="cp-breaking__field">
-          <span>الرابط (اختياري)</span>
-          <input
-            type="text"
-           
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            placeholder="/article/... or https://..."
-            maxLength={500}
-            disabled={busy}
-            autoComplete="off"
-            dir="ltr"
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                void submitAdd()
-              }
-            }}
-          />
-        </label>
-        <button
-          type="button"
-          className="cp-breaking__action cp-breaking__action--primary"
-          disabled={busy}
-          onClick={() => void submitAdd()}
-        >
-          {busy ? 'جارٍ الحفظ…' : 'إضافة فورًا'}
-        </button>
-      </div>
+      <BreakingNewsForm
+        apiRoute={apiRoute}
+        label="إضافة خبر"
+        submitLabel="إضافة فورًا"
+        onSubmit={(values) => save('quick-add', values)}
+      />
 
       {error ? (
         <p className="cp-breaking__error" role="alert">
@@ -259,7 +199,7 @@ export function BreakingNewsQuickAdd() {
 
       <div className="cp-breaking__existing">
         <div className="cp-breaking__existing-head">
-          <h3>الأخبار العاجلة الحالية</h3>
+          <h3>الأخبار الحالية</h3>
           {!loading && !loadError ? (
             <span>{items.length > 0 ? `${items.length} أخبار نشطة` : ''}</span>
           ) : null}
@@ -272,7 +212,7 @@ export function BreakingNewsQuickAdd() {
           </p>
         ) : null}
         {!loading && !loadError && items.length === 0 ? (
-          <p className="cp-breaking__empty">لا توجد أخبار عاجلة حالية.</p>
+          <p className="cp-breaking__empty">لا توجد أخبار حالية.</p>
         ) : null}
 
         {!loading && !loadError && items.length > 0 ? (
@@ -282,69 +222,21 @@ export function BreakingNewsQuickAdd() {
               return (
                 <li key={item.id} className="cp-breaking__item">
                   {isEditing ? (
-                    <div
-                      className="cp-breaking__edit"
-                      role="group"
-                      aria-label="تعديل الخبر العاجل"
-                    >
-                      <label className="cp-breaking__field">
-                        <span>نص الخبر</span>
-                        <input
-                          type="text"
-                          value={editHeadline}
-                          onChange={(event) => setEditHeadline(event.target.value)}
-                          maxLength={220}
-                          disabled={busy}
-                          autoFocus
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter') {
-                              event.preventDefault()
-                              void submitEdit(item.id)
-                            }
-                          }}
-                        />
-                      </label>
-                      <label className="cp-breaking__field">
-                        <span>الرابط (اختياري)</span>
-                        <input
-                          type="text"
-                         
-                          value={editUrl}
-                          onChange={(event) => setEditUrl(event.target.value)}
-                          placeholder="/article/... or https://..."
-                          maxLength={500}
-                          disabled={busy}
-                          dir="ltr"
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter') {
-                              event.preventDefault()
-                              void submitEdit(item.id)
-                            }
-                          }}
-                        />
-                      </label>
-                      <div className="cp-breaking__item-actions">
-                        <button
-                          type="button"
-                          className="cp-breaking__action cp-breaking__action--primary"
-                          disabled={busy}
-                          onClick={() => void submitEdit(item.id)}
-                        >
-                          {busy ? 'جارٍ الحفظ…' : 'حفظ التعديل'}
-                        </button>
-                        <button
-                          type="button"
-                          className="cp-breaking__action"
-                          onClick={cancelEditing}
-                          disabled={busy}
-                        >
-                          إلغاء
-                        </button>
-                      </div>
-                    </div>
+                    <BreakingNewsForm
+                      apiRoute={apiRoute}
+                      initial={{ ...item, url: item.url ?? '' }}
+                      label="تعديل الخبر"
+                      submitLabel="حفظ التعديل"
+                      onSubmit={(values) => save('quick-update', values, item.id)}
+                      onCancel={() => setEditingId(null)}
+                    />
                   ) : (
                     <>
+                      {item.attachment ? <AttachmentPreview {...item.attachment} /> : null}
                       <div className="cp-breaking__item-copy">
+                        <span className={`cp-breaking__tag${item.breaking ? ' is-breaking' : ''}`}>
+                          {item.breaking ? 'عاجل' : 'خبر عادي'}
+                        </span>
                         <strong>{item.headline}</strong>
                         <div className="cp-breaking__item-meta">
                           {item.url ? <span dir="ltr">{item.url}</span> : <span>بدون رابط</span>}
@@ -355,7 +247,10 @@ export function BreakingNewsQuickAdd() {
                         <button
                           type="button"
                           className="cp-breaking__action"
-                          onClick={() => startEditing(item)}
+                          onClick={() => {
+                            setEditingId(item.id)
+                            setError('')
+                          }}
                           disabled={busy}
                         >
                           تعديل

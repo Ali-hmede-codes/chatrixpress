@@ -15,6 +15,7 @@ import {
   filterActiveQuickNewsRows,
   isQuickNewsExpired,
   normalizeQuickNewsItems,
+  quickNewsMedia,
   sortQuickNewsNewestFirst,
   stampQuickNewsAddedAt,
 } from '../../src/features/quick-news/lib'
@@ -24,6 +25,44 @@ import {
 } from '../../src/features/quick-news/sources'
 
 describe('quick ticker and breaking items', () => {
+  const plain = { href: null, breaking: true, media: null, addedAt: null }
+
+  it('treats headlines as breaking unless the editor chose a normal one', () => {
+    const rows = [undefined, null, true, false].map((breaking, id) => ({ id, headline: 'خبر', breaking }))
+    expect(normalizeQuickNewsItems(rows, 'breaking').map((item) => item.breaking)).toEqual([
+      true, true, true, false,
+    ])
+  })
+
+  it('finds the one image or video of a headline', () => {
+    const image = { id: 1, url: '/api/media/file/a.jpg' }
+    const video = { id: 2, url: '/api/videos/file/a.mp4', mimeType: 'video/mp4' }
+    const youtube = 'https://youtu.be/dQw4w9WgXcQ'
+    expect(quickNewsMedia({ image })).toEqual({ type: 'image', image })
+    expect(quickNewsMedia({ video, url: youtube })).toMatchObject({
+      type: 'video',
+      linked: false,
+      video: { provider: 'direct', sourceUrl: video.url },
+    })
+    expect(quickNewsMedia({ url: youtube })).toMatchObject({
+      type: 'video',
+      linked: true,
+      video: { provider: 'youtube' },
+    })
+    // An uploaded image wins, and the link stays a normal link.
+    expect(quickNewsMedia({ image, url: youtube })?.type).toBe('image')
+    // Bare ids (depth 0) and deleted files are not media.
+    expect(quickNewsMedia({ image: 1, video: null, url: '/article/7' })).toBeNull()
+  })
+
+  it('plays a video link instead of leaving the site', () => {
+    const rows = [{ id: 'v', headline: 'فيديو', url: 'https://vimeo.com/123456' }]
+    expect(normalizeQuickNewsItems(rows, 'breaking')[0]).toMatchObject({
+      href: null,
+      media: { type: 'video', linked: true },
+    })
+  })
+
   it('keeps safe optional links, skips empty rows, and ignores unsafe URLs', () => {
     expect(
       normalizeQuickNewsItems(
@@ -36,9 +75,9 @@ describe('quick ticker and breaking items', () => {
         'breaking',
       ),
     ).toEqual([
-      { id: 'breaking-a', title: 'خبر عاجل', href: 'https://example.com/x', addedAt: null },
-      { id: 'breaking-b', title: 'خبر بدون رابط', href: null, addedAt: null },
-      { id: 'breaking-c', title: 'رابط غير آمن', href: null, addedAt: null },
+      { ...plain, id: 'breaking-a', title: 'خبر عاجل', href: 'https://example.com/x' },
+      { ...plain, id: 'breaking-b', title: 'خبر بدون رابط' },
+      { ...plain, id: 'breaking-c', title: 'رابط غير آمن' },
     ])
     expect(normalizeQuickNewsItems(null, 'ticker')).toEqual([])
   })
@@ -264,6 +303,62 @@ describe('instant breaking-news endpoint', () => {
     expect(items[0]).toMatchObject({ headline: 'عاجل جديد', url: '/trending' })
     expect(typeof items[0]?.addedAt).toBe('string')
     expect(items[1]).toEqual(original)
+  })
+
+  describe('type and attachment', () => {
+    const saved = { id: 'a', headline: 'خبر', url: null, breaking: false, image: 5, video: null }
+
+    async function send(handler: typeof quickAddBreakingNews, body: unknown, fileExists = true) {
+      const state: { items?: Array<Record<string, unknown>>; looked?: unknown } = {}
+      const response = await handler({
+        user: { id: 2, role: 'author' },
+        json: async () => body,
+        payload: {
+          findGlobal: async () => ({ items: [saved] }),
+          findByID: async ({ collection, id }: Record<string, unknown>) => {
+            state.looked = [collection, id]
+            return fileExists ? { id } : null
+          },
+          updateGlobal: async (args: { data: { items: Array<Record<string, unknown>> } }) => {
+            state.items = args.data.items
+          },
+        },
+      } as never)
+      return { status: response.status, item: state.items?.[0], looked: state.looked }
+    }
+
+    it('adds breaking text by default, and a normal headline with a file when asked', async () => {
+      const text = await send(quickAddBreakingNews, { headline: 'نص' })
+      expect(text.item).toMatchObject({ headline: 'نص', breaking: true })
+      const image = await send(quickAddBreakingNews, { headline: 'صورة', breaking: false, image: 7 })
+      expect(image).toMatchObject({
+        status: 201,
+        looked: ['media', 7],
+        item: { breaking: false, image: 7, video: null },
+      })
+      const video = await send(quickAddBreakingNews, { headline: 'فيديو', video: '8', image: null })
+      expect(video).toMatchObject({ looked: ['videos', 8], item: { video: 8, image: null } })
+    })
+
+    it('rejects bad values, both files at once, and files that no longer exist', async () => {
+      for (const extra of [{ breaking: 'no' }, { image: 'x' }, { video: -1 }, { image: 1, video: 2 }]) {
+        const result = await send(quickAddBreakingNews, { headline: 'خبر', ...extra })
+        expect(result.status, JSON.stringify(extra)).toBe(400)
+      }
+      const gone = await send(quickAddBreakingNews, { headline: 'خبر', image: 9 }, false)
+      expect(gone).toMatchObject({ status: 400, item: undefined })
+    })
+
+    it('keeps what an edit leaves out, replaces the file, and removes it with null', async () => {
+      const edit = (extra: object) =>
+        send(updateBreakingNewsItem, { id: 'a', headline: 'معدل', ...extra })
+      expect((await edit({})).item).toMatchObject({ breaking: false, image: 5 })
+      expect((await edit({ video: 3 })).item).toMatchObject({ image: null, video: 3 })
+      expect((await edit({ image: null, breaking: true })).item).toMatchObject({
+        image: null,
+        breaking: true,
+      })
+    })
   })
 
   it('lets an author edit a headline while preserving its original addedAt timestamp', async () => {

@@ -1,9 +1,13 @@
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 
+import type { QuickNewsItem } from '@/features/quick-news/lib'
 import type { TickerEntry, TickerSettings } from '@/features/quick-news/ticker'
 import { formatClockTime, formatDayMonth, toIsoString } from '@/lib/format'
 import type { AnyDoc } from '@/lib/public'
 import { articlePath } from '@/lib/urls'
+import { quickNewsMediaLabel, quickNewsMediaView, QuickNewsThumb } from './QuickNewsMedia'
+import { QuickNewsMediaButton, type QuickNewsMediaView } from './QuickNewsMediaButton'
 
 type TickerRow = {
   id: string
@@ -11,16 +15,20 @@ type TickerRow = {
   href: string | null
   iso: string | null
   breaking: boolean
+  /** Set when a manual headline has an image or video. */
+  media: { item: QuickNewsItem; view: QuickNewsMediaView } | null
 }
 
 function toRow(entry: TickerEntry<AnyDoc>): TickerRow {
   if (entry.kind === 'headline') {
+    const view = quickNewsMediaView(entry.item)
     return {
       id: entry.item.id,
       title: entry.item.title,
       href: entry.item.href,
       iso: toIsoString(entry.item.addedAt),
-      breaking: true,
+      breaking: entry.breaking,
+      media: view ? { item: entry.item, view } : null,
     }
   }
   return {
@@ -29,6 +37,7 @@ function toRow(entry: TickerEntry<AnyDoc>): TickerRow {
     href: articlePath(entry.article),
     iso: toIsoString(entry.article.publishedAt),
     breaking: entry.breaking,
+    media: null,
   }
 }
 
@@ -61,6 +70,40 @@ function TickerRowContent({
         {row.title}
       </span>
     </>
+  )
+}
+
+/** The headline opens its link; without one it opens its own image or video. */
+function TickerRowBody({ row, children }: { row: TickerRow; children: ReactNode }) {
+  const { media } = row
+  const text = row.href ? (
+    <Link href={row.href} className="news-ticker-link">
+      {children}
+    </Link>
+  ) : (
+    <span className="news-ticker-link news-ticker-link-static">{children}</span>
+  )
+  if (!media) return text
+
+  const label = quickNewsMediaLabel(media.view)
+  const thumb = <QuickNewsThumb item={media.item} />
+  return row.href ? (
+    <>
+      {text}
+      <QuickNewsMediaButton
+        view={media.view}
+        className="news-ticker-thumb"
+        label={`${label}: ${row.title}`}
+      >
+        {thumb}
+      </QuickNewsMediaButton>
+    </>
+  ) : (
+    <QuickNewsMediaButton view={media.view} className="news-ticker-link">
+      {children}
+      <span className="news-ticker-thumb">{thumb}</span>
+      <span className="sr-only">{label}</span>
+    </QuickNewsMediaButton>
   )
 }
 
@@ -103,32 +146,23 @@ export function NewsTicker({
       </div>
 
       <ol className="news-ticker-list">
-        {rows.map((row) => {
-          const content = (
-            <TickerRowContent
-              row={row}
-              time={
-                settings.showTime && row.iso ? timeLabel(row.iso, now, timeZone) : null
-              }
-            />
-          )
-          return (
-            <li
-              key={row.id}
-              className={`news-ticker-row${row.breaking ? ' is-breaking' : ''}${
-                row.id === highlightId ? ' is-highlighted' : ''
-              }`}
-            >
-              {row.href ? (
-                <Link href={row.href} className="news-ticker-link">
-                  {content}
-                </Link>
-              ) : (
-                <span className="news-ticker-link news-ticker-link-static">{content}</span>
-              )}
-            </li>
-          )
-        })}
+        {rows.map((row) => (
+          <li
+            key={row.id}
+            className={`news-ticker-row${row.breaking ? ' is-breaking' : ''}${
+              row.id === highlightId ? ' is-highlighted' : ''
+            }${row.media ? ' has-media' : ''}`}
+          >
+            <TickerRowBody row={row}>
+              <TickerRowContent
+                row={row}
+                time={
+                  settings.showTime && row.iso ? timeLabel(row.iso, now, timeZone) : null
+                }
+              />
+            </TickerRowBody>
+          </li>
+        ))}
       </ol>
     </section>
   )

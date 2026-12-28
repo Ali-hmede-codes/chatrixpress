@@ -131,3 +131,4 @@ Do not silently change a **Decided** item. Add an ADR that supersedes the old on
 - [`adr/0032-configurable-around-the-clock-box.md`](adr/0032-configurable-around-the-clock-box.md)
 - [`adr/0033-outgoing-webhooks.md`](adr/0033-outgoing-webhooks.md)
 - [`adr/0034-automatic-and-manual-trending.md`](adr/0034-automatic-and-manual-trending.md)
+- [`adr/0035-normal-headlines-and-headline-media.md`](adr/0035-normal-headlines-and-headline-media.md)

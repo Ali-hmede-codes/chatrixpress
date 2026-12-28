@@ -1,12 +1,12 @@
 # 25 - Webhooks: send breaking news and new articles to other systems
 
-**Status:** Implemented 26 Dec 2026 ([ADR-0033](adr/0033-outgoing-webhooks.md)).
+**Status:** Implemented 26 Dec 2026 ([ADR-0033](adr/0033-outgoing-webhooks.md)). Normal headlines, images and videos added 28 Dec 2026 ([ADR-0035](adr/0035-normal-headlines-and-headline-media.md)).
 **Code:** `backend/src/features/webhooks/`, `backend/src/components/admin/WebhookPanel.tsx`.
 **Related:** [`04-data-model.md`](04-data-model.md), [`05-permissions.md`](05-permissions.md), [`11-security.md`](11-security.md), [`12-configuration-and-env.md`](12-configuration-and-env.md).
 
 ## 1. What it does
 
-When an editor adds a breaking headline or publishes an article, the site sends it to every URL you added, usually within about 5 seconds. Your system receives a normal HTTPS `POST` with JSON and does what it wants with it, for example sending it on WhatsApp.
+When an editor adds a headline (**عاجل** or normal, with or without an image or video) or publishes an article, the site sends it to every URL you added, usually within about 5 seconds. Your system receives a normal HTTPS `POST` with JSON and does what it wants with it, for example sending it on WhatsApp.
 
 Any software that can receive a web request works: your own code, n8n, Make, Zapier, and so on. Nothing needs to be installed in it, and it never needs a login to the site.
 
@@ -22,7 +22,7 @@ Add one record per system; each has its own key, settings and log.
 | Setting | Meaning |
 | --- | --- |
 | مفعّل | Turn off to stop sending without deleting. Waiting messages are cancelled. |
-| إرسال الأخبار العاجلة | Send new headlines from the breaking news page |
+| إرسال الأخبار العاجلة | Send new headlines from the breaking news page, both **عاجل** and normal ones |
 | إرسال المقالات الجديدة | Send newly published articles |
 
 The same page shows the last 20 messages with their result and an **إعادة الإرسال** button. The log keeps 30 days.
@@ -63,23 +63,86 @@ New article:
 }
 ```
 
-Breaking news uses the same shape with `"type": "breaking_news.created"` and a smaller `data`: `id`, `title`, `url` and `publishedAt`.
+Headline from the breaking news page, here with an image:
 
-- **`text` is a finished message.** For WhatsApp you can send it as it is. Breaking news starts with «عاجل:».
-- `url`, `excerpt`, `imageUrl`, `category` and `author` can be `null`. A breaking headline often has no link.
+```json
+{
+  "id": "msg_7b1d0c52-3f0e-4c55-8a51-1f1f0b6f9a10",
+  "type": "breaking_news.created",
+  "test": false,
+  "createdAt": "2026-12-28T12:00:00.000Z",
+  "site": { "name": "اسم الموقع", "url": "https://news.example/" },
+  "text": "عاجل: نص الخبر",
+  "data": {
+    "id": "6771f0c2a1b2c3d4e5f60718",
+    "title": "نص الخبر",
+    "url": null,
+    "breaking": true,
+    "mediaType": "image",
+    "mediaUrl": "https://news.example/api/media/file/photo-1400x933.jpg",
+    "mediaMimeType": "image/jpeg",
+    "mediaSize": 214530,
+    "publishedAt": "2026-12-28T12:00:00.000Z"
+  }
+}
+```
+
+| Key in `data` | Meaning |
+| --- | --- |
+| `breaking` | `true` for **عاجل**, `false` for a normal headline. The type is `breaking_news.created` for both |
+| `mediaType` | `"text"`, `"image"` or `"video"` |
+| `mediaUrl` | Public link to the image or video file, or `null` when there is no file to download |
+| `mediaMimeType` | Such as `image/jpeg` or `video/mp4`, or `null` |
+| `mediaSize` | File size in bytes, or `null` when unknown |
+| `url` | The link the editor added, or `null` |
+
+The four cases:
+
+| The editor added | `mediaType` | `mediaUrl` |
+| --- | --- | --- |
+| Text only | `text` | `null` |
+| An image | `image` | Link to the image |
+| A video file, or a direct `.mp4`, `.webm` or `.ogg` link | `video` | Link to the video |
+| A YouTube or Vimeo link | `video` | `null`. The link is in `url` and already inside `text` |
+
+- **`text` is a finished message.** For WhatsApp you can send it as it is. It starts with «عاجل:» only when the news is breaking, so do not add that word yourself.
+- `url`, `excerpt`, `imageUrl`, `category` and `author` can be `null`. A headline often has no link.
 - `test` is `true` only for the test button. Do not forward those to readers.
 - New keys may be added later, so ignore keys you do not know.
 
 **Your answer:** reply with any `2xx` status within 10 seconds. Save the message first and send WhatsApp afterwards, so a slow WhatsApp call does not look like a failure.
 
+### Handle text, images and videos
+
+One rule covers every message: **if there is a `mediaUrl`, send that file with `text` as its caption. Otherwise send `text`.**
+
+```js
+const { text, data } = event
+if (data.mediaUrl) {
+  // data.mediaType is "image" or "video"
+  await sendFile({ type: data.mediaType, link: data.mediaUrl, caption: text })
+} else {
+  await sendText(text)
+}
+
+// Only if you treat urgent news differently:
+if (data.breaking) await notifyEveryone(text)
+```
+
+`sendFile`, `sendText` and `notifyEveryone` stand for your own functions. Articles have no `mediaUrl`, so they go out as text; use their `imageUrl` if you want the cover. `data.breaking` exists in both message types.
+
+- **Check the format and size before sending to WhatsApp.** Its Cloud API takes JPEG or PNG images up to 5 MB and MP4 videos up to 16 MB, while the site also accepts WebP and AVIF images, WebM and Ogg videos, and videos up to 200 MB. Use `mediaMimeType` and `mediaSize`: convert the file, or send `text` with the link in `mediaUrl`. Editors avoid this by uploading JPG and short MP4 files. Check the [current limits](https://developers.facebook.com/docs/whatsapp/cloud-api/reference/media) of the service you use.
+- The file is public and needs no login. It stays available after the headline leaves the site, until an admin deletes it from the library.
+- If you received headlines before 28 Dec 2026, your code keeps working. The new part is that normal headlines arrive too, with `breaking: false`. To forward only urgent news, stop when `type` is `breaking_news.created` and `data.breaking` is `false`.
+
 ### When a message is sent
 
 | Action | Sent? |
 | --- | --- |
-| Breaking headline added | Yes |
+| Headline added, **عاجل** or normal | Yes, with its image or video |
 | Article published, directly or by a scheduled publish | Yes, once |
 | Article published with a future date | Yes, when that date arrives |
-| Published article or headline edited | No. If it was not sent yet, the corrected text goes out |
+| Published article or headline edited, including changing it to **عاجل** or adding a file | No. If it was not sent yet, the corrected version goes out |
 | Article unpublished, then published again | No, it was already sent |
 | Article dated more than 24 hours ago | No, so imports do not flood your readers |
 | Article or headline removed before it was sent | No, it is cancelled |
@@ -134,7 +197,8 @@ createServer(async (request, response) => {
   const event = JSON.parse(body)
   if (event.test || seen.has(event.id)) return
   seen.add(event.id)
-  console.log(event.text) // send this on WhatsApp
+  // send this on WhatsApp: the file when there is one, with the text as caption
+  console.log(event.text, event.data.mediaUrl ?? '(no file)')
 }).listen(process.env.PORT || 4000)
 ```
 
@@ -157,7 +221,8 @@ if (abs(time() - (int) $time) > 300 || !hash_equals($expected, $sent)) {
 $event = json_decode($body, true);
 if (!$event['test']) {
     // 1. Skip $event['id'] if your database already has it.
-    // 2. Save $event['text'] and let a background job send it on WhatsApp.
+    // 2. Save $event['text'] and $event['data']['mediaUrl'] ?? null, and let a
+    //    background job send them on WhatsApp.
 }
 http_response_code(200);
 ```
@@ -188,13 +253,14 @@ def webhook():
         return "", 401
     event = request.get_json()
     if not event["test"]:
-        print(event["text"])  # send this on WhatsApp
+        # send this on WhatsApp: the file when there is one, with the text as caption
+        print(event["text"], event["data"].get("mediaUrl"))
     return "", 200
 ```
 
 ### n8n, Make and Zapier
 
-Create a **Webhook** trigger, copy its URL into the admin, and press **إرسال تجربة** so the tool learns the fields. Then connect `text` to the WhatsApp step and add a filter that stops when `test` is `true`. If the tool cannot check a signature, treat its long random URL as the secret: do not share it, and change it if it leaks.
+Create a **Webhook** trigger, copy its URL into the admin, and press **إرسال تجربة** so the tool learns the fields. Then connect `text` to the WhatsApp step and add a filter that stops when `test` is `true`. For images and videos, add a branch: when `data.mediaUrl` is not empty, use a WhatsApp media step with `data.mediaUrl` as the file and `text` as the caption. If the tool cannot check a signature, treat its long random URL as the secret: do not share it, and change it if it leaks.
 
 ## 5. Security
 
@@ -226,6 +292,7 @@ This also allows plain `http://`. From inside Docker, `localhost` is the app con
 | الرابط يشير إلى عنوان داخلي | See "Receiver on the same server" |
 | شهادة HTTPS غير صالحة | Renew or fix the certificate on your system |
 | مفتاح التوقيع غير صالح | `PAYLOAD_SECRET` changed. Press **مفتاح جديد** |
+| Text arrives but the image or video does not | Your system must send `data.mediaUrl` itself. Check that the link opens in a private browser window, and see the format and size limits in section 3 |
 | A message stays «في الانتظار» | It is waiting for the next try or a future publish date. Otherwise check that the app is running |
 
 ## 7. How it works inside

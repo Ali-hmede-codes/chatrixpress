@@ -5,6 +5,8 @@ import type { QuickNewsItem } from '@/features/quick-news/lib'
 import { formatClockTime, toIsoString } from '@/lib/format'
 import { articlePath } from '@/lib/urls'
 import type { AnyDoc } from '@/lib/public'
+import { QuickNewsMediaIcon, quickNewsMediaLabel, quickNewsMediaView } from './QuickNewsMedia'
+import { QuickNewsMediaButton, type QuickNewsMediaView } from './QuickNewsMediaButton'
 
 type NewsTickerBarItem = {
   id: string
@@ -13,6 +15,7 @@ type NewsTickerBarItem = {
   time: string
   iso: string | null
   breaking: boolean
+  media: QuickNewsMediaView | null
 }
 
 function TickerItem({
@@ -45,6 +48,16 @@ function TickerItem({
         >
           {content}
         </Link>
+      ) : item.media ? (
+        <QuickNewsMediaButton
+          view={item.media}
+          className="news-ticker-bar-link"
+          tabIndex={duplicate ? -1 : undefined}
+        >
+          {content}
+          <QuickNewsMediaIcon view={item.media} />
+          <span className="sr-only">{quickNewsMediaLabel(item.media)}</span>
+        </QuickNewsMediaButton>
       ) : (
         <span className="news-ticker-bar-link news-ticker-bar-link-static" dir="auto">
           {content}
@@ -62,18 +75,19 @@ function TickerItem({
 export function NewsTickerBar({
   articles,
   breakingIds = [],
-  manualBreaking = [],
+  headlines = [],
   timeZone,
   label = 'آخر الأخبار',
 }: {
   articles: AnyDoc[]
   breakingIds?: Array<string | number>
-  manualBreaking?: QuickNewsItem[]
+  /** Manual headlines, breaking or normal; they come before the articles. */
+  headlines?: QuickNewsItem[]
   timeZone?: string
   label?: string
 }) {
   const breakingSet = new Set(breakingIds.map((id) => String(id)))
-  const manualItems: NewsTickerBarItem[] = manualBreaking
+  const manualItems: NewsTickerBarItem[] = headlines
     .filter((item) => item && item.id && item.title)
     .map((item) => ({
       id: item.id,
@@ -81,7 +95,8 @@ export function NewsTickerBar({
       title: item.title,
       time: '',
       iso: null,
-      breaking: true,
+      breaking: item.breaking,
+      media: quickNewsMediaView(item),
     }))
   const articleItems: NewsTickerBarItem[] = articles
     .filter((article) => article && article.id && article.title)
@@ -95,6 +110,7 @@ export function NewsTickerBar({
         time,
         iso,
         breaking: breakingSet.has(String(article.id)),
+        media: null,
       }
     })
   const items = [...manualItems, ...articleItems].slice(0, 10)

@@ -96,7 +96,7 @@ async function currentContent(
   if (delivery.event === 'breaking_news.created') {
     const doc = await loose(payload).findGlobal({
       slug: 'breaking-news',
-      depth: 0,
+      depth: 1,
       overrideAccess: false,
     })
     const items = Array.isArray(doc?.items) ? (doc.items as AnyRecord[]) : []

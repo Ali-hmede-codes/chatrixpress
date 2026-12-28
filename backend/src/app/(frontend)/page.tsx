@@ -243,7 +243,8 @@ export default async function HomePage() {
     findGlobalDoc('homepage', 0),
     getAllCategories(),
     listPublicAuthors(4),
-    findGlobalDoc('breaking-news', 0),
+    // Depth 1 brings the image or video of each headline.
+    findGlobalDoc('breaking-news', 1),
   ])
 
   const now = new Date()
@@ -417,9 +418,13 @@ export default async function HomePage() {
           <NewsTickerBar
             articles={topBarArticles}
             breakingIds={topBarBreakingIds}
-            manualBreaking={topBarManualItems}
+            headlines={topBarManualItems}
             timeZone={timeZone}
-            label={topBarVisibility.topBarLabel}
+            label={
+              topBarManualItems.every((item) => item.breaking)
+                ? topBarVisibility.topBarLabel
+                : 'آخر الأخبار'
+            }
           />
         ) : null}
 

@@ -112,6 +112,59 @@ describe('webhook events', () => {
     expect(prefixed.data.url).toBeNull()
   })
 
+  it('marks a normal headline and adds no عاجل to its message', () => {
+    const { data, text } = breakingNewsEvent({ id: 'a', headline: 'خبر', breaking: false })
+    expect(text).toBe('خبر')
+    expect(data).toEqual({
+      id: 'a',
+      title: 'خبر',
+      url: null,
+      breaking: false,
+      mediaType: 'text',
+      mediaUrl: null,
+      mediaMimeType: null,
+      mediaSize: null,
+      publishedAt: null,
+    })
+  })
+
+  it('gives a downloadable file for images and videos', () => {
+    const image = {
+      id: 1,
+      url: '/api/media/file/a.jpg',
+      mimeType: 'image/jpeg',
+      filesize: 900,
+      sizes: { large: { url: '/api/media/file/a-1400.jpg', mimeType: 'image/jpeg', filesize: 400 } },
+    }
+    expect(breakingNewsEvent({ id: 'a', headline: 'خبر', image }).data).toMatchObject({
+      breaking: true,
+      mediaType: 'image',
+      mediaUrl: 'http://localhost:3000/api/media/file/a-1400.jpg',
+      mediaMimeType: 'image/jpeg',
+      mediaSize: 400,
+    })
+    // Small images have no 1400px copy.
+    const small = { ...image, sizes: { large: { url: null } } }
+    expect(breakingNewsEvent({ id: 'a', headline: 'خبر', image: small }).data).toMatchObject({
+      mediaUrl: 'http://localhost:3000/api/media/file/a.jpg',
+      mediaSize: 900,
+    })
+    const video = { id: 2, url: '/api/videos/file/a.mp4', mimeType: 'video/mp4', filesize: 5000 }
+    expect(breakingNewsEvent({ id: 'a', headline: 'خبر', video }).data).toMatchObject({
+      mediaType: 'video',
+      mediaUrl: 'http://localhost:3000/api/videos/file/a.mp4',
+      mediaMimeType: 'video/mp4',
+      mediaSize: 5000,
+    })
+  })
+
+  it('sends a YouTube video as a link, because there is no file to download', () => {
+    const url = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+    const { data, text } = breakingNewsEvent({ id: 'a', headline: 'خبر', url })
+    expect(text).toBe(`عاجل: خبر\n\n${url}`)
+    expect(data).toMatchObject({ url, mediaType: 'video', mediaUrl: null, mediaSize: null })
+  })
+
   it('wraps every event in the same envelope', () => {
     const body = JSON.parse(
       eventBody({

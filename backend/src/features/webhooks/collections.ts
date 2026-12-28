@@ -94,6 +94,10 @@ export const Webhooks: CollectionConfig = {
       type: 'checkbox',
       label: 'إرسال الأخبار العاجلة',
       defaultValue: true,
+      admin: {
+        description:
+          'كل خبر تضيفه من صفحة الأخبار العاجلة، عاجلًا كان أو عاديًا، مع صورته أو فيديوه.',
+      },
     },
     {
       name: 'sendArticles',

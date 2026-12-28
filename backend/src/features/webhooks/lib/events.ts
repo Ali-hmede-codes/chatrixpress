@@ -3,6 +3,7 @@
  * contract: add keys freely, but never rename or remove one.
  */
 
+import { isBreakingQuickNews, quickNewsMedia } from '../../quick-news/lib'
 import { absoluteMediaUrl, absoluteUrl, articlePath, type MediaLike } from '../../../lib/urls'
 
 export type WebhookEventType = 'breaking_news.created' | 'article.published'
@@ -75,14 +76,60 @@ export function articleEvent(article: AnyRecord): EventContent {
   }
 }
 
+type MediaData = {
+  mediaType: 'text' | 'image' | 'video'
+  /** A file the receiver can download; null for text and YouTube/Vimeo links. */
+  mediaUrl: string | null
+  mediaMimeType: string | null
+  /** Bytes, when known. */
+  mediaSize: number | null
+}
+
+function fileSize(value: unknown): number | null {
+  return typeof value === 'number' && value > 0 ? value : null
+}
+
+function mediaData(item: AnyRecord): MediaData {
+  const media = quickNewsMedia(item)
+  if (!media) return { mediaType: 'text', mediaUrl: null, mediaMimeType: null, mediaSize: null }
+  if (media.type === 'video') {
+    const { sourceUrl, mimeType } = media.video
+    return {
+      mediaType: 'video',
+      mediaUrl: sourceUrl ? absoluteUrl(sourceUrl) : null,
+      mediaMimeType: mimeType,
+      mediaSize: media.linked ? null : fileSize(record(item.video)?.filesize),
+    }
+  }
+  // The uncropped 1400px copy is lighter to send; small images only have the original.
+  const image = media.image as AnyRecord
+  const large = record(record(image.sizes)?.large)
+  const file = large?.url ? large : image
+  return {
+    mediaType: 'image',
+    mediaUrl: absoluteMediaUrl(file as MediaLike),
+    mediaMimeType: text(file.mimeType) || null,
+    mediaSize: fileSize(file.filesize),
+  }
+}
+
+/** Expects a row read as an anonymous visitor with depth 1. */
 export function breakingNewsEvent(item: AnyRecord): EventContent {
   const title = text(item.headline)
   const link = text(item.url)
   const url = link ? absoluteUrl(link) : null
+  const breaking = isBreakingQuickNews(item)
   return {
     type: 'breaking_news.created',
-    text: message([breakingTitle(title), url]),
-    data: { id: String(item.id), title, url, publishedAt: item.addedAt ?? null },
+    text: message([breaking ? breakingTitle(title) : title, url]),
+    data: {
+      id: String(item.id),
+      title,
+      url,
+      breaking,
+      ...mediaData(item),
+      publishedAt: item.addedAt ?? null,
+    },
   }
 }
 

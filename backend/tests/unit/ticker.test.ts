@@ -9,8 +9,8 @@ import {
 const at = (hour: number) => `2026-12-25T${String(hour).padStart(2, '0')}:00:00.000Z`
 
 const headlines = [
-  { id: 'breaking-a', title: 'عاجل أول', href: null, addedAt: at(9) },
-  { id: 'breaking-b', title: 'عاجل ثان', href: '/trending', addedAt: at(6) },
+  { id: 'breaking-a', title: 'عاجل أول', href: null, breaking: true, media: null, addedAt: at(9) },
+  { id: 'breaking-b', title: 'عاجل ثان', href: '/trending', breaking: true, media: null, addedAt: at(6) },
 ]
 const articles = [
   { id: 1, title: 'الأحدث', publishedAt: at(10) },
@@ -37,9 +37,22 @@ describe('على مدار الساعة row selection', () => {
     expect(ids('breakingFirst', 3)).toEqual(['breaking-a', 2, 'breaking-b'])
   })
 
+  it('lists a normal headline by time, after the breaking news', () => {
+    const entries = selectTickerEntries({
+      headlines: [{ ...headlines[0]!, breaking: false }, headlines[1]!],
+      articles: [],
+      breakingIds: [],
+      order: 'breakingFirst',
+      limit: 12,
+    })
+    expect(entries.map((entry) => entry.breaking)).toEqual([true, false])
+  })
+
   it('skips repeated and untitled articles and keeps headlines without a time on top', () => {
     const entries = selectTickerEntries({
-      headlines: [{ id: 'breaking-old', title: 'بلا وقت', href: null, addedAt: null }],
+      headlines: [
+        { id: 'breaking-old', title: 'بلا وقت', href: null, breaking: true, media: null, addedAt: null },
+      ],
       articles: [articles[0]!, articles[0]!, { id: 9, title: '', publishedAt: at(11) }],
       breakingIds: [],
       order: 'newestFirst',

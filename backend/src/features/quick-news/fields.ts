@@ -6,7 +6,10 @@ import {
 } from './lib'
 import { isSafeNavUrl } from '@/lib/validation'
 
-/** Shared fields for quick editorial headlines that do not need an article. */
+/**
+ * Shared fields for quick editorial headlines that do not need an article.
+ * A headline is text, plus at most one image or video (ADR-0035).
+ */
 export const quickNewsFields: Field[] = [
   {
     name: 'addedAt',
@@ -24,9 +27,27 @@ export const quickNewsFields: Field[] = [
     required: true,
     label: 'نص الخبر',
     maxLength: QUICK_NEWS_HEADLINE_MAX_LENGTH,
+  },
+  {
+    name: 'breaking',
+    type: 'checkbox',
+    label: 'عاجل',
+    defaultValue: true,
     admin: {
-      placeholder: 'عاجل: ...',
+      description: 'أوقفه للخبر العادي: يظهر في الشريطين بدون كلمة «عاجل».',
     },
+  },
+  {
+    name: 'image',
+    type: 'upload',
+    relationTo: 'media',
+    label: 'صورة (اختياري)',
+  },
+  {
+    name: 'video',
+    type: 'upload',
+    relationTo: 'videos' as never,
+    label: 'فيديو (اختياري)',
   },
   {
     name: 'url',
@@ -34,7 +55,7 @@ export const quickNewsFields: Field[] = [
     label: 'الرابط (اختياري)',
     maxLength: QUICK_NEWS_URL_MAX_LENGTH,
     admin: {
-      description: 'مسار داخلي يبدأ بـ / أو رابط https://. اتركه فارغًا لعرض النص فقط.',
+      description: 'مسار داخلي يبدأ بـ / أو رابط https://. رابط يوتيوب أو فيميو يظهر كفيديو.',
     },
     validate: (value: unknown) => {
       if (typeof value !== 'string' || !value.trim()) return true

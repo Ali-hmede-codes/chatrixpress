@@ -705,17 +705,79 @@ input#field-title {
   font-size: 13px;
 }
 
-.cp-breaking__form,
-.cp-breaking__edit {
+.cp-breaking__form {
   display: grid;
   width: 100%;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
-  align-items: end;
+  max-width: 760px;
+  gap: 16px;
+}
+
+.cp-breaking > :is(.cp-breaking__form, .cp-breaking__error) {
+  margin-top: 16px;
+}
+
+/* Two halves of one switch: «عاجل» or a normal headline. */
+.cp-breaking__choice {
+  display: grid;
+  max-width: 320px;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--admin-line-strong);
+  border-radius: var(--admin-radius-m);
+}
+
+.cp-breaking__choice button {
+  min-height: calc(var(--admin-control) - 8px);
+  border: 0;
+  border-radius: calc(var(--admin-radius-m) - 3px);
+  background: none;
+  color: var(--admin-muted);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cp-breaking__choice button[aria-pressed="true"] {
+  background: var(--admin-primary);
+  color: #fff;
+}
+
+.cp-breaking__choice button[aria-pressed="true"]:first-child {
+  background: var(--admin-accent);
+}
+
+.cp-breaking__attach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
 }
 
-.cp-breaking__form {
-  margin-top: 16px;
+.cp-breaking__preview {
+  width: 112px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: var(--admin-radius-m);
+  background: #111;
+  object-fit: cover;
+}
+
+.cp-breaking__field small {
+  color: var(--admin-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.cp-breaking__tag {
+  margin-inline-end: 8px;
+  color: var(--admin-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cp-breaking__tag.is-breaking {
+  color: var(--admin-accent);
 }
 
 .cp-breaking__field {
@@ -732,7 +794,6 @@ input#field-title {
 }
 
 .cp-breaking__error {
-  margin-top: 12px;
   color: var(--admin-accent);
   font-weight: 600;
 }
@@ -778,6 +839,7 @@ input#field-title {
 
 .cp-breaking__item-copy {
   min-width: 0;
+  flex: 1;
 }
 
 .cp-breaking__item-copy strong {
@@ -821,13 +883,6 @@ input#field-title {
   border-color: var(--admin-primary-strong);
   background: var(--admin-primary-strong);
   color: #fff;
-}
-
-@media (max-width: 1180px) {
-  .cp-breaking__form,
-  .cp-breaking__edit {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 600px) {

@@ -60,7 +60,7 @@ export function readTickerSettings(
 }
 
 export type TickerEntry<T> =
-  | { kind: 'headline'; item: QuickNewsItem; breaking: true; time: number }
+  | { kind: 'headline'; item: QuickNewsItem; breaking: boolean; time: number }
   | { kind: 'article'; article: T; breaking: boolean; time: number }
 
 function timeOf(value: unknown): number | null {
@@ -72,7 +72,7 @@ function timeOf(value: unknown): number | null {
 }
 
 /**
- * Merge manual breaking headlines with articles, order them and cut the list.
+ * Merge manual headlines, breaking or normal, with articles, order them and cut the list.
  * A headline saved before times were recorded counts as the newest one.
  */
 export function selectTickerEntries<
@@ -95,7 +95,7 @@ export function selectTickerEntries<
   const entries: Array<TickerEntry<T>> = headlines.map((item) => ({
     kind: 'headline',
     item,
-    breaking: true,
+    breaking: item.breaking,
     time: timeOf(item.addedAt) ?? Number.MAX_SAFE_INTEGER,
   }))
   for (const article of articles) {

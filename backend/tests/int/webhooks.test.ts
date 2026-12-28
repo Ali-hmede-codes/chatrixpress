@@ -8,6 +8,7 @@ import { createHmac } from 'node:crypto'
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
+import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const BASE = (process.env.TEST_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '')
@@ -144,6 +145,79 @@ describe('webhooks', () => {
       .update(`${headers['webhook-id']}.${headers['webhook-timestamp']}.${raw}`)
       .digest('base64')
     expect(headers['webhook-signature']).toBe(`v1,${expected}`)
+  })
+
+  it('sends a normal headline with its image, a video, and a YouTube link', async () => {
+    const upload = async (collection: string, name: string, bytes: Buffer, type: string, data: Json) => {
+      const form = new FormData()
+      form.append('_payload', JSON.stringify(data))
+      form.append('file', new Blob([new Uint8Array(bytes)], { type }), name)
+      const response = await fetch(`${BASE}/api/${collection}`, {
+        method: 'POST',
+        headers: { authorization: `JWT ${author}` },
+        body: form,
+      })
+      const { doc } = (await response.json()) as Json
+      expect(response.status).toBe(201)
+      cleanup.push(`/${collection}/${doc.id}`)
+      return doc.id as number
+    }
+    const stamp = Date.now()
+    const jpeg = await sharp({ create: { width: 1600, height: 900, channels: 3, background: '#246' } })
+      .jpeg()
+      .toBuffer()
+    const mp4 = Buffer.alloc(64)
+    mp4.writeUInt32BE(0x20, 0)
+    mp4.write('ftypisom', 4, 'ascii')
+    const image = await upload('media', `wh-${stamp}.jpg`, jpeg, 'image/jpeg', { alt: 'صورة' })
+    const video = await upload('videos', `wh-${stamp}.mp4`, mp4, 'video/mp4', { title: 'فيديو' })
+    const youtube = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+
+    const added: string[] = []
+    // One at a time: each save rewrites the whole list.
+    for (const [key, extra] of Object.entries({
+      image: { image, breaking: false },
+      video: { video },
+      youtube: { url: youtube },
+    })) {
+      const headline = `وسائط ${key} ${stamp}`
+      const saved = await api('/breaking-news/quick-add', author, 'POST', { headline, ...extra })
+      expect(saved.status, saved.text).toBe(201)
+      added.push(headline)
+    }
+    const [forImage, forVideo, forYoutube] = await Promise.all(
+      added.map((title) => waitFor(() => received.find((item) => item.event.data.title === title))),
+    )
+
+    expect(forImage.event.text).toBe(added[0])
+    expect(forImage.event.data).toMatchObject({
+      breaking: false,
+      mediaType: 'image',
+      mediaMimeType: 'image/jpeg',
+    })
+    expect(forVideo.event.text).toBe(`عاجل: ${added[1]}`)
+    expect(forVideo.event.data).toMatchObject({
+      breaking: true,
+      mediaType: 'video',
+      mediaMimeType: 'video/mp4',
+      mediaSize: mp4.length,
+    })
+    // Anyone can download the files, and the size is the real one.
+    for (const { event } of [forImage, forVideo]) {
+      const file = await fetch(event.data.mediaUrl)
+      expect(file.status).toBe(200)
+      expect((await file.arrayBuffer()).byteLength).toBe(event.data.mediaSize)
+    }
+    expect(forYoutube.event.text).toContain(youtube)
+    expect(forYoutube.event.data).toMatchObject({ mediaType: 'video', mediaUrl: null, url: youtube })
+
+    const page = await (await fetch(`${BASE}/`)).text()
+    expect(page).toContain(added[0])
+    for (const entry of [forImage, forVideo, forYoutube]) {
+      await api('/breaking-news/quick-delete', admin, 'POST', { id: entry.event.data.id })
+    }
+    const bad = await api('/breaking-news/quick-add', author, 'POST', { headline: 'x', image: 99999999 })
+    expect(bad.status).toBe(400)
   })
 
   // Independent of each other; together because one waits a minute for a retry.

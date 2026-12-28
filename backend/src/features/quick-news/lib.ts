@@ -1,16 +1,50 @@
+import { relativeMediaUrl, type MediaLike } from '../../lib/urls'
 import { isSafeNavUrl } from '../../lib/validation'
+import { parseUploadedVideo, parseVideoUrl, type ParsedVideo } from '../../lib/video'
 
 export const QUICK_NEWS_TTL_HOURS = 24
 export const QUICK_NEWS_HEADLINE_MAX_LENGTH = 220
 export const QUICK_NEWS_URL_MAX_LENGTH = 500
 const HOUR_MS = 60 * 60 * 1000
 
+export type QuickNewsMedia =
+  | { type: 'image'; image: MediaLike }
+  /** `linked`: the headline's own link is the video, not an uploaded file. */
+  | { type: 'video'; video: ParsedVideo; linked: boolean }
+
 export type QuickNewsItem = {
   id: string
   title: string
+  /** Null without a link, and when the link is the video itself. */
   href: string | null
+  /** False for a normal headline that must not carry the «عاجل» label. */
+  breaking: boolean
+  media: QuickNewsMedia | null
   /** When the headline was added; null for rows saved before this was recorded. */
   addedAt: string | null
+}
+
+/** Rows saved before the choice existed were all breaking. */
+export function isBreakingQuickNews(row: { breaking?: unknown }): boolean {
+  return row.breaking !== false
+}
+
+/**
+ * The one image or video of a headline. Needs the row read with depth 1. A
+ * YouTube, Vimeo or direct video link counts as a video unless a file was
+ * uploaded.
+ */
+export function quickNewsMedia(row: {
+  image?: unknown
+  video?: unknown
+  url?: unknown
+}): QuickNewsMedia | null {
+  const uploaded = parseUploadedVideo(row.video)
+  if (uploaded) return { type: 'video', video: uploaded, linked: false }
+  const image = row.image && typeof row.image === 'object' ? (row.image as MediaLike) : null
+  if (image && relativeMediaUrl(image.url)) return { type: 'image', image }
+  const linked = parseVideoUrl(row.url)
+  return linked ? { type: 'video', video: linked, linked: true } : null
 }
 
 function dateMs(value: unknown): number | null {
@@ -103,6 +137,9 @@ export function normalizeQuickNewsItems(
       headline?: unknown
       url?: unknown
       addedAt?: unknown
+      breaking?: unknown
+      image?: unknown
+      video?: unknown
     }
     if (record.addedAt && isQuickNewsExpired(record)) continue
     const title =
@@ -115,11 +152,14 @@ export function normalizeQuickNewsItems(
         ? String(record.id)
         : String(index)
     const time = dateMs(record.addedAt)
+    const media = quickNewsMedia(record)
     items.push({
       item: {
         id: `${prefix}-${rowId}`,
         title,
-        href,
+        href: media?.type === 'video' && media.linked ? null : href,
+        breaking: isBreakingQuickNews(record),
+        media,
         addedAt: time === null ? null : new Date(time).toISOString(),
       },
       time: time ?? 0,
