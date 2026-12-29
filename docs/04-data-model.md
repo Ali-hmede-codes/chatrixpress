@@ -20,10 +20,13 @@
 | Collection (plugin) | `form-submissions` | إرسالات النماذج | Contact form submissions |
 | Collection | `webhooks` | الربط الخارجي | Receiving systems for breaking news and new articles; admin-only, encrypted signing key ([`25-webhooks.md`](25-webhooks.md)) |
 | Collection | `webhook-deliveries` | سجل الإرسال | Server-written delivery log, admin read only, kept 30 days |
+| Collection | `campaigns` | الإعلانات | The site's own ads: picture, link, start and end date, places; guests can read only running or soon-starting ones ([`26-ads.md`](26-ads.md)) |
+| Upload collection | `campaign-images` | صور الإعلانات | Ad pictures, apart from the media library; at least 50px per side; stored in `campaigns/` inside the media folder |
 | Global | `homepage` | الصفحة الرئيسية | Top layout, automatic newest top lead, trending section/pins, automatic category sections/exclusions, breaking toggle |
 | Global | `breaking-news` | الأخبار العاجلة | Newest-first manual headlines, breaking or normal, with an optional link and one optional image or video; quick-add, 24-hour expiry, no article required |
 | Global | `header` | الترويسة | Logo, navigation |
 | Global | `footer` | التذييل | Footer columns/links, copyright, social |
+| Global | `monetization` | إعدادات الإعلانات | Main ads switch, the chosen network (none, AdSense, optAd360), its codes and places, ads.txt lines |
 | Global | `site-settings` | إعدادات الموقع | Site name, description, logo, favicon, default OG, organization info, optional policy URLs |
 | Global | `design-settings` | إعدادات التصميم | Curated preset, optional custom primary/secondary colors, font pairing, density, header style, card style |
 | Global | `feature-flags` | مزايا الموقع | Optional module switches; product flags, never security |

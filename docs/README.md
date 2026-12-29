@@ -28,6 +28,7 @@ This folder is the single source of truth for the ChatrixPress v1 build. Read it
 - [`11-security.md`](11-security.md)
 - [`12-configuration-and-env.md`](12-configuration-and-env.md)
 - [`25-webhooks.md`](25-webhooks.md) - send breaking news and new articles to other systems
+- [`26-ads.md`](26-ads.md) - your own ads, AdSense and optAd360
 - [`13-deployment-and-operations.md`](13-deployment-and-operations.md)
 - [`../DEPLOYMENT.md`](../DEPLOYMENT.md) - GitHub repository, fresh-VPS setup, update, rollback, and operations
 
@@ -94,6 +95,7 @@ Do not silently change a **Decided** item. Add an ADR that supersedes the old on
 | `23-implementation-review.md` | 19 Dec 2026 backend/docs review: verified behavior, fixes, remaining launch gaps |
 | `24-frontend-editorial-redesign.md` | 19–20 Dec 2026 frontend/editorial pass: animated news bar/ticker, public author directory/profiles, article layout/video, borderless cards, light branded admin/login, formatting toolbar/inline video blocks, auto-filled editable SEO metadata, social icons, components; six selectable homepage section designs (ADR-0011); homepage top lead-list layout (ADR-0012); restored ticker + manual quick headlines (ADR-0013); one breaking-news source for bar/ticker (ADR-0014); cyclic 3D podcast carousel (ADR-0015); child-category sections + chip visibility (ADR-0016); custom primary/secondary colors (ADR-0017); 24-hour breaking-news expiry (ADR-0018); automatic newest top lead from all categories (ADR-0019); custom role-aware admin shell, author-only Articles workspace, switch-style settings (ADR-0020); advanced settings grouped behind collapsibles (ADR-0021); Media card gallery, Categories/Tags/Videos/Users/Pages/Forms/Submissions/Redirects/Search card views, table fallbacks (ADR-0022); content-global row labels and collapsed rows (ADR-0023); article-editor live stats and public alignment (ADR-0024); automatic header category dropdowns and hashtag reuse (ADR-0025); simple unboxed author pages and reference-style header menus (ADR-0026) |
 | `25-webhooks.md` | Webhook guide: setup, message format, signature examples, security, troubleshooting |
+| `26-ads.md` | Ads guide: adding an ad, places and sizes, turning on AdSense or optAd360, common problems, official sources |
 
 ## Architecture Decision Records
 
@@ -132,3 +134,4 @@ Do not silently change a **Decided** item. Add an ADR that supersedes the old on
 - [`adr/0033-outgoing-webhooks.md`](adr/0033-outgoing-webhooks.md)
 - [`adr/0034-automatic-and-manual-trending.md`](adr/0034-automatic-and-manual-trending.md)
 - [`adr/0035-normal-headlines-and-headline-media.md`](adr/0035-normal-headlines-and-headline-media.md)
+- [`adr/0036-ads-system.md`](adr/0036-ads-system.md)

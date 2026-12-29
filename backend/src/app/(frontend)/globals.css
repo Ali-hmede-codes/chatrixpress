@@ -6094,6 +6094,117 @@ button.video-big-play:hover {
   }
 }
 
+/* ---------- Ads ---------- */
+
+/* `data-show` is an ad's index, "net" or "none" (features/ads/lib/slot-element.ts). */
+ad-slot {
+  display: block;
+  min-width: 0;
+  margin-block: 1.75rem;
+}
+
+ad-slot[data-show="none"],
+.ad-item,
+ad-slot:not([data-show="net"]) > .ad-network {
+  display: none;
+}
+
+ad-slot[data-show="0"] > .ad-item:nth-child(1),
+ad-slot[data-show="1"] > .ad-item:nth-child(2),
+ad-slot[data-show="2"] > .ad-item:nth-child(3),
+ad-slot[data-show="3"] > .ad-item:nth-child(4),
+ad-slot[data-show="4"] > .ad-item:nth-child(5),
+ad-slot[data-show="5"] > .ad-item:nth-child(6),
+ad-slot[data-show="6"] > .ad-item:nth-child(7),
+ad-slot[data-show="7"] > .ad-item:nth-child(8),
+ad-slot[data-show="8"] > .ad-item:nth-child(9),
+ad-slot[data-show="9"] > .ad-item:nth-child(10) {
+  display: block;
+}
+
+/* Parents that already space their children with `gap`. */
+.article-shell > ad-slot,
+.article-rail > ad-slot {
+  width: 100%;
+  margin-block: 0;
+}
+
+.article-shell > ad-slot {
+  max-width: 70rem;
+  margin-inline: auto;
+}
+
+.home-page > ad-slot[data-position="home_top"] {
+  margin-block: 0 1rem;
+}
+
+/* An ad that ended can leave the rail with nothing else in it. */
+.article-rail:not(:has(> :not(ad-slot[data-show="none"]))) {
+  display: none;
+}
+
+.ad-label {
+  display: block;
+  margin-block-end: 0.3rem;
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.ad-item a {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.ad-item img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  max-height: 40rem;
+  object-fit: contain;
+}
+
+/* The room for a network ad is kept before it arrives, so nothing moves. */
+.ad-network[data-reserved] {
+  min-height: calc(var(--ad-height) + 1.4rem);
+}
+
+@media (max-width: 767px) {
+  .ad-network[data-reserved] {
+    min-height: calc(var(--ad-height-mobile) + 1.4rem);
+  }
+}
+
+.ad-network-box {
+  display: flex;
+  justify-content: center;
+}
+
+/* Nothing arrived: close the space. The box keeps its width instead of
+   disappearing, so a late optAd360 ad can still open it again. */
+.ad-network:has(ins.adsbygoogle[data-ad-status="unfilled"]),
+[data-ads-blocked] ad-slot[data-show="net"] {
+  display: none;
+}
+
+.ad-network[data-network="optad360"]:not([data-reserved]):not(:has(iframe)) > .ad-label,
+.ad-network[data-empty]:not(:has(iframe)) > .ad-label {
+  display: none;
+}
+
+.ad-network[data-empty]:not(:has(iframe)) {
+  min-height: 0;
+}
+
+ad-slot:has(> .ad-network ins.adsbygoogle[data-ad-status="unfilled"]),
+ad-slot[data-show="net"]:has(> .ad-network[data-network="optad360"]:not([data-reserved]):not(:has(iframe))),
+ad-slot[data-show="net"]:has(> .ad-network[data-empty]:not(:has(iframe))) {
+  margin-block: 0;
+}
+
 /* ---------- Motion preferences ---------- */
 
 @media (prefers-reduced-motion: reduce) {

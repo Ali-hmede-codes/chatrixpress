@@ -49,6 +49,17 @@ const ADMIN_GROUPS: AdminNavGroup[] = [
     ],
   },
   {
+    label: 'الإعلانات',
+    links: [
+      { href: '/admin/collections/campaigns', label: 'إعلاناتي', iconId: 'nav-campaigns' },
+      {
+        href: '/admin/globals/monetization',
+        label: 'إعدادات الإعلانات',
+        iconId: 'nav-global-monetization',
+      },
+    ],
+  },
+  {
     label: 'الإعدادات',
     links: [
       {

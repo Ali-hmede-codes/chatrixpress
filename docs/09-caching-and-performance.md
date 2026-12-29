@@ -112,6 +112,8 @@ All purge targets are built through `src/lib/urls.ts` so Arabic segments are `en
 | Any article publish, seen from other article pages | No extra purge: their "آخر الأخبار" list and "اليوم/أمس" labels refresh with the normal 5-minute edge lifetime |
 | Homepage global save | `/`; if `showTrending`/`trendingMode`/`trendingStories` changed, also `/trending` (when enabled) and sitemaps |
 | Header/footer/site-settings save | `purgeEverything()` |
+| Ad, ad picture or ad settings save/delete | `purgeEverything()` (ads appear on the homepage and every article) |
+| Ad start or end by time | No purge: the HTML carries the dates and the browser applies them on time ([ADR-0036](adr/0036-ads-system.md)) |
 | Design settings save | `purgeEverything()` (tokens/data attributes affect every HTML page) |
 | Feature flag toggle | `purgeEverything()` (routes may appear/disappear; sitemaps/schema/links change; dependency validation still enforced) |
 | Tag metadata update (title/slug/description/aliases) or unreferenced tag delete | `purgeEverything()`; tag update also triggers search resync of affected articles ([`20-hashtags-and-keywords.md`](20-hashtags-and-keywords.md)) |

@@ -18,6 +18,8 @@ import { Categories } from './collections/Categories'
 import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Users } from './collections/Users'
+import { CampaignImages } from './features/ads/collections/CampaignImages'
+import { Campaigns } from './features/ads/collections/Campaigns'
 import { Videos } from './features/article-video/collections/Videos'
 import { Tags } from './features/tags/collections/Tags'
 import { getHashtags, resolveHashtags } from './features/tags/endpoints/hashtags'
@@ -42,6 +44,7 @@ import { Footer } from './globals/Footer'
 import { Header } from './globals/Header'
 import { Homepage } from './globals/Homepage'
 import { BreakingNewsSettings } from './globals/BreakingNewsSettings'
+import { Monetization } from './globals/Monetization'
 import { SiteSettings } from './globals/SiteSettings'
 import { SITE_MANIFEST_PATH, siteIcons } from './lib/site-icons'
 import { plugins } from './plugins'
@@ -94,7 +97,19 @@ export default buildConfig({
       icons: siteIcons,
     },
   },
-  collections: [Users, Media, Videos, Categories, Tags, Articles, Pages, Webhooks, WebhookDeliveries],
+  collections: [
+    Users,
+    Media,
+    Videos,
+    Categories,
+    Tags,
+    Articles,
+    Pages,
+    Campaigns,
+    CampaignImages,
+    Webhooks,
+    WebhookDeliveries,
+  ],
   globals: [
     Homepage,
     BreakingNewsSettings,
@@ -103,6 +118,7 @@ export default buildConfig({
     SiteSettings,
     DesignSettings,
     FeatureFlags,
+    Monetization,
   ],
   plugins,
   endpoints: [

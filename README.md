@@ -18,6 +18,7 @@ Planning and implementation for an Arabic, right-to-left news and press website.
 8. [`docs/adr/0009-public-author-pages-and-article-video.md`](docs/adr/0009-public-author-pages-and-article-video.md) - owner scope extension for public authors and article video links.
 9. [`DEPLOYMENT.md`](DEPLOYMENT.md) - GitHub repository, fresh-VPS setup, updates, rollback, and operations.
 10. [`docs/25-webhooks.md`](docs/25-webhooks.md) - send breaking news and new articles to WhatsApp or any other system.
+11. [`docs/26-ads.md`](docs/26-ads.md) - add your own ads, or turn on AdSense or optAd360.
 
 ## Implementation and local quick start
 
@@ -102,7 +103,8 @@ These differ from, or add to, the original brief. Each is recorded as an ADR and
 | SEO automation | Automatic effective metadata + one escaped JSON-LD `@graph` per page from real data (organization, website, page, breadcrumb, article subtypes, listings), sitemaps, Arabic canonicals. | Solid press SEO without manual schema work or fake structured data. |
 | VPS deployment | Docker Compose (`postgres`, `app`, `caddy`, plus a tools-profile migrator) from Node 24 and PostgreSQL 18.7 images; automatic Let's Encrypt HTTPS via Caddy by default; optional `WEB_SERVER_MODE=nginx` for an existing nginx/CloudPanel host (app on `127.0.0.1:4100` + generated nginx snippet); `setup.sh` installs Docker and all host dependencies, generates secrets, migrates, and creates the first admin; `update.sh` pulls GitHub, dumps the DB, rebuilds, migrates, restarts, and checks health. | Owner asked to upload to GitHub and a fresh Linux VPS with automatic setup and multi-step updates; the target VPS already runs nginx serving another site, so coexistence mode was added (ADR-0027). |
 | Webhooks | Admins add only a name and URL under **الربط الخارجي**; headlines (with their type, image or video) and newly published articles are pushed there as signed JSON with a ready `text`, retries and a delivery log. Admin-only, encrypted key, HTTPS and public addresses only. | Owner wants news sent on WhatsApp by an external system, safely and with any software (ADR-0033). |
-| Extra tooling | No Redis, no S3 adapter, no Sentry, no Import/Export plugin, no RSS, no video transcoding/thumbnails, no newsletter/ads/comments, no reader accounts, no analytics scripts in v1. | Scope control; see the realistic schedule in [`docs/15-roadmap-and-backlog.md`](docs/15-roadmap-and-backlog.md). |
+| Ads | Admins add own ads (picture, link, start and end date) in 12 places on the homepage and article page, and may choose one network, AdSense or optAd360, for the places left empty. No network script loads until one is chosen (ADR-0036). | Owner wants to sell ads and choose a network simply. |
+| Extra tooling | No Redis, no S3 adapter, no Sentry, no Import/Export plugin, no RSS, no video transcoding/thumbnails, no newsletter/comments, no reader accounts, no analytics scripts in v1. | Scope control; see the realistic schedule in [`docs/15-roadmap-and-backlog.md`](docs/15-roadmap-and-backlog.md). |
 
 ## Expanded v1 scope (owner-requested)
 

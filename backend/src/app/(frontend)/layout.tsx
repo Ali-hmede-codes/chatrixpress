@@ -4,9 +4,14 @@ import './globals.css'
 
 import type { CSSProperties, ReactNode } from 'react'
 import type { Metadata, Viewport } from 'next'
+import { draftMode } from 'next/headers'
 
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
+import { AdNetworkScripts } from '@/features/ads/components/AdNetworkScripts'
+import { getAdSettings } from '@/features/ads/lib/server'
+import { AD_SLOT_SCRIPT } from '@/features/ads/lib/slot-element'
+import { networkScripts } from '@/features/ads/lib/slots'
 import { buildDesignCssVariables, designDataAttributes } from '@/design/presets'
 import { getDesignSettings } from '@/lib/design.server'
 import { listPublicAuthors } from '@/lib/authors'
@@ -59,7 +64,18 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export default async function FrontendLayout({ children }: { children: ReactNode }) {
-  const [design, flags, ctx, header, footer, categories, pages, authors] = await Promise.all([
+  const [
+    design,
+    flags,
+    ctx,
+    header,
+    footer,
+    categories,
+    pages,
+    authors,
+    adSettings,
+    draft,
+  ] = await Promise.all([
     getDesignSettings(),
     getFeatureFlags(),
     getSiteContext(),
@@ -68,7 +84,10 @@ export default async function FrontendLayout({ children }: { children: ReactNode
     getAllCategories(),
     listPublishedPages(),
     listPublicAuthors(1),
+    getAdSettings(),
+    draftMode(),
   ])
+  const adNetwork = draft.isEnabled ? null : networkScripts(adSettings)
 
   const cssVariables = buildDesignCssVariables(design) as CSSProperties
   const dataAttributes = designDataAttributes(design)
@@ -86,6 +105,7 @@ export default async function FrontendLayout({ children }: { children: ReactNode
     >
       <body>
         <script dangerouslySetInnerHTML={{ __html: READER_SIZE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: AD_SLOT_SCRIPT }} />
         <a href="#main" className="skip-link">
           تجاوز إلى المحتوى
         </a>
@@ -110,6 +130,7 @@ export default async function FrontendLayout({ children }: { children: ReactNode
             hasAuthors: authors.length > 0,
           })}
         />
+        {adNetwork ? <AdNetworkScripts {...adNetwork} /> : null}
       </body>
     </html>
   )

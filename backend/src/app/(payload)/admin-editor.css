@@ -943,6 +943,192 @@ input#field-title {
   flex: none;
 }
 
+/* ---------- Ads ---------- */
+
+/* An ad picture has no fields: no empty card under the upload box. */
+.collection-edit--campaign-images .document-fields__fields {
+  display: none;
+}
+
+.cp-ad-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 20px;
+  padding: 11px 14px;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius-m);
+  background: var(--color-base-50);
+  font-size: 14px;
+}
+
+.cp-ad-status small {
+  color: var(--admin-muted);
+  font-size: 13px;
+}
+
+.cp-ad-positions {
+  min-width: 0;
+  margin: 0 0 24px;
+  padding: 0;
+  border: 0;
+}
+
+.cp-ad-positions legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.cp-ad-positions__error {
+  margin: 6px 0 0;
+  color: var(--admin-accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cp-ad-maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: start;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.cp-ad-map {
+  padding: 14px;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius-l);
+  background: var(--color-base-50);
+}
+
+.cp-ad-positions.error .cp-ad-map {
+  border-color: var(--admin-accent);
+}
+
+.cp-ad-map__title {
+  margin: 0 0 10px;
+  font-weight: 700;
+}
+
+.cp-ad-map__page {
+  display: grid;
+  gap: 8px;
+}
+
+.cp-ad-map__page--side {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+
+.cp-ad-map__column {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cp-ad-map__block {
+  display: grid;
+  min-height: 30px;
+  place-items: center;
+  border-radius: var(--admin-radius-s);
+  background: var(--color-base-150);
+  color: var(--admin-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.cp-ad-map__block--tall {
+  min-height: 62px;
+}
+
+.cp-ad-map__slot {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1.5px dashed var(--admin-line-strong);
+  border-radius: var(--admin-radius-s);
+  background: var(--admin-surface);
+  cursor: pointer;
+}
+
+.cp-ad-map__slot:hover {
+  border-color: var(--admin-primary);
+}
+
+.cp-ad-map__slot:has(input:checked) {
+  border-style: solid;
+  border-color: var(--admin-primary);
+  background: var(--admin-primary-soft);
+}
+
+.cp-ad-map__slot:has(input:focus-visible) {
+  outline: 2px solid var(--admin-primary);
+  outline-offset: 2px;
+}
+
+.cp-ad-map__slot input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin: 3px 0 0;
+  accent-color: var(--admin-primary);
+}
+
+.cp-ad-map__copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.cp-ad-map__copy strong {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.cp-ad-map__copy small {
+  color: var(--admin-muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.cp-ad-guide {
+  margin-bottom: 24px;
+  padding: 16px 18px;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius-l);
+  background: var(--color-base-50);
+}
+
+.cp-ad-guide h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.cp-ad-guide ol {
+  margin: 0;
+  padding-inline-start: 22px;
+}
+
+.cp-ad-guide li {
+  margin-block: 4px;
+}
+
+.cp-ad-guide p {
+  margin: 10px 0;
+  color: var(--admin-muted);
+}
+
+.cp-ad-guide a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--admin-primary-strong);
+  font-weight: 600;
+}
+
 /* ---------- Versions ---------- */
 
 .versions .table {

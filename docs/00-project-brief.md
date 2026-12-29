@@ -18,7 +18,7 @@ A fast Arabic news and press website. Readers are anonymous and read published a
 - Exactly three Docker Compose services: `app`, `postgres`, `caddy`.
 - Public pages and images are cached at Cloudflare and refreshed on publish.
 - No WordPress, Strapi, NextAuth/Auth.js, Redis at launch, Payload Stripe/Ecommerce/Multi-Tenant plugins, or S3 storage adapter in v1.
-- No reader accounts, comments, paywall, mobile app, ads management, multi-language content, e-commerce, multi-tenancy, push notifications, newsletter, RSS, view/like/reaction counters, or reader engagement tracking in v1. No arbitrary CSS/HTML theme editor or drag-and-drop page builder. Public author pages and article-level external video links are included by owner request (ADR-0009).
+- No reader accounts, comments, paywall, mobile app, multi-language content, e-commerce, multi-tenancy, push notifications, newsletter, RSS, view/like/reaction counters, or reader engagement tracking in v1. No arbitrary CSS/HTML theme editor or drag-and-drop page builder. Public author pages and article-level external video links are included by owner request (ADR-0009).
 - Secrets only in environment files outside git. Never in docs, chat, logs, or Docker build args.
 
 ## 3. Stack
@@ -62,7 +62,7 @@ Detailed matrix and server-side rules: [`05-permissions.md`](05-permissions.md).
 - Custom Arabic 404
 - `/sitemap.xml`, `/news-sitemap.xml`, `/robots.txt`
 
-Not in v1: RSS, comments, reader accounts, newsletter, ads, view/like counters, analytics/tracking scripts, arbitrary theme builder or page builder. Public author profiles, the `/authors` directory, and article video are in scope (ADR-0009); direct local video uploads without transcoding are in scope per ADR-0010. Public routes are dynamically rendered and cached at Cloudflare per ADR-0002.
+Not in v1: RSS, comments, reader accounts, newsletter, view/like counters, analytics/tracking scripts, arbitrary theme builder or page builder. Public author profiles, the `/authors` directory, and article video are in scope (ADR-0009); direct local video uploads without transcoding are in scope per ADR-0010. Ads and one optional ad network are in scope per ADR-0036. Public routes are dynamically rendered and cached at Cloudflare per ADR-0002.
 
 ## 6. Admin features (v1)
 

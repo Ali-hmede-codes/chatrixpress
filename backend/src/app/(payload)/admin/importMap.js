@@ -36,6 +36,9 @@ import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 }
 import { HashtagsField as HashtagsField_f95303e2a91af93f7735e50d69ec9248 } from '@/features/tags/components/HashtagsField'
 import { ArticleStatusTabs as ArticleStatusTabs_ee2632709c9e1203709e9cd9978dc08e } from '@/components/admin/ArticleStatusTabs'
 import { PageGallery as PageGallery_2f3dec0461de5e163cd0287f15277b03 } from '@/components/admin/PageGallery'
+import { CampaignStatusBanner as CampaignStatusBanner_5ada9505480a432bb1b95c0a0fb6a940 } from '@/components/admin/CampaignStatus'
+import { AdPositionsField as AdPositionsField_24445534b5c2f615757e7ed3ce058f99 } from '@/components/admin/AdPositionsField'
+import { CampaignGallery as CampaignGallery_1ba910975ee8f191fc282bba4d81fde7 } from '@/components/admin/CampaignGallery'
 import { WebhookPanel as WebhookPanel_dbf74353d0f8ce126c7a1d3f9c76dd72 } from '@/components/admin/WebhookPanel'
 import { RecordGallery as RecordGallery_7cf370a08306549874cefd0e8fc3fd88 } from '@/components/admin/RecordGallery'
 import { LinkToDoc as LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
@@ -47,6 +50,7 @@ import { LinkRowLabel as LinkRowLabel_461e791c5cac7cb06290f3369a055e2e } from '@
 import { FooterSocialRowLabel as FooterSocialRowLabel_461e791c5cac7cb06290f3369a055e2e } from '@/components/admin/AdminRowLabels'
 import { FooterColumnRowLabel as FooterColumnRowLabel_461e791c5cac7cb06290f3369a055e2e } from '@/components/admin/AdminRowLabels'
 import { ColorField as ColorField_ff4955480f2d4a706946a295c9cdb382 } from '@/features/design/components/ColorField'
+import { AdNetworkGuide as AdNetworkGuide_555e59f266bee1887834864588ccba4d } from '@/components/admin/AdNetworkGuide'
 import { AdminNav as AdminNav_2623bc737c612ce9420322f2210a7f19 } from '@/components/admin/AdminNav'
 import { AdminIcon as AdminIcon_ad98af0c14218f1f97dd4606b184e035 } from '@/components/admin/AdminBranding'
 import { AdminLogo as AdminLogo_ad98af0c14218f1f97dd4606b184e035 } from '@/components/admin/AdminBranding'
@@ -93,6 +97,9 @@ export const importMap = {
   "@/features/tags/components/HashtagsField#HashtagsField": HashtagsField_f95303e2a91af93f7735e50d69ec9248,
   "@/components/admin/ArticleStatusTabs#ArticleStatusTabs": ArticleStatusTabs_ee2632709c9e1203709e9cd9978dc08e,
   "@/components/admin/PageGallery#PageGallery": PageGallery_2f3dec0461de5e163cd0287f15277b03,
+  "@/components/admin/CampaignStatus#CampaignStatusBanner": CampaignStatusBanner_5ada9505480a432bb1b95c0a0fb6a940,
+  "@/components/admin/AdPositionsField#AdPositionsField": AdPositionsField_24445534b5c2f615757e7ed3ce058f99,
+  "@/components/admin/CampaignGallery#CampaignGallery": CampaignGallery_1ba910975ee8f191fc282bba4d81fde7,
   "@/components/admin/WebhookPanel#WebhookPanel": WebhookPanel_dbf74353d0f8ce126c7a1d3f9c76dd72,
   "@/components/admin/RecordGallery#RecordGallery": RecordGallery_7cf370a08306549874cefd0e8fc3fd88,
   "@payloadcms/plugin-search/client#LinkToDoc": LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634,
@@ -104,6 +111,7 @@ export const importMap = {
   "@/components/admin/AdminRowLabels#FooterSocialRowLabel": FooterSocialRowLabel_461e791c5cac7cb06290f3369a055e2e,
   "@/components/admin/AdminRowLabels#FooterColumnRowLabel": FooterColumnRowLabel_461e791c5cac7cb06290f3369a055e2e,
   "@/features/design/components/ColorField#ColorField": ColorField_ff4955480f2d4a706946a295c9cdb382,
+  "@/components/admin/AdNetworkGuide#AdNetworkGuide": AdNetworkGuide_555e59f266bee1887834864588ccba4d,
   "@/components/admin/AdminNav#AdminNav": AdminNav_2623bc737c612ce9420322f2210a7f19,
   "@/components/admin/AdminBranding#AdminIcon": AdminIcon_ad98af0c14218f1f97dd4606b184e035,
   "@/components/admin/AdminBranding#AdminLogo": AdminLogo_ad98af0c14218f1f97dd4606b184e035,

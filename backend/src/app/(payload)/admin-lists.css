@@ -521,6 +521,17 @@
   background: var(--admin-nav);
 }
 
+/* Banners are wide and thin: show all of the picture. */
+.cp-tile__media--ad {
+  aspect-ratio: 16 / 7;
+}
+
+.cp-tile__media--ad img {
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+}
+
 .cp-tile__play {
   display: grid;
   width: 46px;

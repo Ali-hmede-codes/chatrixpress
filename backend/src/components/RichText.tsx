@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 import { headingId } from '@/lib/format'
 import { isSafeLinkUrl, lexicalBlockClasses } from '@/lib/lexical'
@@ -202,13 +202,26 @@ function renderChildren(
   return node.children.map((child, index) => renderNode(child, `${key}-${index}`, ctx))
 }
 
-export function RichText({ content, className }: { content: unknown; className?: string }) {
+export function RichText({
+  content,
+  className,
+  insertAfter,
+}: {
+  content: unknown
+  className?: string
+  /** Extra elements to place after a top-level block, by the block's index. */
+  insertAfter?: ReadonlyMap<number, ReactNode>
+}) {
   if (!content || typeof content !== 'object') return null
   const record = content as LexicalNode
   const root: LexicalNode =
     record.root && typeof record.root === 'object' ? (record.root as LexicalNode) : record
   if (!Array.isArray(root.children)) return null
   const ctx = { headingIndex: 0 }
-  const children = root.children.map((child, index) => renderNode(child, `n${index}`, ctx))
+  const children = root.children.flatMap((child, index) => {
+    const block = renderNode(child, `n${index}`, ctx)
+    const extra = insertAfter?.get(index)
+    return extra ? [block, <Fragment key={`x${index}`}>{extra}</Fragment>] : [block]
+  })
   return <div className={className ? `prose-rtl ${className}` : 'prose-rtl'}>{children}</div>
 }

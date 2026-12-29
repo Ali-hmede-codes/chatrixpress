@@ -1,3 +1,4 @@
+import { adsFeature } from './ads/manifest'
 import { breakingFeature } from './breaking/manifest'
 import { contactFormFeature } from './contact-form/manifest'
 import { FEATURE_FLAG_KEYS, isFeatureFlagKey } from '../lib/flags'
@@ -29,6 +30,7 @@ export const FEATURE_MODULES: readonly FeatureManifest[] = [
   shareButtonsFeature,
   readingTimeFeature,
   webhooksFeature,
+  adsFeature,
 ]
 
 /** Modules whose database collections/fields must always be registered. */

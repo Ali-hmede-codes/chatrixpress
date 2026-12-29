@@ -41,6 +41,7 @@ export type ImageInspection =
 export async function inspectImageBuffer(
   buffer: Buffer,
   declaredSize: number = buffer.length,
+  minDimension: number = MEDIA_MIN_DIMENSION,
 ): Promise<ImageInspection> {
   if (!buffer || buffer.length === 0) {
     return { ok: false, code: 'UNREADABLE', message: 'تعذّرت قراءة ملف الصورة.' }
@@ -95,11 +96,11 @@ export async function inspectImageBuffer(
   if (!width || !height) {
     return { ok: false, code: 'UNREADABLE', message: 'تعذّرت قراءة أبعاد الصورة.' }
   }
-  if (width < MEDIA_MIN_DIMENSION || height < MEDIA_MIN_DIMENSION) {
+  if (width < minDimension || height < minDimension) {
     return {
       ok: false,
       code: 'TOO_SMALL',
-      message: `أبعاد الصورة صغيرة جدًا. الحد الأدنى ${MEDIA_MIN_DIMENSION} بكسل لكل بُعد.`,
+      message: `أبعاد الصورة صغيرة جدًا. الحد الأدنى ${minDimension} بكسل لكل بُعد.`,
     }
   }
   if (width > MEDIA_MAX_DIMENSION || height > MEDIA_MAX_DIMENSION) {

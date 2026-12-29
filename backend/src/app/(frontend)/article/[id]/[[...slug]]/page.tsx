@@ -14,6 +14,9 @@ import { RichText } from '@/components/RichText'
 import { StoryList } from '@/components/StoryList'
 import { TextSizeControl } from '@/components/TextSizeControl'
 import { VideoBadge } from '@/components/VideoBadge'
+import { AdSlot } from '@/features/ads/components/AdSlot'
+import { bodyAdIndexes } from '@/features/ads/lib/positions'
+import { getAdSlots } from '@/features/ads/lib/server'
 import { RelatedArticles } from '@/features/related-articles/components/RelatedArticles'
 import { getRelatedArticles } from '@/features/related-articles/lib/related'
 import { ReadingTime } from '@/features/reading-time/components/ReadingTime'
@@ -113,11 +116,12 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
   }
 
   const authorId = relationId(article.author)
-  const [flags, ctx, allCategories, authorProfile] = await Promise.all([
+  const [flags, ctx, allCategories, authorProfile, ads] = await Promise.all([
     getFeatureFlags(),
     getSiteContext(),
     getAllCategories(),
     authorId !== null ? findPublicAuthorById(authorId) : Promise.resolve(null),
+    getAdSlots({ preview: previewing }),
   ])
 
   const site = ctx.site
@@ -201,12 +205,23 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
   const shownIds = new Set([article, ...related, ...authorLatest].map((doc) => String(doc.id)))
   const latestNews = newest.docs.filter((doc) => !shownIds.has(String(doc.id))).slice(0, 5)
 
+  const adIndexes = bodyAdIndexes(article.content?.root?.children)
+  const bodyAds = new Map(
+    [
+      [adIndexes.first, 'article_in_body_1'] as const,
+      [adIndexes.second, 'article_in_body_2'] as const,
+    ].flatMap(([index, position]) =>
+      index === null ? [] : [[index, <AdSlot key={position} slots={ads} position={position} />]],
+    ),
+  )
+
   return (
     <>
       <PreviewBar path={canonicalPath} show={previewing} />
       {previewing ? null : <JsonLd graph={graph} />}
       <main id="main" tabIndex={-1} className="site-container article-page pt-6 pb-10">
         <article className="article-shell">
+          <AdSlot slots={ads} position="article_top" />
           <header className="article-header">
             <Breadcrumbs items={trail.visible} />
             <div className="article-lead">
@@ -309,9 +324,13 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
                 </figure>
               ) : null}
 
+              <AdSlot slots={ads} position="article_before_body" />
+
               <div className="article-body-wrap">
-                <RichText content={article.content} />
+                <RichText content={article.content} insertAfter={bodyAds} />
               </div>
+
+              <AdSlot slots={ads} position="article_after_body" />
 
               {flags.tags ? (
                 <TagChips tags={article.tags} linkPages={flags.tagPages} />
@@ -330,8 +349,9 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
               />
             ) : null}
 
-            {authorProfile || authorLatest.length > 0 || latestNews.length > 0 ? (
+            {authorProfile || authorLatest.length > 0 || latestNews.length > 0 || ads.article_rail ? (
               <aside className="article-rail" aria-label="الكاتب وآخر الأخبار">
+                <AdSlot slots={ads} position="article_rail" />
                 {authorProfile ? (
                   <AuthorCard
                     author={authorProfile}
@@ -378,6 +398,8 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
               </aside>
             ) : null}
           </div>
+
+          <AdSlot slots={ads} position="article_bottom" />
 
           {categoryNode ? (
             <div className="article-back">

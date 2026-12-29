@@ -121,7 +121,8 @@ Order on mobile and desktop (sections come from registry `homepageSections`; eac
    - `podcastCarousel`: heading/chips plus a manual, no-autoplay cyclic 3D coverflow; the active card is centered and lit, while the previous/next cards are rotated, dimmed and placed left/right. Square previous/next buttons flank the active card and navigation wraps. It shows up to 5 articles automatically from the selected category and its descendants (reference 6).
    New designs use the rounded dark-overlay cards, source/time meta, play badges, and round section-arrow headings from the owner's references while using the existing design tokens (no per-design palette; global primary/secondary colors come from design settings and can be overridden with accessible custom colors). The play badge appears only when the article has an article-level uploaded/URL video or an inline `videoEmbed` block in its content, and is a non-interactive marker; the card image/title opens the article normally, where the existing article video player handles playback. No video/player is loaded on the homepage. Skip empty sections.
 5. **Authors strip** ("كتّاب المنصة"): after the category sections, up to 4 staff with published works, each with avatar or initials, name, job title, short bio, published-work count, and links to their author page; the shared card is intentionally unboxed and typographic with an arrow CTA. `/authors` has an open header with a plain author/article count line and bottom rule, and author profiles have an open avatar/name/role/bio header with a bottom rule; the section links to `/authors`. Bylines throughout the homepage link to author pages.
-6. No sidebar ads/newsletter in v1. Keep reading flow single-column on mobile.
+6. No newsletter in v1. Keep reading flow single-column on mobile.
+7. **Ads** ([`26-ads.md`](26-ads.md)): up to five places between these blocks, each labelled **إعلان**. A place with nothing to show takes no space.
 
 Performance note: the top feature image (and the classic hero main image) gets `priority`; the text-only ticker/bar adds no extra LCP image. The top bar is server-rendered with a CSS-only marquee and no client JavaScript; reduced-motion users get a static scrollable strip.
 
@@ -146,6 +147,7 @@ Structure:
 9. Rail (beside the photo and story on desktop; after the related articles on smaller screens). Its last card, "آخر الأخبار", shows up to 5 newest stories not already on the page and stays in view on long stories. Author part: public author card (avatar, name, job title, bio, work count, profile link) plus up to 3 latest works by the same author as compact text rows, with a link to the full author page. It renders only when a public author profile exists/has works.
 10. Related articles (only when `relatedArticles` flag is on): automatic only. Published candidates from the same category and shared tags are scored (2 points per shared tag, 1 for the same category), then ordered by score and newest `publishedAt`; up to 3, with latest published articles filling remaining slots. The legacy manual field is ignored. Adaptive card grid (count-matched columns) across the wider article shell. On phones each one is a row with a small photo beside the title.
 11. Back-to-category link.
+12. **Ads** ([`26-ads.md`](26-ads.md)): up to seven places: above the title, before, inside (after about the 3rd and 8th paragraph) and after the text, in the rail, and at the page end.
 
 Edge cases:
 

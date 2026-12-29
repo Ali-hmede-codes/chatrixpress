@@ -1,4 +1,4 @@
-import { ChevronLeft, House, ImageOff, Palette, Plus, Radio, Settings2 } from 'lucide-react'
+import { ChevronLeft, House, ImageOff, Megaphone, Palette, Plus, Radio, Settings2 } from 'lucide-react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import type { AdminViewServerProps } from 'payload'
@@ -88,6 +88,12 @@ export async function AdminHome({ payload, user, initPageResult }: AdminViewServ
       label: 'الصفحة الرئيسية',
       description: 'ترتيب الأقسام وتصميمها',
       icon: House,
+    },
+    {
+      href: '/admin/collections/campaigns',
+      label: 'الإعلانات',
+      description: 'أضف إعلانًا بصورة ورابط وتاريخ انتهاء',
+      icon: Megaphone,
     },
     {
       href: '/admin/globals/design-settings',

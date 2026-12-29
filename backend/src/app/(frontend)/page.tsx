@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { cache } from 'react'
+import { cache, Fragment } from 'react'
 
 import { ArticleCard } from '@/components/ArticleCard'
 import { AuthorsSection } from '@/components/AuthorsSection'
@@ -10,6 +10,9 @@ import { NewsTicker } from '@/components/NewsTicker'
 import { NewsTickerBar } from '@/components/NewsTickerBar'
 import { SectionHeader } from '@/components/SectionHeader'
 import { StoryList } from '@/components/StoryList'
+import { AdSlot } from '@/features/ads/components/AdSlot'
+import type { AdPositionKey } from '@/features/ads/lib/positions'
+import { getAdSlots } from '@/features/ads/lib/server'
 import { HomepageSectionDesign } from '@/features/homepage-sections/components/SectionDesign'
 import { SectionViews } from '@/features/homepage-sections/components/SectionViews'
 import { HomepageTopLeadList } from '@/features/homepage-top/LeadListCards'
@@ -229,6 +232,51 @@ async function loadHomepageSections(
   )
 }
 
+/** The default section design: a grid of article cards. */
+function CardsSection({
+  section,
+  allCategories,
+  timeZone,
+}: {
+  section: HomepageSectionData
+  allCategories: CategoryNode[]
+  timeZone?: string
+}) {
+  const headingId = `${section.id}-heading`
+  return (
+    <section
+      className="section-block"
+      data-section-layout={section.layout}
+      aria-labelledby={headingId}
+    >
+      <SectionHeader
+        id={headingId}
+        title={section.category.title}
+        titleHref={section.category.href}
+        href={section.category.href}
+      />
+      <SectionViews
+        section={section}
+        renderBody={({ articles }) => (
+          <div
+            className={`card-grid article-grid article-grid-count-${Math.min(4, articles.length)}`}
+          >
+            {articles.map((article) => (
+              <ArticleCard
+                key={String(article.id)}
+                article={article}
+                variant="grid"
+                allCategories={allCategories}
+                timeZone={timeZone}
+              />
+            ))}
+          </div>
+        )}
+      />
+    </section>
+  )
+}
+
 export default async function HomePage() {
   const [
     flags,
@@ -237,6 +285,7 @@ export default async function HomePage() {
     allCategories,
     publicAuthors,
     quickBreakingGlobal,
+    ads,
   ] = await Promise.all([
     getFeatureFlags(),
     getSiteContext(),
@@ -245,6 +294,7 @@ export default async function HomePage() {
     listPublicAuthors(4),
     // Depth 1 brings the image or video of each headline.
     findGlobalDoc('breaking-news', 1),
+    getAdSlots(),
   ])
 
   const now = new Date()
@@ -408,11 +458,34 @@ export default async function HomePage() {
       />
     ) : null
 
+  // ---- Category sections, with ads after the first and the third -----------
+  const adsLeft: AdPositionKey[] = ['home_sections_1', 'home_sections_2']
+  const sectionBlocks = (main ? sections : [])
+    .filter((section) => section.articles.length > 0)
+    .map((section, index) => {
+      const adHere = index === 0 || index === 2 ? adsLeft.shift() : undefined
+      return (
+        <Fragment key={section.view.id}>
+          {section.layout === 'cards' ? (
+            <CardsSection
+              section={section.view}
+              allCategories={allCategories}
+              timeZone={timeZone}
+            />
+          ) : (
+            <HomepageSectionDesign section={section.view} timeZone={timeZone} />
+          )}
+          {adHere ? <AdSlot slots={ads} position={adHere} /> : null}
+        </Fragment>
+      )
+    })
+
   return (
     <>
       <JsonLd graph={graph} />
       <main id="main" tabIndex={-1} className="site-container home-page">
         <h1 className="sr-only">{site.siteName}</h1>
+        <AdSlot slots={ads} position="home_top" />
 
         {homepage?.topBarEnabled !== false ? (
           <NewsTickerBar
@@ -481,60 +554,20 @@ export default async function HomePage() {
           </section>
         ) : null}
 
+        <AdSlot slots={ads} position="home_after_top" />
+
         <TrendingSection
           items={trendingItems}
           showMoreHref={flags.trendingPage ? '/trending' : null}
           timeZone={timeZone}
         />
 
-        {main
-          ? sections.map((section) => {
-              if (section.articles.length === 0) return null
-              if (section.layout !== 'cards') {
-                return (
-                  <HomepageSectionDesign
-                    key={section.view.id}
-                    section={section.view}
-                    timeZone={timeZone}
-                  />
-                )
-              }
-              const headingId = `${section.view.id}-heading`
-              return (
-                <section
-                  key={section.view.id}
-                  className="section-block"
-                  data-section-layout={section.layout}
-                  aria-labelledby={headingId}
-                >
-                  <SectionHeader
-                    id={headingId}
-                    title={section.view.category.title}
-                    titleHref={section.view.category.href}
-                    href={section.view.category.href}
-                  />
-                  <SectionViews
-                    section={section.view}
-                    renderBody={({ articles }) => (
-                      <div
-                        className={`card-grid article-grid article-grid-count-${Math.min(4, articles.length)}`}
-                      >
-                        {articles.map((article) => (
-                          <ArticleCard
-                            key={String(article.id)}
-                            article={article}
-                            variant="grid"
-                            allCategories={allCategories}
-                            timeZone={timeZone}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  />
-                </section>
-              )
-            })
-          : null}
+        {sectionBlocks}
+        {/* Fewer sections than usual: the remaining ads still appear. */}
+        {adsLeft.map((position) => (
+          <AdSlot key={position} slots={ads} position={position} />
+        ))}
+        <AdSlot slots={ads} position="home_bottom" />
 
         {publicAuthors.length > 0 ? <AuthorsSection authors={publicAuthors} /> : null}
       </main>
