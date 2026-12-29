@@ -35,7 +35,7 @@ Placeholders use `<...>`. Generate random secrets with a password manager or `op
 | `POSTGRES_DB` | postgres + compose | yes | `chatrixpress` | |
 | `MEDIA_DIR` | app | yes in container | `/data/media` | Must match bind mount; local dev `./.media`. Uploaded videos live under `$MEDIA_DIR/videos`; no separate env var. |
 | `MEDIA_HOST_PATH` | compose | no | `/srv/chatrixpress/media` | Host bind mount source |
-| `SITE_TIMEZONE` | app | recommended | `UTC` default; e.g. `Asia/Baghdad` | IANA timezone for display and date formatting. Owner to confirm. |
+| `SITE_TIMEZONE` | app | recommended | `Asia/Beirut` default | IANA timezone for display and date formatting. `UTC` counts as not chosen (section 8). |
 | `SITE_OG_LOCALE` | app | no | empty; e.g. `ar_IQ` | Optional `og:locale`; omit unless owner confirms |
 | `BREAKING_WINDOW_HOURS` | app | no | `24` | Breaking strip window |
 | `WEBHOOK_ALLOW_PRIVATE_URLS` | app | no | unset (`false`) | `true` lets webhooks reach private addresses and plain `http://`, only for a receiver on the same server ([`25-webhooks.md`](25-webhooks.md)) |
@@ -133,7 +133,7 @@ NODE_ENV=production
 PAYLOAD_SECRET=replace-me-with-a-long-random-secret
 DATABASE_URI=postgresql://chatrixpress:replace-me@postgres:5432/chatrixpress
 MEDIA_DIR=/data/media
-SITE_TIMEZONE=UTC
+SITE_TIMEZONE=Asia/Beirut
 SITE_OG_LOCALE=
 BREAKING_WINDOW_HOURS=24
 WEBHOOK_ALLOW_PRIVATE_URLS=false
@@ -176,7 +176,8 @@ CADDY_CERTS_DIR=/etc/chatrixpress/certs
 
 ## 8. Timezone and locale notes
 
-- `SITE_TIMEZONE` must be a valid IANA name (e.g. `UTC`, `Asia/Baghdad`, `Asia/Riyadh`, `Africa/Cairo`). Validate at startup; fall back to `UTC` with a warning if invalid.
+- `SITE_TIMEZONE` must be a valid IANA name (e.g. `UTC`, `Asia/Baghdad`, `Asia/Riyadh`, `Africa/Cairo`). An invalid name falls back to `Asia/Beirut` with a warning.
+- The value `UTC` also means `Asia/Beirut`: older versions of `setup.sh` wrote it before the owner chose, so servers keep it in `.env`. For real UTC, set `Etc/UTC`.
 - Formatting helpers always pass `timeZone: SITE_TIMEZONE` to `Intl.DateTimeFormat`; server and browser output should match. Since pages are server-rendered and cached, hydration mismatches are avoided for dates (render as text, no client-side reformat).
 - `SITE_OG_LOCALE` is optional. Do not guess a country; omit if the owner has not chosen.
 

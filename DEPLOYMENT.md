@@ -82,7 +82,7 @@ sudo -E SITE_DOMAIN=news.example.com ACME_EMAIL=admin@example.com \
   bash setup.sh
 ```
 
-Optional switches: `SETUP_FIREWALL=0` and `SETUP_SWAP=0` skip those host steps. `SITE_TIMEZONE` defaults to `UTC`.
+Optional switches: `SETUP_FIREWALL=0` and `SETUP_SWAP=0` skip those host steps. `SITE_TIMEZONE` defaults to `Asia/Beirut` (Lebanon).
 
 Then it:
 

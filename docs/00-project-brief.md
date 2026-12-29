@@ -107,7 +107,7 @@ Title, short summary (auto-filled from the body when empty), Arabic slug, cover 
 - Flip directional icons (`rtl:rotate-180` or equivalent) and test menus, sliders, dropdowns, tables, pagination, breadcrumbs, and dialogs by hand.
 - Mixed Arabic/English/number text must render in the correct order (test bidi in titles, summaries, bylines, dates, and captions).
 - **Numbers:** Western digits `0-9` by default (use `Intl` locale `ar-u-ca-gregory-nu-latn` or `ar` + `numberingSystem: 'latn'`).
-- **Dates:** Gregorian by default; timezone configurable with `SITE_TIMEZONE` (default `UTC` until the owner chooses; see Open items).
+- **Dates:** Gregorian by default; timezone configurable with `SITE_TIMEZONE` (default `Asia/Beirut`, chosen by the owner on 29 Dec 2026).
 - **Article URLs:** numeric ID + Arabic slug in `/article/{id}/{arabic-slug}`. Slugs are never transliterated to English; articles, categories, tags, and pages keep Arabic letters as written (URL-encoded on the wire). Wrong/missing/old slugs for a published ID redirect to the canonical `/article/{id}/{current-slug}`.
 - **Search:** Arabic spelling variants normalized (see [`08-arabic-search.md`](08-arabic-search.md)).
 
@@ -179,7 +179,7 @@ Full controls: [`11-security.md`](11-security.md).
 | Trending | Mode `mixed`/`auto`/`manual`; editorial `trending`/`trendingUntil` (default 48h), homepage pins max 5, automatic ranking without reader data, `/trending` when enabled | ADR-0008, ADR-0034, `22` |
 | Design presets | `classic` / `modern` / `bold`; font pairing `sans` / `kufiHeadings`; density comfortable/compact; header standard/centered; cards flat (default, borderless editorial)/bordered/elevated | ADR-0008, `22` |
 | Feature flags | Optional modules all enabled by default; admin-only flags; disabling hides public surface but preserves data | ADR-0006, `19` |
-| Date/time display | Gregorian, Western digits, `SITE_TIMEZONE` env; default `UTC` | `06`, `12` |
+| Date/time display | Gregorian, Western digits, `SITE_TIMEZONE` env; default `Asia/Beirut` | `06`, `12` |
 | Homepage page size | main 1 + secondary up to 4 + ticker latest 8 (plus breaking rows) + trending up to 5 + category sections default 4 each | `04`, `06`, `22` |
 | Category page size | 10 articles per page | `06` |
 | Breaking window | 24 hours from `publishedAt`, max 5 | `04`, `06` |
@@ -199,7 +199,7 @@ The builder uses the default and continues. None of these blocks documentation o
 1. Site name, logo, brand colors, preferred design preset, and final font choice (default: "ChatrixPress" as temporary name, `classic` accessible preset, Noto Sans Arabic; optional Kufi headings).
 2. Domain name and Cloudflare account/zone access.
 3. Initial category list (default seed: أخبار، سياسة، اقتصاد، رياضة، ثقافة، تكنولوجيا with a `سياسة` child under `أخبار` for testing nesting).
-4. `SITE_TIMEZONE` for displayed dates (default `UTC`).
+4. `SITE_TIMEZONE` for displayed dates: settled, `Asia/Beirut`.
 5. Whether authors should stay draft-only forever or later gain a "submit for review" state (not in v1).
 6. Backup bucket provider and the owner's secure storage location for the restic password.
 7. Optional Cloudflare Access two-step login for admin (not required at launch; see security doc).

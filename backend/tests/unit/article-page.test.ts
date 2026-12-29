@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { formatArticleTime, formatArticleUpdate, formatListTime } from '../../src/lib/format'
+import {
+  formatArticleTime,
+  formatArticleUpdate,
+  formatClockTime,
+  formatListTime,
+  resolveTimeZone,
+  siteTimeZone,
+} from '../../src/lib/format'
 import {
   parseReaderSize,
   READER_SIZE_SCRIPT,
@@ -39,6 +46,29 @@ describe('article times', () => {
     expect(formatListTime('2026-12-25T14:30:00.000Z', options)).toBe('اليوم 14:30')
     expect(formatListTime('2026-12-18T14:30:00.000Z', options)).toBe('18 ديسمبر')
     expect(formatListTime('2024-12-18T14:30:00.000Z', options)).toBe('18 ديسمبر 2024')
+  })
+})
+
+describe('site time zone', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('is Lebanon unless another one was chosen', () => {
+    for (const value of [undefined, '', ' ', 'UTC']) expect(siteTimeZone(value)).toBe('Asia/Beirut')
+    expect(siteTimeZone('Asia/Baghdad')).toBe('Asia/Baghdad')
+    expect(siteTimeZone('Etc/UTC')).toBe('Etc/UTC')
+  })
+
+  it('shows Lebanon time on a server still set to UTC, in winter and summer', () => {
+    vi.stubEnv('SITE_TIMEZONE', 'UTC')
+    expect(formatClockTime('2026-12-29T13:00:00.000Z')).toBe('15:00')
+    expect(formatClockTime('2026-07-01T13:00:00.000Z')).toBe('16:00')
+  })
+
+  it('uses Lebanon time when the name is wrong', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(resolveTimeZone('Not/AZone')).toBe('Asia/Beirut')
+    expect(warn).toHaveBeenCalledOnce()
+    warn.mockRestore()
   })
 })
 

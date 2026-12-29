@@ -22,15 +22,28 @@ export function dateFormatter(
   return formatter
 }
 
-/** Validate SITE_TIMEZONE; fall back to UTC when invalid instead of throwing. */
-export function resolveTimeZone(input: string | undefined = process.env.SITE_TIMEZONE): string {
-  const tz = (input || 'UTC').trim() || 'UTC'
+/** The newsroom is in Lebanon. The name also covers its summer and winter time. */
+export const DEFAULT_TIME_ZONE = 'Asia/Beirut'
+
+/**
+ * SITE_TIMEZONE, or Lebanon when it was never chosen. Older installs wrote
+ * "UTC" by themselves, so that value counts as not chosen; a site that really
+ * wants UTC sets "Etc/UTC".
+ */
+export function siteTimeZone(value: string | undefined = process.env.SITE_TIMEZONE): string {
+  const tz = value?.trim()
+  return !tz || tz === 'UTC' ? DEFAULT_TIME_ZONE : tz
+}
+
+/** Validate the time zone; use Lebanon's when invalid instead of throwing. */
+export function resolveTimeZone(input?: string): string {
+  const tz = input?.trim() || siteTimeZone()
   try {
     dateFormatter('ar', { timeZone: tz })
     return tz
   } catch {
-    console.warn(`[format] Invalid SITE_TIMEZONE "${tz}"; using UTC.`)
-    return 'UTC'
+    console.warn(`[format] Invalid SITE_TIMEZONE "${tz}"; using ${DEFAULT_TIME_ZONE}.`)
+    return DEFAULT_TIME_ZONE
   }
 }
 
