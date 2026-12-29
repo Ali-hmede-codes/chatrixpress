@@ -15,7 +15,7 @@ The owner asked to fix the desktop design of the box and to control how it works
 - Three looks share one markup and differ only in CSS: `timeline` (default), `box` and `simple`.
 - Breaking headlines and breaking articles are merged and sorted by time. `breakingFirst` (default) puts them above other articles; `newestFirst` sorts everything by time. The limit applies after sorting.
 - Every row shows its time: the clock for today, the date for older news. Manual headlines use `addedAt`.
-- Above 1100px the box is exactly as tall as the stories beside it and longer lists scroll inside. Tablets use two columns. Phones show the first five rows.
+- Above 1100px the box is exactly as tall as the stories beside it and longer lists scroll inside. Tablets use two columns. Phones show every row in one column (a first version cut the list to five; the owner asked for all of them on 29 Dec 2026).
 - The box does not move by itself. The top bar remains the only auto-moving element.
 
 ## Consequences

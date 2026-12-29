@@ -74,7 +74,7 @@ export const tickerSettingsFields: Field[] = [
     admin: {
       condition: whenEnabled,
       step: 1,
-      description: `من ${TICKER_LIMIT_MIN} إلى ${TICKER_LIMIT_MAX}. على الكمبيوتر تُمرَّر القائمة داخل الشريط إذا كانت أطول من الأخبار بجانبها، وعلى الهاتف تظهر أول 5 أخبار.`,
+      description: `من ${TICKER_LIMIT_MIN} إلى ${TICKER_LIMIT_MAX}. على الكمبيوتر تُمرَّر القائمة داخل الشريط إذا كانت أطول من الأخبار بجانبها، وعلى الهاتف تظهر كلها تحت بعضها.`,
     },
   },
   {

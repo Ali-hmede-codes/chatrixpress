@@ -2698,13 +2698,6 @@ html:has(.quick-media-dialog[open]) {
   }
 }
 
-/* Phone: the five first rows are enough before the next section. */
-@media (max-width: 699px) {
-  .news-ticker-row:nth-child(n + 6) {
-    display: none;
-  }
-}
-
 /* ---------- Animated top news bar ---------- */
 
 .news-ticker-bar {
