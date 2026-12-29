@@ -114,9 +114,9 @@ describe('ads', () => {
 
   it('visitors cannot read paused, ended or future ads', async () => {
     const running = await create()
-    await create({ enabled: false })
+    await create({ enabled: false, positions: ['home_after_top'] })
     await create({ startAt: inMinutes(-60), endAt: inMinutes(-1) })
-    await create({ startAt: inMinutes(120), endAt: inMinutes(180) })
+    await create({ startAt: inMinutes(120), endAt: inMinutes(180), positions: ['home_bottom'] })
     for (const token of [undefined, author]) {
       const { body } = await api('/campaigns?depth=0', token)
       expect(body.docs.map((doc: Json) => doc.id)).toEqual([running.id])
@@ -143,6 +143,37 @@ describe('ads', () => {
     expect(typed.url).toBe('https://example.com/typed')
     // A picture in use stays.
     expect((await api(`/campaign-images/${image.id}`, admin, 'DELETE')).status).toBe(400)
+    await clear()
+  })
+
+  it('gives each place to one ad until it ends or is deleted', async () => {
+    const holder = await create({ name: 'صاحب المكان', positions: ['home_top', 'article_rail'] })
+    const post = (data: Json) => api('/campaigns', admin, 'POST', ad(data))
+
+    const refused = await post({ positions: ['home_bottom', 'home_top'] })
+    expect(refused.status).toBe(400)
+    expect(refused.text).toContain('أعلى الصفحة')
+    expect(refused.text).toContain('صاحب المكان')
+    expect(refused.text).not.toContain('آخر الصفحة')
+
+    // The holder can still be edited, and pausing it does not free its places.
+    expect((await api(`/campaigns/${holder.id}`, admin, 'PATCH', { enabled: false })).status).toBe(200)
+    expect((await post({})).status).toBe(400)
+
+    // Another ad cannot move into a taken place, but may use a free one.
+    const other = await create({ positions: ['home_bottom'] })
+    const move = (positions: string[]) => api(`/campaigns/${other.id}`, admin, 'PATCH', { positions })
+    expect((await move(['home_bottom', 'home_top'])).status).toBe(400)
+
+    // Ended: the places are free, and the old ad cannot take them back.
+    const past = { startAt: inMinutes(-60), endAt: inMinutes(-1) }
+    expect((await api(`/campaigns/${holder.id}`, admin, 'PATCH', past)).status).toBe(200)
+    expect((await move(['home_bottom', 'home_top'])).status).toBe(200)
+    expect((await api(`/campaigns/${holder.id}`, admin, 'PATCH', { endAt: inMinutes(60) })).status).toBe(400)
+
+    // Deleted: free again.
+    await api(`/campaigns/${other.id}`, admin, 'DELETE')
+    expect((await api(`/campaigns/${holder.id}`, admin, 'PATCH', { endAt: inMinutes(60) })).status).toBe(200)
     await clear()
   })
 

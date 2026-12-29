@@ -71,7 +71,7 @@ export const Monetization: GlobalConfig = {
     hidden: hiddenFromAuthors,
     group: 'الإعلانات',
     description:
-      'اختر شبكة إعلانات واحدة، وحدد أماكنها. إعلانك الخاص يظهر دائمًا أولًا، والشبكة تملأ الأماكن الفارغة.',
+      'اختر إعلاناتك وحدها، أو معها إعلانات AdSense أو optAd360.',
   },
   access: {
     // Everything here is public in the page or in ads.txt anyway.
@@ -90,17 +90,17 @@ export const Monetization: GlobalConfig = {
     {
       name: 'network',
       type: 'radio',
-      label: 'شبكة الإعلانات',
+      label: 'أي إعلانات تظهر؟',
       required: true,
       defaultValue: 'none',
       options: [
-        { value: 'none', label: 'بدون شبكة (إعلاناتي فقط)' },
-        { value: 'adsense', label: 'Google AdSense' },
-        { value: 'optad360', label: 'optAd360' },
+        { value: 'none', label: 'إعلاناتي فقط' },
+        { value: 'adsense', label: 'إعلاناتي + Google AdSense' },
+        { value: 'optad360', label: 'إعلاناتي + optAd360' },
       ],
       admin: {
         layout: 'horizontal',
-        description: 'تعمل شبكة واحدة فقط في كل وقت. بيانات الشبكة الأخرى تبقى محفوظة إذا بدّلت.',
+        description: 'إعلاناتك تظهر دائمًا أولًا، والشبكة تملأ الأماكن الفارغة. تعمل شبكة واحدة في كل وقت، وبيانات الأخرى تبقى محفوظة.',
       },
     },
     {

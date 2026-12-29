@@ -11,7 +11,7 @@ import {
   parseOptadScript,
   parseUnitCode,
 } from './networks'
-import { AD_POSITION_KEYS, type AdPositionKey } from './positions'
+import { AD_POSITION_KEYS, isAdPositionKey, type AdPositionKey } from './positions'
 
 /**
  * Ads starting this soon are already in the page. A visitor can get HTML that
@@ -40,6 +40,23 @@ export function campaignStatus(
   const end = time(ad.endAt)
   if (!(now < end)) return 'ended'
   return now >= start ? 'live' : 'scheduled'
+}
+
+export type TakenPositions = Partial<Record<AdPositionKey, { name: string; endAt: string }>>
+
+/**
+ * Places another ad holds. Each place belongs to one ad until that ad ends or
+ * is deleted; a paused or scheduled ad keeps its places too.
+ */
+export function takenPositions(ads: Doc[], now: number, ownId?: number | string): TakenPositions {
+  const taken: TakenPositions = {}
+  for (const ad of ads) {
+    if (String(ad.id) === String(ownId) || !(now < time(ad.endAt))) continue
+    for (const key of Array.isArray(ad.positions) ? ad.positions : []) {
+      if (isAdPositionKey(key)) taken[key] ??= { name: String(ad.name ?? ''), endAt: ad.endAt }
+    }
+  }
+  return taken
 }
 
 export type AdImage = { url: string; width: number; height: number }

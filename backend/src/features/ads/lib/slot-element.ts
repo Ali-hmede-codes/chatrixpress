@@ -4,7 +4,8 @@
  * page is being read, before the first paint, from the dates in `data-ads`:
  *
  * - an ad never shows before its start or after its end, even in old HTML;
- * - several live ads in one position take turns, one random pick per visit;
+ * - several live ads in one position take turns, one random pick per visit
+ *   (only ads that shared a place before each place got a single ad);
  * - an ad that ends while the page is open is replaced at that moment;
  * - an ad that starts while the page is open waits for the next page view,
  *   so nothing jumps under the reader.

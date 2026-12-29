@@ -1,10 +1,17 @@
-import type { Access, CollectionConfig, DateFieldValidation, Where } from 'payload'
+import {
+  ValidationError,
+  type Access,
+  type CollectionBeforeChangeHook,
+  type CollectionConfig,
+  type DateFieldValidation,
+  type Where,
+} from 'payload'
 
 import { adminOnly, hiddenFromAuthors, isAdminUser } from '../../../access'
 import { isSafeNavUrl } from '../../../lib/validation'
 import { purgeAfterAdChange, purgeAfterAdDelete } from '../hooks'
-import { AD_POSITION_OPTIONS, ltr } from '../lib/positions'
-import { UPCOMING_AD_MS } from '../lib/slots'
+import { AD_POSITION_OPTIONS, AD_POSITIONS, isAdPositionKey, ltr } from '../lib/positions'
+import { campaignStatus, takenPositions, UPCOMING_AD_MS } from '../lib/slots'
 
 /** Visitors can read only ads that are running or about to start. */
 const campaignsRead: Access = ({ req }) => {
@@ -34,6 +41,36 @@ const validateEnd: DateFieldValidation = (value, { siblingData }) => {
     return 'يجب أن يكون وقت الانتهاء بعد وقت البدء.'
   }
   return true
+}
+
+/** One ad per place, until that ad ends or is deleted. */
+const refuseTakenPositions: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) => {
+  const now = Date.now()
+  const ad = { ...originalDoc, ...data }
+  const isOver = (doc: typeof ad) => !(now < new Date(doc.endAt).getTime())
+  if (!Array.isArray(ad.positions) || isOver(ad)) return data
+
+  const { docs } = await req.payload.find({
+    collection: 'campaigns',
+    where: { endAt: { greater_than: new Date(now).toISOString() } },
+    depth: 0,
+    pagination: false,
+    req,
+  })
+  const taken = takenPositions(docs, now, originalDoc?.id)
+  // Places this ad already holds stay, so ads that shared one can still be edited.
+  const held = originalDoc && !isOver(originalDoc) ? (originalDoc.positions ?? []) : []
+  const wanted = (ad.positions as unknown[]).filter(isAdPositionKey)
+  const refused = wanted.filter((key) => taken[key] && !held.includes(key))
+  if (refused.length > 0) {
+    const list = refused.map((key) => `«${AD_POSITIONS[key].label}» محجوز لإعلان «${taken[key]?.name}»`)
+    const message = `${list.join('، ')}. اختر مكانًا آخر، أو احذف ذلك الإعلان، أو انتظر حتى ينتهي.`
+    throw new ValidationError(
+      { collection: 'campaigns', errors: [{ label: message, message, path: 'positions' }], req },
+      req.t,
+    )
+  }
+  return data
 }
 
 const dateAdmin = {
@@ -71,7 +108,10 @@ export const Campaigns: CollectionConfig = {
     update: adminOnly,
     delete: adminOnly,
   },
+  // A copy would ask for the same places.
+  disableDuplicate: true,
   hooks: {
+    beforeChange: [refuseTakenPositions],
     afterChange: [purgeAfterAdChange],
     afterDelete: [purgeAfterAdDelete],
   },
@@ -175,7 +215,7 @@ export const Campaigns: CollectionConfig = {
       options: AD_POSITION_OPTIONS,
       admin: {
         description:
-          'اضغط على مكان أو أكثر. إذا اخترت المكان نفسه لأكثر من إعلان، تظهر الإعلانات بالتناوب.',
+          'اضغط على مكان أو أكثر. المكان المحجوز لإعلان آخر يعود متاحًا عندما ينتهي ذلك الإعلان أو تحذفه.',
         components: {
           Field: { path: '@/components/admin/AdPositionsField', exportName: 'AdPositionsField' },
         },
@@ -186,7 +226,7 @@ export const Campaigns: CollectionConfig = {
       type: 'checkbox',
       label: 'مفعّل',
       defaultValue: true,
-      admin: { description: 'أوقفه لإخفاء الإعلان مؤقتًا دون حذفه.' },
+      admin: { description: 'أوقفه لإخفاء الإعلان مؤقتًا دون حذفه. تبقى أماكنه محجوزة له.' },
     },
   ],
 }

@@ -14,7 +14,7 @@ Public pages are cached. A visitor can get HTML that is about 12 minutes old, so
 ## Decision
 
 1. **Own ad first, then the network, then nothing.** Each place shows a running ad of the site; if there is none, the chosen network's ad; if there is none either, the place takes no space.
-2. **Twelve fixed places**, five on the homepage and seven on the article page, chosen on a small map of the page. Several ads in one place take turns by visit.
+2. **Twelve fixed places**, five on the homepage and seven on the article page, chosen on a small map of the page. Each place belongs to one own ad until that ad ends or is deleted (owner request, 29 Dec 2026; the first version let several ads share a place in turns). Scheduled and paused ads hold their places. The form locks a taken place and the server refuses it. Ads that already shared a place keep taking turns until they end.
 3. **The browser checks the dates.** A small inline script picks the ad before the page is drawn, using the dates in the HTML. Ads that start within 20 minutes are already in the page, hidden. An ad that ends while the page is open disappears; one that starts then waits for the next page view, so text never jumps. A wrong clock on the visitor's device is corrected with the server time when it runs behind.
 4. **One network at a time:** none, AdSense or optAd360. The codes of the other one stay saved.
 5. **Only the chosen network's script loads**, only when its code is filled in, and never in staff previews.

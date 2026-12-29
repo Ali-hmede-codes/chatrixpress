@@ -1,7 +1,8 @@
 'use client'
 
-import { FieldDescription, useField, useFormFields } from '@payloadcms/ui'
+import { FieldDescription, useDocumentInfo, useField } from '@payloadcms/ui'
 import type { ClientField } from 'payload'
+import { useEffect, useState } from 'react'
 
 import {
   AD_PAGE_LABELS,
@@ -12,6 +13,10 @@ import {
   type AdPage,
   type AdPositionKey,
 } from '@/features/ads/lib/positions'
+import { takenPositions } from '@/features/ads/lib/slots'
+import { formatDateTime } from '@/lib/format'
+
+import { useNow } from './CampaignStatus'
 
 type AdPositionsFieldProps = {
   field: ClientField
@@ -19,11 +24,42 @@ type AdPositionsFieldProps = {
   readOnly?: boolean
 }
 
+type HeldAd = { id: number | string; name: string; endAt: string; positions: string[] }
+
+/** Ads that have not ended, asked again when the admin comes back to this tab. */
+function useCurrentAds(active: boolean): HeldAd[] {
+  const [ads, setAds] = useState<HeldAd[]>([])
+  useEffect(() => {
+    if (!active) return
+    const load = async () => {
+      const query = new URLSearchParams({
+        depth: '0',
+        pagination: 'false',
+        'where[endAt][greater_than]': new Date().toISOString(),
+      })
+      try {
+        const response = await fetch(`/api/campaigns?${query}`, { credentials: 'include' })
+        if (response.ok) setAds((await response.json()).docs)
+      } catch {
+        // The server checks again when the ad is saved.
+      }
+    }
+    void load()
+    window.addEventListener('focus', load)
+    return () => window.removeEventListener('focus', load)
+  }, [active])
+  return ads
+}
+
 /** Two small drawings of the site's pages; the admin clicks where ads go. */
 export function AdPositionsField({ field, path, readOnly }: AdPositionsFieldProps) {
   const { value, setValue, showError, errorMessage, disabled } = useField<string[] | null>({ path })
-  // Image sizes matter when choosing a place for a picture, not for a network.
-  const showSizes = useFormFields(([fields]) => Boolean(fields?.image))
+  const { collectionSlug, id } = useDocumentInfo()
+  // Sizes and reserved places matter for the site's own ads, not for a network.
+  const isOwnAd = collectionSlug === 'campaigns'
+  const ads = useCurrentAds(isOwnAd)
+  const now = useNow()
+  const taken = now === null ? {} : takenPositions(ads, now, id)
   const config = field as { label?: string; required?: boolean; admin?: { description?: string } }
   const selected = Array.isArray(value) ? value.filter(isAdPositionKey) : []
   const isDisabled = Boolean(disabled || readOnly)
@@ -45,18 +81,29 @@ export function AdPositionsField({ field, path, readOnly }: AdPositionsFieldProp
       )
     }
     const position = AD_POSITIONS[item.slot]
+    const isSelected = selected.includes(item.slot)
+    const holder = taken[item.slot]
     return (
-      <label key={index} className="cp-ad-map__slot">
+      <label
+        key={index}
+        className={`cp-ad-map__slot${holder && !isSelected ? ' cp-ad-map__slot--taken' : ''}`}
+      >
         <input
           type="checkbox"
-          checked={selected.includes(item.slot)}
-          disabled={isDisabled}
+          checked={isSelected}
+          disabled={isDisabled || Boolean(holder && !isSelected)}
           onChange={() => toggle(item.slot)}
         />
         <span className="cp-ad-map__copy">
           <strong>{position.label}</strong>
           <small>{position.hint}</small>
-          {showSizes ? <small>المقاس المناسب: {position.bestSize}</small> : null}
+          {isOwnAd ? <small>المقاس المناسب: {position.bestSize}</small> : null}
+          {holder ? (
+            <small className="cp-ad-map__holder">
+              محجوز لإعلان «<bdi>{holder.name}</bdi>» حتى{' '}
+              {formatDateTime(holder.endAt, Intl.DateTimeFormat().resolvedOptions().timeZone)}
+            </small>
+          ) : null}
         </span>
       </label>
     )

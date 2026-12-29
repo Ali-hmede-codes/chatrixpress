@@ -1057,6 +1057,20 @@ input#field-title {
   border-color: var(--admin-primary);
 }
 
+.cp-ad-map__slot--taken {
+  border-color: var(--admin-line);
+  background: var(--color-base-100);
+  cursor: not-allowed;
+}
+
+.cp-ad-map__slot--taken:hover {
+  border-color: var(--admin-line);
+}
+
+.cp-ad-map__slot--taken strong {
+  color: var(--admin-muted);
+}
+
 .cp-ad-map__slot:has(input:checked) {
   border-style: solid;
   border-color: var(--admin-primary);
@@ -1091,6 +1105,11 @@ input#field-title {
   color: var(--admin-muted);
   font-size: 12.5px;
   line-height: 1.6;
+}
+
+.cp-ad-map__copy .cp-ad-map__holder {
+  color: var(--admin-accent);
+  font-weight: 600;
 }
 
 .cp-ad-guide {

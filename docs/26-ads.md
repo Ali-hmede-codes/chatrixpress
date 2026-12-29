@@ -40,13 +40,13 @@ For phones use 320×100 or 300×250. Other sizes work too: the picture is always
 | No | Yes | The network's ad, or nothing if it has none |
 | No | No | Nothing, and no empty space |
 
-Two or more of your ads in the same place take turns. A place holds up to 10.
+**Each place belongs to one of your ads at a time.** A place taken by another ad is locked on the map, with that ad's name and end date. It becomes free when that ad ends, when you delete it, or when you remove the place from it. Scheduled and paused ads keep their places too, so a place cannot be booked for a later ad while another one still holds it.
 
 **إعدادات الإعلانات → إظهار الإعلانات في الموقع** turns every ad off at once.
 
 ## 4. Turn on an ad network
 
-Open **الإعلانات → إعدادات الإعلانات** and choose the network. The page shows the steps and only the fields that network needs. Then choose its places on the map.
+Open **الإعلانات → إعدادات الإعلانات** and choose **إعلاناتي + Google AdSense** or **إعلاناتي + optAd360**. Your own ads keep running and come first; the network fills the places without one. The page shows the steps and only the fields that network needs. Then choose its places on the map.
 
 ### Google AdSense
 
@@ -82,6 +82,7 @@ Update the **سياسة الخصوصية** page. The ready text says the site ha
 | My ad does not show | The status bar in the ad form, the main switch, and whether an ad blocker is on in your browser |
 | The network shows nothing | Approval is pending, the codes, `/ads.txt`, or the network has no ad for this visitor. Previews never load network ads. |
 | AdSense says ads.txt is missing | Open `/ads.txt`. Google can take days to read it again. |
+| A place cannot be chosen | Another ad holds it; the map shows which one. Delete that ad, change its end date, or remove the place from it. |
 | A picture cannot be deleted | An ad uses it. Change that ad's picture first. |
 
 ## 6. For developers

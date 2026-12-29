@@ -21,6 +21,7 @@ import {
   initialShow,
   MAX_ADS_PER_SLOT,
   networkScripts,
+  takenPositions,
   UPCOMING_AD_MS,
 } from '../../src/features/ads/lib/slots'
 
@@ -242,6 +243,25 @@ describe('ads.txt', () => {
     expect(firstBadAdsTxtLine(`${google}\n<html>`)).toBe(2)
     expect(firstBadAdsTxtLine('example.com, 1, OTHER')).toBe(1)
     expect(firstBadAdsTxtLine('')).toBeNull()
+  })
+})
+
+describe('places taken by another ad', () => {
+  const holder = campaign({ id: 7, name: 'صاحب المكان', positions: ['home_top', 'article_rail'] })
+
+  it('holds every place of a running, scheduled or paused ad', () => {
+    const later = { startAt: at(60 * MINUTE), endAt: at(120 * MINUTE) }
+    for (const data of [{}, later, { enabled: false }]) {
+      const taken = takenPositions([{ ...holder, ...data }], NOW)
+      expect(Object.keys(taken)).toEqual(['home_top', 'article_rail'])
+      expect(taken.home_top?.name).toBe('صاحب المكان')
+    }
+  })
+
+  it('frees them when the ad ends, and never blocks the ad itself', () => {
+    expect(takenPositions([holder], Date.parse(holder.endAt))).toEqual({})
+    expect(takenPositions([holder], NOW, 7)).toEqual({})
+    expect(takenPositions([holder], NOW, '7')).toEqual({})
   })
 })
 
