@@ -13,7 +13,7 @@ import {
   RESERVED_PAGE_SLUGS,
   validateManualSlug,
 } from '../lib/slugs'
-import { pagePath } from '../lib/urls'
+import { articleIdFromSegment, pagePath } from '../lib/urls'
 
 type AnyRecord = Record<string, unknown>
 
@@ -68,6 +68,7 @@ export const validatePageSlug: CollectionBeforeValidateHook = async ({
       const base = slugifyArabic(title, 'page')
       const exists = async (candidate: string): Promise<boolean> => {
         if (isReservedSlug(candidate, RESERVED_PAGE_SLUGS)) return true
+        if (articleIdFromSegment(candidate)) return true
         const found = await payload.find({
           collection: 'pages',
           where: { slug: { equals: candidate } },
@@ -97,6 +98,12 @@ export const validatePageSlug: CollectionBeforeValidateHook = async ({
 
   const unchanged = original.id !== undefined && String(original.slug ?? '') === check.slug
   if (!unchanged) {
+    if (articleIdFromSegment(check.slug)) {
+      throw new APIError(
+        'رابط الصفحة لا يمكن أن يكون رقمًا فقط، لأن الأرقام روابط قصيرة للمقالات.',
+        400,
+      )
+    }
     const existing = await payload.find({
       collection: 'pages',
       where: { slug: { equals: check.slug } },

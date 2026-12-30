@@ -21,6 +21,7 @@ import { isValidSlug } from '../lib/arabic'
 import {
   categoryPathFromSlugs,
   articlePath,
+  articleShortPath,
   tagPath,
 } from '../lib/urls'
 import {
@@ -687,6 +688,7 @@ async function collectPurgeTargets(
     if (!state) continue
     if (state.id !== undefined && state.slug && String(state.slug).trim()) {
       targets.add(articlePath({ id: String(state.id), slug: String(state.slug) }))
+      targets.add(articleShortPath(String(state.id)))
     }
     const catId = relationId(state.category)
     if (catId !== null) {

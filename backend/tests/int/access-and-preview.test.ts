@@ -274,7 +274,23 @@ describe('anonymous guest reads', () => {
       throw new Error('Integration tests require at least one seeded published article.')
     }
     const articleUrl = `/article/${encodeURIComponent(String(article.id))}/${encodeURIComponent(String(article.slug))}`
-    expect((await html(articleUrl)).status).toBe(200)
+    const articlePage = await html(articleUrl)
+    expect(articlePage.status).toBe(200)
+
+    // The number alone opens the article, and is the link that gets shared.
+    const short = await fetch(`${BASE}/${article.id}`, { redirect: 'manual' })
+    expect(short.status).toBe(308)
+    expect(new URL(short.headers.get('location') ?? '', BASE).pathname).toBe(articleUrl)
+    expect(articlePage.text).toMatch(new RegExp(`wa\\.me/\\?text=[^"]*%2F${article.id}"`))
+    expect(articlePage.text).toMatch(new RegExp(`rel="canonical" href="[^"]*${articleUrl}"`))
+    expect((await html(`/${createdArticle.id}`)).status).toBe(404)
+    expect((await html('/99999999999999999999')).status).toBe(404)
+    const numericPage = await api('/api/pages', {
+      method: 'POST',
+      token: admin.token,
+      body: { title: 'صفحة', slug: '2026', _status: 'draft' },
+    })
+    expect(numericPage.status).toBe(400)
 
     const categories = await api('/api/categories?limit=1&depth=0')
     const category = (categories.body?.docs as Json[] | undefined)?.[0]

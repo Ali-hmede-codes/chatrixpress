@@ -96,7 +96,7 @@ describe('webhook events', () => {
 
   it('describes an article with absolute links and a ready message', () => {
     const { data, text } = articleEvent(article)
-    expect(data.url).toMatch(/^http:\/\/localhost:3000\/article\/7\/%D8/)
+    expect(data.url).toBe('http://localhost:3000/7')
     expect(data.imageUrl).toBe('http://localhost:3000/api/media/file/a-og.webp')
     expect(data.category).toEqual({ id: '3', title: 'سياسة' })
     expect(data.tags).toEqual(['وسم'])

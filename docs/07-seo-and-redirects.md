@@ -12,6 +12,7 @@ Base URL comes from `NEXT_PUBLIC_SERVER_URL` (production `https://<domain>`, no 
 | --- | --- | --- |
 | Home | `/` | |
 | Article | `/article/{id}/{slug}` | ID is the stable numeric key; slug is Arabic-first Unicode and informative only; wrong/missing/old slug 308s to canonical |
+| Short article link | `/{id}` | 308 to the canonical article; used by the share buttons and webhooks. Never in the sitemap or canonical tags. A page slug cannot be only a number |
 | Authors directory | `/authors` | Staff with ≥1 published article; `noindex, follow` when empty, excluded from sitemap then |
 | Author profile | `/author/{id}/{name-slug}` | ID is stable; slug derives from the current display name and 308s when changed/missing/wrong; profile fields are admin-managed public fields (no email) |
 | Author works pagination | `/author/{id}/{name-slug}/page/{n}` | `n >= 2`; page 1 never uses `/page/1` |

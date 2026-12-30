@@ -40,21 +40,19 @@ import { decodeRouteSegment, tryRedirect } from '@/lib/route-redirect'
 import { getArticleSeo } from '@/lib/seo/effective'
 import { buildMetadata } from '@/lib/seo/metadata'
 import { buildArticleGraph } from '@/lib/seo/schema'
-import { absoluteUrl, articlePath, authorPath, categoryPath } from '@/lib/urls'
+import {
+  absoluteUrl,
+  articleIdFromSegment,
+  articlePath,
+  articleShortPath,
+  authorPath,
+  categoryPath,
+} from '@/lib/urls'
 import { parseUploadedVideo, parseVideoUrl } from '@/lib/video'
 
 export const dynamic = 'force-dynamic'
 
 type ArticleRouteParams = { id: string; slug?: string[] }
-
-/**
- * Numeric article id with optional leading zeros. Leading-zero spellings are
- * accepted for lookup and then 308 to the canonical path (docs/07 section 1).
- */
-function normalizeArticleId(raw: string): string | null {
-  const match = /^0*([1-9]\d*)$/.exec(raw)
-  return match ? match[1] : null
-}
 
 const NOT_FOUND_METADATA: Metadata = {
   title: 'الصفحة غير موجودة',
@@ -73,7 +71,7 @@ export async function generateMetadata({
   params: Promise<ArticleRouteParams>
 }): Promise<Metadata> {
   const { id } = await params
-  const articleId = normalizeArticleId(id)
+  const articleId = articleIdFromSegment(id)
   if (!articleId) return NOT_FOUND_METADATA
   const { article, previewing } = await loadArticleForRender(articleId)
   if (!article) return NOT_FOUND_METADATA
@@ -96,7 +94,7 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
   const requestedPath = requestedArticlePath(id, decodedSlug)
 
   // Non-numeric / malformed id: redirect row check, then 404 (never 500).
-  const articleId = normalizeArticleId(id)
+  const articleId = articleIdFromSegment(id)
   if (!articleId) {
     await tryRedirect(requestedPath)
     notFound()
@@ -154,6 +152,7 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
     baseUrl: ctx.baseUrl,
     ogLocale: ctx.ogLocale,
   })
+  const shareUrl = absoluteUrl(articleShortPath(article.id as string | number), ctx.baseUrl)
   const graph = buildArticleGraph(
     {
       article: article as never,
@@ -281,7 +280,7 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
                 </div>
                 <div className="article-tools">
                   {flags.shareButtons && seo.canonical ? (
-                    <ShareLinks url={seo.canonical} title={title} />
+                    <ShareLinks url={shareUrl} title={title} />
                   ) : null}
                   <TextSizeControl />
                 </div>
@@ -337,7 +336,7 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
               ) : null}
 
               {flags.shareButtons && seo.canonical ? (
-                <ShareLinks url={seo.canonical} title={title} placement="end" />
+                <ShareLinks url={shareUrl} title={title} placement="end" />
               ) : null}
             </div>
 

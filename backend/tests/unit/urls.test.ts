@@ -9,7 +9,9 @@ import {
   AUTHORS_INDEX_PATH,
   absoluteMediaUrl,
   absoluteUrl,
+  articleIdFromSegment,
   articlePath,
+  articleShortPath,
   authorPagePath,
   authorPath,
   categoryPagePath,
@@ -47,6 +49,10 @@ describe('canonical URL builders', () => {
       '/article/1234/%D8%B9%D9%86%D9%88%D8%A7%D9%86-%D8%A7%D9%84%D8%AE%D8%A8%D8%B1',
     )
     expect(articlePath({ id: 7 })).toBe('/article/7')
+    expect(articleShortPath(1234)).toBe('/1234')
+    expect(['186', '0186', '0', '-5', '1.5', '18a', 'about'].map(articleIdFromSegment)).toEqual([
+      '186', '186', null, null, null, null, null,
+    ])
     expect(
       absoluteUrl(articlePath({ id: 1234, slug: 'أخبار-اليوم' }), BASE),
     ).toBe(

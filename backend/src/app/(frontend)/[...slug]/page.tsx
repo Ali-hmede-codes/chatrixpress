@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 
 import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { JsonLd } from '@/components/JsonLd'
@@ -19,12 +19,12 @@ import {
   relationId,
   type AnyDoc,
 } from '@/lib/public'
-import { loadPageForRender } from '@/lib/preview.server'
+import { loadArticleForRender, loadPageForRender } from '@/lib/preview.server'
 import { decodeRouteSegment, tryRedirect } from '@/lib/route-redirect'
 import { getPageSeo } from '@/lib/seo/effective'
 import { buildMetadata } from '@/lib/seo/metadata'
 import { buildPageGraph } from '@/lib/seo/schema'
-import { pagePath } from '@/lib/urls'
+import { articleIdFromSegment, articlePath, pagePath } from '@/lib/urls'
 
 export const dynamic = 'force-dynamic'
 
@@ -130,7 +130,7 @@ async function FormBlock({
   )
 }
 
-/** Static pages `/{slug}` and unmatched single paths (docs/06 4.8, docs/07 section 1). */
+/** Static pages `/{slug}`, short article links `/{id}` and unmatched single paths (docs/06 4.8, docs/07 section 1). */
 export default async function StaticPage({ params }: { params: Promise<StaticRouteParams> }) {
   const { slug } = await params
   const segments = Array.isArray(slug) ? slug : []
@@ -144,8 +144,11 @@ export default async function StaticPage({ params }: { params: Promise<StaticRou
 
   const { page, previewing } = await loadPageForRender(segments[0])
   if (!page) {
-    // No published page at this path: redirect row, then 404.
+    // No published page at this path: redirect row, article number, then 404.
     await tryRedirect(requestedPath)
+    const articleId = articleIdFromSegment(segments[0])
+    const { article } = articleId ? await loadArticleForRender(articleId) : { article: null }
+    if (article) permanentRedirect(articlePath(article as never))
     notFound()
   }
 

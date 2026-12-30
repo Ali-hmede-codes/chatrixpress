@@ -4,7 +4,7 @@
  */
 
 import { isBreakingQuickNews, quickNewsMedia } from '../../quick-news/lib'
-import { absoluteMediaUrl, absoluteUrl, articlePath, type MediaLike } from '../../../lib/urls'
+import { absoluteMediaUrl, absoluteUrl, articleShortPath, type MediaLike } from '../../../lib/urls'
 
 export type WebhookEventType = 'breaking_news.created' | 'article.published'
 
@@ -52,9 +52,7 @@ export function articleEvent(article: AnyRecord): EventContent {
   const title = text(article.title)
   const excerpt = text(article.excerpt)
   const breaking = article.breaking === true
-  const url = absoluteUrl(
-    articlePath({ id: article.id as string | number, slug: text(article.slug) }),
-  )
+  const url = absoluteUrl(articleShortPath(article.id as string | number))
   const category = record(article.category)
   const cover = record(article.coverImage)
   const tags = Array.isArray(article.tags) ? article.tags : []

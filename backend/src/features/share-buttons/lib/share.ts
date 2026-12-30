@@ -7,12 +7,12 @@ export type ShareLink = {
 }
 
 /**
- * Direct share links using the canonical article URL (docs/22 section 4.4).
+ * Direct share links using the short article URL (docs/22 section 4.4).
  * No third-party SDK/script, no share counts. The copy-link button is a small
- * client component that uses `canonicalUrl` directly.
+ * client component that uses the same URL.
  */
-export function buildShareLinks(canonicalUrl: string, title: string): ShareLink[] {
-  const url = encodeURIComponent(canonicalUrl)
+export function buildShareLinks(shareUrl: string, title: string): ShareLink[] {
+  const url = encodeURIComponent(shareUrl)
   const text = encodeURIComponent(title)
   return [
     {

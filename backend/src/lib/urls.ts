@@ -47,6 +47,23 @@ export function articlePath(article: ArticleRef): string {
     : `/article/${encodeSegment(id)}`
 }
 
+/**
+ * Article number in an address segment, or null. Leading zeros are accepted
+ * for lookup; the redirect to the canonical path removes them.
+ */
+export function articleIdFromSegment(segment: string): string | null {
+  const match = /^0*([1-9]\d*)$/.exec(segment)
+  return match ? match[1] : null
+}
+
+/**
+ * Short article address `/{id}` for sharing and webhooks. It redirects to the
+ * canonical `articlePath`, which stays the address for links and search engines.
+ */
+export function articleShortPath(id: string | number): string {
+  return `/${encodeSegment(String(id).trim())}`
+}
+
 export type AuthorRef = {
   id: string | number
   name?: string | null

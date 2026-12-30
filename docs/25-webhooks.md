@@ -47,11 +47,11 @@ New article:
   "test": false,
   "createdAt": "2026-12-26T12:00:00.000Z",
   "site": { "name": "اسم الموقع", "url": "https://news.example/" },
-  "text": "عنوان المقال\n\nملخص المقال\n\nhttps://news.example/article/42/...",
+  "text": "عنوان المقال\n\nملخص المقال\n\nhttps://news.example/42",
   "data": {
     "id": "42",
     "title": "عنوان المقال",
-    "url": "https://news.example/article/42/...",
+    "url": "https://news.example/42",
     "excerpt": "ملخص المقال",
     "imageUrl": "https://news.example/api/media/file/cover-1200x630.webp",
     "breaking": false,
@@ -106,6 +106,7 @@ The four cases:
 | A YouTube or Vimeo link | `video` | `null`. The link is in `url` and already inside `text` |
 
 - **`text` is a finished message.** For WhatsApp you can send it as it is. It starts with «عاجل:» only when the news is breaking, so do not add that word yourself.
+- An article `url` is the short link. It redirects to the full address, so a receiver that checks links must follow redirects.
 - `url`, `excerpt`, `imageUrl`, `category` and `author` can be `null`. A headline often has no link.
 - `test` is `true` only for the test button. Do not forward those to readers.
 - New keys may be added later, so ignore keys you do not know.

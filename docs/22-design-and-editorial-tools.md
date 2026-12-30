@@ -189,7 +189,7 @@ The owner asked to bring back "على مدار الساعة", create breaking he
 
 ### 4.4 Share row
 
-- Plain links to X, Facebook, Telegram, WhatsApp using `encodeURIComponent(canonicalUrl)` + copy-link client button with accessible Arabic status; hidden when `shareButtons` flag off. No third-party share SDK/scripts, no share counts. Existing feature; now flagged.
+- Plain links to X, Facebook, Telegram, WhatsApp using the short article link `/{id}` + copy-link client button with accessible Arabic status; hidden when `shareButtons` flag off. No third-party share SDK/scripts, no share counts. Existing feature; now flagged.
 
 ### 4.5 Already-supported workflow
 
@@ -232,7 +232,7 @@ Preview, revisions, scheduled publish/unpublish, pending draft approval, automat
 - Trending: admin flags article + sets `trendingUntil`; home section + `/trending` show it; expiry test with frozen clock removes it; pinned order respected; unpublished pinned skipped; flag off 404/hidden; purge targets checked.
 - Article type badge and schema subtype (if accepted); no `interactionStatistic`; page has no view/like/reaction elements or network requests to analytics.
 - Admin checklist panel visible with warnings; publishing valid article still succeeds; duplicate-as-draft (if built) respects ownership, resets fields, creates draft only, no purge.
-- Share row flag on/off; copy button accessible status; canonical URL encoded Arabic.
+- Share row flag on/off; copy button accessible status; short article link that opens the canonical URL.
 - Article save auto-fills SEO fields; manual SEO overrides persist and clear resets; authors can edit SEO on own drafts; inline video block renders with facade and rejects invalid URLs; fixed toolbar and `/` command menu appear.
 
 ## 7. Verification queue

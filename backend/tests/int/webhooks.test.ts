@@ -246,7 +246,7 @@ describe('webhooks', () => {
     await save({ _status: 'published' })
     const entry = await waitFor(() => eventsFor(draft.id)[0])
     expect(entry.event.type).toBe('article.published')
-    expect(entry.event.data.url).toContain(`/article/${draft.id}/`)
+    expect(new URL(entry.event.data.url).pathname).toBe(`/${draft.id}`)
     expect(entry.event.data.imageUrl).toMatch(/^http/)
     expect(entry.event.text).toContain(draft.title)
 
