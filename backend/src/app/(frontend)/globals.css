@@ -10,6 +10,8 @@
 :root {
   color-scheme: light;
   --font-heading: "Noto Sans Arabic Variable", "Segoe UI", Tahoma, sans-serif;
+  /* Titles on article cards, story rows and the trending lead. Section headings stay bold. */
+  --card-title-weight: 400;
 }
 
 /* kufiHeadings font pairing (docs/22): headings use Noto Kufi Arabic, body stays Noto Sans Arabic. */
@@ -1982,7 +1984,7 @@ a {
 .story-row-title {
   margin: 0;
   font-size: 0.97rem;
-  font-weight: 700;
+  font-weight: var(--card-title-weight);
   line-height: 1.55;
 }
 
@@ -2121,10 +2123,16 @@ a {
   overflow: hidden;
   color: var(--color-text);
   font-size: clamp(1.06rem, 0.98rem + 0.32vw, 1.28rem);
-  font-weight: 800;
+  font-weight: var(--card-title-weight);
   line-height: 1.5;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
+}
+
+/* The secondary and compact cards set their size with utilities, but the h1-h6 rule outranks font-weight ones. */
+.article-card-secondary h3,
+.article-card-compact h3 {
+  font-weight: var(--card-title-weight);
 }
 
 .article-card-title a {
@@ -3004,7 +3012,7 @@ button.news-ticker-bar-link {
 .trending-lead-title {
   margin-block: 0.2rem 0;
   font-size: clamp(1.35rem, 1.1rem + 1vw, 1.9rem);
-  font-weight: 800;
+  font-weight: var(--card-title-weight);
   line-height: 1.4;
 }
 
@@ -3400,7 +3408,7 @@ button.section-chip:not(.section-chip-active):hover {
   overflow: hidden;
   color: var(--color-text);
   font-size: clamp(0.98rem, 0.92rem + 0.22vw, 1.1rem);
-  font-weight: 800;
+  font-weight: var(--card-title-weight);
   line-height: 1.5;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -3474,7 +3482,7 @@ button.section-chip:not(.section-chip-active):hover {
   overflow: hidden;
   color: var(--color-surface);
   font-size: clamp(1.05rem, 0.92rem + 0.4vw, 1.4rem);
-  font-weight: 800;
+  font-weight: var(--card-title-weight);
   line-height: 1.45;
   text-shadow: 0 1px 6px rgb(0 0 0 / 0.28);
   -webkit-box-orient: vertical;
@@ -3520,7 +3528,7 @@ button.section-chip:not(.section-chip-active):hover {
 .media-row-title {
   margin: 0;
   font-size: clamp(0.9rem, 0.86rem + 0.18vw, 1rem);
-  font-weight: 800;
+  font-weight: var(--card-title-weight);
   line-height: 1.55;
 }
 
@@ -3940,7 +3948,7 @@ button.section-chip:not(.section-chip-active):hover {
 
 .podcast-card-title {
   font-size: clamp(1.05rem, 0.92rem + 0.45vw, 1.5rem);
-  font-weight: 800;
+  font-weight: var(--card-title-weight);
   line-height: 1.45;
   text-shadow: 0 1px 6px rgb(0 0 0 / 0.28);
 }

@@ -133,7 +133,7 @@ export function ArticleCard({
           <ArticleTypeBadge articleType={article.articleType} />
           <VideoBadge videoUrl={article.videoUrl} videoFile={article.videoFile} content={article.content} />
         </div>
-        <h3 className="text-base md:text-lg font-bold leading-snug">
+        <h3 className="text-base md:text-lg leading-snug">
           <Link href={href} dir="auto" className="no-underline hover:text-[var(--color-primary)]">
             {title}
           </Link>
@@ -166,7 +166,7 @@ export function ArticleCard({
             <ArticleTypeBadge articleType={article.articleType} />
             <VideoBadge videoUrl={article.videoUrl} videoFile={article.videoFile} content={article.content} />
           </div>
-          <h3 className="text-sm md:text-base font-bold leading-snug">
+          <h3 className="text-sm md:text-base leading-snug">
             <Link href={href} dir="auto" className="no-underline hover:text-[var(--color-primary)]">
               {title}
             </Link>
