@@ -1,4 +1,4 @@
-import type { Access, Condition, FieldAccess, Where } from 'payload'
+import type { Access, Condition, FieldAccess, PayloadRequest, Where } from 'payload'
 
 export type StaffRole = 'admin' | 'author'
 
@@ -159,11 +159,29 @@ export const articlesRead: Access = ({ req }) => {
 }
 
 /**
- * Articles update access. Admins may update anything; authors may only target
- * their own documents and never a request whose payload asks to publish.
- * The beforeOperation draft-only guard is the second layer.
+ * Whether the admin lets authors publish their own articles (site settings).
+ * Read fresh every time so turning it off applies at once, and closed when the
+ * setting cannot be read.
  */
-export const articlesUpdate: Access = ({ req, data }) => {
+export async function authorsCanPublish(req: Pick<PayloadRequest, 'payload'>): Promise<boolean> {
+  try {
+    const settings = await req.payload.findGlobal({
+      slug: 'site-settings',
+      depth: 0,
+      overrideAccess: true,
+    })
+    return (settings as { authorsCanPublish?: unknown }).authorsCanPublish === true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Articles update access. Admins may update anything; authors may only target
+ * their own documents, and may only ask to publish when the admin allows it.
+ * The beforeOperation publishing guard is the second layer.
+ */
+export const articlesUpdate: Access = async ({ req, data }) => {
   if (isAdminUser(req.user)) return true
   const role = getUserRole(req.user)
   const id = getUserId(req.user)
@@ -171,7 +189,8 @@ export const articlesUpdate: Access = ({ req, data }) => {
   if (
     data &&
     typeof data === 'object' &&
-    (data as { _status?: unknown })._status === 'published'
+    (data as { _status?: unknown })._status === 'published' &&
+    !(await authorsCanPublish(req))
   ) {
     return false
   }

@@ -140,6 +140,31 @@ function authorIdOf(value: unknown): string | number | null {
   return null
 }
 
+/** What an article needs before it can be published. */
+async function publishableFields(): Promise<Json> {
+  const [media, categories] = await Promise.all([
+    api('/api/media?limit=1&depth=0', { token: admin.token }),
+    api('/api/categories?limit=1&depth=0', { token: admin.token }),
+  ])
+  return {
+    coverImage: media.body?.docs?.[0]?.id,
+    category: categories.body?.docs?.[0]?.id,
+    content: {
+      root: {
+        type: 'root', format: '', indent: 0, version: 1, direction: 'rtl',
+        children: [
+          {
+            type: 'paragraph', format: '', indent: 0, version: 1, direction: 'rtl',
+            children: [
+              { type: 'text', text: 'نص', detail: 0, format: 0, mode: 'normal', style: '', version: 1 },
+            ],
+          },
+        ],
+      },
+    },
+  }
+}
+
 const createdArticle = {
   id: null as string | number | null,
   title: '',
@@ -409,6 +434,93 @@ describe('author permissions', () => {
       token: authorA.token,
     })
     expect(deleteAttempt.status).toBe(403)
+  })
+
+  it('keeps a long title as a draft and refuses to publish it, naming the box', async () => {
+    const long = 'ا'.repeat(61)
+    const path = `/api/articles/${createdArticle.id}`
+    const save = (body: Json) =>
+      api(`${path}?draft=${body._status !== 'published'}`, { method: 'PATCH', token: admin.token, body })
+    const ready = await publishableFields()
+    try {
+      expect((await save({ ...ready, title: long })).status).toBe(200)
+      const refused = await save({ _status: 'published' })
+      expect(refused.status).toBe(400)
+      expect(refused.body?.errors?.[0]?.data?.errors?.map((error: Json) => error.path)).toEqual(['title'])
+      expect((await api(path, { token: admin.token })).body?._status).toBe('draft')
+    } finally {
+      await save({ title: createdArticle.title })
+    }
+  })
+
+  it('publishes only its own articles, and only while the admin allows it', async () => {
+    const allow = (authorsCanPublish: boolean) =>
+      api('/api/globals/site-settings', { method: 'POST', token: admin.token, body: { authorsCanPublish } })
+    const before = (await api('/api/globals/site-settings?depth=0')).body?.authorsCanPublish === true
+    const ready = await publishableFields()
+    const ids: (string | number)[] = []
+    const create = async (token: string, body: Json) => {
+      const created = await api('/api/articles', { method: 'POST', token, body })
+      if (created.body?.doc?.id) ids.push(created.body.doc.id)
+      return created
+    }
+    const patch = (id: string | number, body: Json, query = '') =>
+      api(`/api/articles/${id}${query}`, { method: 'PATCH', token: authorA.token, body })
+    const publicTitle = async (id: string | number) => (await api(`/api/articles/${id}`)).body?.title
+
+    try {
+      expect(
+        (await api('/api/globals/site-settings', {
+          method: 'POST',
+          token: authorA.token,
+          body: { authorsCanPublish: true },
+        })).status,
+      ).toBe(403)
+      expect((await allow(true)).status).toBe(200)
+
+      const live = await create(authorA.token, {
+        ...ready,
+        title: 'نشر مباشر من الكاتب',
+        featured: true,
+        breaking: true,
+        _status: 'published',
+      })
+      expect(live.status).toBe(201)
+      const id = live.body?.doc?.id as number
+      expect(live.body?.doc?._status).toBe('published')
+      expect(live.body?.doc?.featured).toBeFalsy()
+      expect(live.body?.doc?.breaking).toBeFalsy()
+      expect(String(authorIdOf(live.body?.doc?.author))).toBe(String(authorA.user.id))
+      expect(await publicTitle(id)).toBe('نشر مباشر من الكاتب')
+
+      expect((await patch(id, { title: 'مسودة لاحقة' }, '?draft=true')).status).toBe(200)
+      expect(await publicTitle(id)).toBe('نشر مباشر من الكاتب')
+      expect((await patch(id, { title: 'تعديل منشور', _status: 'published' })).status).toBe(200)
+      expect(await publicTitle(id)).toBe('تعديل منشور')
+      expect((await patch(id, { _status: 'published', coverImage: null })).status).toBe(400)
+
+      const draft = await create(authorA.token, { title: 'مسودة عادية' })
+      expect(draft.body?.doc?._status).toBe('draft')
+
+      const other = await create(admin.token, { ...ready, title: 'مقال المسؤول' })
+      expect([403, 404]).toContain((await patch(other.body?.doc?.id, { _status: 'published' })).status)
+      expect(
+        (await api(`/api/articles/${id}`, { method: 'DELETE', token: authorA.token })).status,
+      ).toBe(403)
+
+      expect((await allow(false)).status).toBe(200)
+      expect((await patch(id, { title: 'بعد الإيقاف', _status: 'published' })).status).toBe(403)
+      expect((await patch(id, { title: 'بعد الإيقاف' })).status).toBe(200)
+      expect((await patch(id, { _status: 'draft' })).status).toBe(200)
+      expect(await publicTitle(id)).toBe('تعديل منشور')
+
+      expect((await allow(true)).status).toBe(200)
+      expect((await patch(id, { _status: 'draft' })).status).toBe(200)
+      expect((await api(`/api/articles/${id}`)).status).toBe(404)
+    } finally {
+      await allow(before)
+      for (const id of ids) await api(`/api/articles/${id}`, { method: 'DELETE', token: admin.token })
+    }
   })
 
   it('can create a tag but cannot update or delete it', async () => {

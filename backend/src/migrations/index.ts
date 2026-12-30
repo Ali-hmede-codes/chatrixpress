@@ -23,6 +23,7 @@ import * as migration_20261227_205924_add_trending_mode from './20261227_205924_
 import * as migration_20261227_232158_add_top_bar_switch from './20261227_232158_add_top_bar_switch';
 import * as migration_20261228_134148_add_breaking_news_media from './20261228_134148_add_breaking_news_media';
 import * as migration_20261229_130914_add_ads from './20261229_130914_add_ads';
+import * as migration_20261230_100147_add_authors_can_publish from './20261230_100147_add_authors_can_publish';
 
 export const migrations = [
   {
@@ -148,6 +149,11 @@ export const migrations = [
   {
     up: migration_20261229_130914_add_ads.up,
     down: migration_20261229_130914_add_ads.down,
-    name: '20261229_130914_add_ads'
+    name: '20261229_130914_add_ads',
+  },
+  {
+    up: migration_20261230_100147_add_authors_can_publish.up,
+    down: migration_20261230_100147_add_authors_can_publish.down,
+    name: '20261230_100147_add_authors_can_publish'
   },
 ];

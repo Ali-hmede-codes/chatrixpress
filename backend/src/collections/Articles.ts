@@ -13,10 +13,11 @@ import { articleTagsField } from '../features/tags/fields/articleTags'
 import { trendingFields } from '../features/trending/fields'
 import { relatedArticlesFields } from '../features/related-articles/fields'
 import { VIDEO_MAX_UPLOAD_MB } from '../lib/video'
+import { ARTICLE_TEXT_LIMITS, type LimitedArticleField } from '../lib/article-limits'
 import { buildPreviewUrl } from '../lib/preview'
 import { articlePath } from '../lib/urls'
 import {
-  authorDraftOnlyGuard,
+  authorPublishGuard,
   autoFillArticleExcerpt,
   autoFillArticleSeo,
   enforceArticleFields,
@@ -26,6 +27,7 @@ import {
   validateArticlePublish,
   validateArticleRelations,
   validateArticleSlug,
+  validateArticleTextLimits,
 } from '../hooks/articles'
 import { announceArticle, rememberLiveArticle } from '../features/webhooks/hooks'
 
@@ -42,6 +44,17 @@ const adminWriteAccess = {
  */
 const articleAuthorFieldRead: FieldAccess = () => true
 
+/** Shows the box's maximum, a live count and an error under it (limits: lib/article-limits). */
+const textLimit = (name: LimitedArticleField) => ({
+  afterInput: [
+    {
+      path: '@/components/admin/TextLimit',
+      exportName: 'TextLimit',
+      clientProps: { max: ARTICLE_TEXT_LIMITS[name] },
+    },
+  ],
+})
+
 /**
  * The fields an editor actually needs. Everything else (slug, dates, editorial
  * flags, SEO) lives in the collapsed-by-tab sections or is automatic. This is
@@ -52,18 +65,19 @@ const articleContentFields: Field[] = [
     name: 'title',
     type: 'text',
     label: 'العنوان',
-    maxLength: 160,
     hooks: {
       // Built-in duplicate creates a draft copy; make its title clearly distinct.
       beforeDuplicate: [
         ({ value }) => {
           if (typeof value !== 'string' || !value.trim()) return value
           const suffix = ' - نسخة'
-          return `${value.trim().slice(0, 160 - suffix.length)}${suffix}`
+          const room = ARTICLE_TEXT_LIMITS.title - suffix.length
+          return `${Array.from(value.trim()).slice(0, room).join('')}${suffix}`
         },
       ],
     },
     admin: {
+      components: textLimit('title'),
       description: 'عنوان الخبر الرئيسي. يمكن حفظ المسودة بدونه.',
     },
   },
@@ -71,8 +85,8 @@ const articleContentFields: Field[] = [
     name: 'excerpt',
     type: 'textarea',
     label: 'الملخص',
-    maxLength: 300,
     admin: {
+      components: textLimit('excerpt'),
       description:
         'اختياري: يظهر في البطاقات ووصفًا لمحركات البحث. إن تُرك فارغًا يُكتب تلقائيًا من أول نص المقال.',
     },
@@ -151,7 +165,6 @@ const articleAdvancedFields: Field[] = [
     name: 'slug',
     type: 'text',
     label: 'الرابط المختصر (slug)',
-    maxLength: 100,
     index: true,
     hooks: {
       // Emptying the copied slug lets validateArticleSlug regenerate it from
@@ -159,6 +172,7 @@ const articleAdvancedFields: Field[] = [
       beforeDuplicate: [() => ''],
     },
     admin: {
+      components: textLimit('slug'),
       description:
         'يُنشأ تلقائيًا من العنوان عند تركه فارغًا. الرابط النهائي /article/{id}/{slug}.',
     },
@@ -167,8 +181,8 @@ const articleAdvancedFields: Field[] = [
     name: 'coverCaption',
     type: 'text',
     label: 'تعليق صورة الغلاف',
-    maxLength: 300,
     admin: {
+      components: textLimit('coverCaption'),
       description: 'اختياري: يظهر أسفل صورة الغلاف.',
     },
   },
@@ -176,8 +190,8 @@ const articleAdvancedFields: Field[] = [
     name: 'videoUrl',
     type: 'text',
     label: 'رابط الفيديو',
-    maxLength: 500,
     admin: {
+      components: textLimit('videoUrl'),
       description:
         'اختياري: رابط HTTPS من YouTube أو Vimeo أو ملف MP4/WebM/Ogg مباشر. يُستخدم إن لم يُرفع فيديو.',
     },
@@ -186,8 +200,8 @@ const articleAdvancedFields: Field[] = [
     name: 'videoTitle',
     type: 'text',
     label: 'عنوان الفيديو',
-    maxLength: 160,
     admin: {
+      components: textLimit('videoTitle'),
       description: 'اختياري: يظهر كعنوان للمشغّل.',
     },
   },
@@ -352,12 +366,13 @@ export const Articles: CollectionConfig = {
     { fields: ['_status', 'trending', 'trendingUntil'] },
   ],
   hooks: {
-    beforeOperation: [authorDraftOnlyGuard],
+    beforeOperation: [authorPublishGuard],
     beforeValidate: [validateArticleSlug, autoFillArticleExcerpt, autoFillArticleSeo],
     beforeChange: [
       enforceArticleFields,
       validateArticleRelations,
       validateArticlePublish,
+      validateArticleTextLimits,
       rememberLiveArticle,
     ],
     afterChange: [purgeArticleAfterChange, logArticleAuditAfterChange, announceArticle],

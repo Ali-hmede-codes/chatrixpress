@@ -235,13 +235,15 @@ Managed hashtags/keywords collection (feature module `tags`, flag `tags`; full s
 
 Core news collection, adapted from template `posts`.
 
+Text limits live in `backend/src/lib/article-limits.ts`. The editor shows each box's maximum, a live count and an error with the extra text. Drafts may be saved over a limit; publishing is refused, except for live text that was not changed.
+
 ### Fields
 
 | Field | Type | Required | Index | Admin placement | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `title` | text | yes (on publish) | no | main | Headline; max 160; H1 on page |
+| `title` | text | yes (on publish) | no | main | Headline; max 60; H1 on page |
 | `slug` | text | yes (on publish) | yes | sidebar | Arabic-first slug via `slugifyArabic()` (Arabic letters preserved, never transliterated; max 100; fallback `news`); auto from title on create if empty; editable by staff with article edit access; not unique because the ID disambiguates; old slugs 308 by ID |
-| `excerpt` | textarea | no (auto) | no | main | Short summary; max 300; used in cards/meta fallback. When empty, derived from the first 200 characters of the body before SEO autofill. |
+| `excerpt` | textarea | no (auto) | no | main | Short summary; max 200; used in cards/meta fallback. When empty, derived from the first 200 characters of the body before SEO autofill. |
 | `coverImage` | upload `media` | yes (on publish) | no | main | Article hero and OG fallback; direct upload/select from the media library |
 | `coverCaption` | text | no | no | advanced tab | Displayed under hero; max 300 |
 | `videoFile` | upload `videos` | no | no | main | Optional uploaded article video; preferred over `videoUrl` when present |
@@ -425,6 +427,7 @@ Hook: purge everything.
 | --- | --- | --- | --- |
 | `siteName` | text | yes | Used in titles, Organization/WebSite JSON-LD, news sitemap publication name |
 | `siteDescription` | textarea | yes | Default meta description / Organization description |
+| `authorsCanPublish` | checkbox | default false | Lets authors publish their own articles without review (ADR-0037) |
 | `logo` | relationship `media` | no | NewsMediaOrganization/WebSite logo; fallback text treatment; required asset before launch for Google News/Discover signals |
 | `favicon` | relationship `media` | no | Optional custom browser/admin/install icon. Must be a square PNG at least 192×192 (512×512 recommended). Empty → shipped أثر LINE icon set. |
 | `defaultOgImage` | relationship `media` | no | Fallback share image; if none, pages without images omit og:image or use generated static default (owner supplies) |

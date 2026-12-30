@@ -1,4 +1,4 @@
-import { APIError } from 'payload'
+import { APIError, ValidationError } from 'payload'
 import type {
   CollectionAfterChangeHook,
   CollectionAfterDeleteHook,
@@ -7,9 +7,10 @@ import type {
   CollectionBeforeValidateHook,
 } from 'payload'
 
-import { getUserId, getUserRole, isAdminUser } from '../access'
+import { authorsCanPublish, getUserId, getUserRole, isAdminUser } from '../access'
 import { slugifyArabic } from '../lib/arabic'
 import { purgeUrls } from '../lib/cloudflare'
+import { findTextLimitErrors } from '../lib/article-limits'
 import { deriveAutoExcerpt } from '../lib/excerpt'
 import {
   DEFAULT_FEATURE_FLAGS,
@@ -264,16 +265,15 @@ export const autoFillArticleSeo: CollectionBeforeValidateHook = async ({
 }
 
 /* ------------------------------------------------------------------ */
-/* Author draft-only guard (beforeOperation)                           */
+/* Author publishing guard (beforeOperation)                           */
 /* ------------------------------------------------------------------ */
 
 /**
- * Author draft-only write guard (docs/05 section 4). Authors can never publish,
- * unpublish, or schedule; every author write is forced to draft-mode so the
- * live published row is never changed. Publishing requires an admin session or
- * a system job with no user.
+ * Author publishing guard (docs/05 section 4). Unless the admin allows authors
+ * to publish, they can never publish, unpublish, or schedule: every author
+ * write is forced to draft-mode so the live published row is never changed.
  */
-export const authorDraftOnlyGuard: CollectionBeforeOperationHook = async ({
+export const authorPublishGuard: CollectionBeforeOperationHook = async ({
   args,
   operation,
   req,
@@ -290,6 +290,7 @@ export const authorDraftOnlyGuard: CollectionBeforeOperationHook = async ({
   }
   // Local API operations that explicitly bypass access control are server/system work.
   if (opArgs.overrideAccess === true) return args
+  if (await authorsCanPublish(req)) return args
 
   const data = opArgs.data && typeof opArgs.data === 'object' ? opArgs.data : undefined
 
@@ -336,8 +337,8 @@ export const enforceArticleFields: CollectionBeforeChangeHook = async ({
       const name = await lookupUserName(payload, actorId)
       if (name) out.authorName = name
       if (role === 'author') {
-        // Authors can only create drafts and can never set admin-only fields.
-        out._status = 'draft'
+        // Authors create drafts unless allowed to publish, and never set admin-only fields.
+        if (!(await authorsCanPublish(req))) out._status = 'draft'
         out.featured = false
         out.breaking = false
         out.trending = false
@@ -513,8 +514,12 @@ export const validateArticleRelations: CollectionBeforeChangeHook = async ({
     data.videoFile = id
   }
 
-  // Defense in depth: no author-originated write can ever publish, unpublish or schedule.
-  if (operation === 'create' && getUserRole(req.user) === 'author') {
+  // Defense in depth: an author never creates a live article unless the admin allows it.
+  if (
+    operation === 'create' &&
+    getUserRole(req.user) === 'author' &&
+    !(await authorsCanPublish(req))
+  ) {
     data._status = 'draft'
   }
 
@@ -546,6 +551,24 @@ export const validateArticlePublish: CollectionBeforeChangeHook = async ({
       `لا يمكن نشر المقال قبل استكمال الحقول المطلوبة: ${missing.join('، ')}.`,
       400,
     )
+  }
+  return data
+}
+
+/** Refuses to publish text over its limit, with the error placed on its own box. */
+export const validateArticleTextLimits: CollectionBeforeChangeHook = ({
+  collection,
+  data,
+  originalDoc,
+  req,
+}) => {
+  if (!data) return data
+  const original = (originalDoc ?? {}) as AnyRecord
+  if ((data._status ?? original._status) !== 'published') return data
+
+  const errors = findTextLimitErrors(data, original)
+  if (errors.length > 0) {
+    throw new ValidationError({ collection: collection.slug, errors, req }, req.t)
   }
   return data
 }

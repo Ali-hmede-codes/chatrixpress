@@ -482,6 +482,38 @@ input#field-title {
   color: var(--admin-ink);
 }
 
+/* ---------- Text limits ---------- */
+
+.cp-limit {
+  margin-top: 6px;
+  color: var(--admin-muted);
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.cp-limit--over,
+.cp-limit--over .cp-limit__count {
+  color: var(--theme-error-600);
+  font-weight: 600;
+}
+
+.cp-limit__excess {
+  display: block;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.cp-limit__excess mark {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--theme-error-100);
+  color: var(--theme-error-700);
+}
+
+.field-type__wrap:has(> .cp-limit--over) :is(input, textarea) {
+  border-color: var(--theme-error-500);
+}
+
 /* ---------- Hashtags ---------- */
 
 .hashtags-field,

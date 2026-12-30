@@ -152,6 +152,16 @@ export const SiteSettings: GlobalConfig = {
       },
     },
     {
+      name: 'authorsCanPublish',
+      type: 'checkbox',
+      label: 'السماح للكتّاب بنشر مقالاتهم مباشرة',
+      defaultValue: false,
+      admin: {
+        description:
+          'عند التفعيل ينشر الكاتب مقالاته ويعدّلها ويجدولها ويلغي نشرها دون مراجعة، ولا يستطيع حذفها أو تعديل مقالات غيره. عند الإيقاف تُحفظ كتاباته كمسودات حتى ينشرها المسؤول.',
+      },
+    },
+    {
       name: 'organizationName',
       type: 'text',
       label: 'الاسم القانوني / المؤسسي',

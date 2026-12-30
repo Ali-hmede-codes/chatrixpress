@@ -8,7 +8,7 @@
 Exactly two staff roles, stored in `users.role`:
 
 - **admin** - full control.
-- **author** - creates/edits own articles, uploads media/videos, may create and assign tags while writing, can add/edit/delete breaking headlines, and can update their own public profile (name/jobTitle/bio/avatar). No publishing, deleting, tag metadata editing/deletion, role escalation, editing another user, or other site management.
+- **author** - creates/edits own articles, uploads media/videos, may create and assign tags while writing, can add/edit/delete breaking headlines, and can update their own public profile (name/jobTitle/bio/avatar). No publishing unless the admin turns on `site-settings.authorsCanPublish` ([ADR-0037](adr/0037-optional-author-publishing.md)); no deleting, tag metadata editing/deletion, role escalation, editing another user, or other site management.
 
 Readers are anonymous. There are no reader accounts, no public registration, and no third role in v1.
 
@@ -37,8 +37,8 @@ Legend: `Y` allowed; `N` denied; `Own` own documents only; `Pub` published docum
 | `articles` create | N | Y (forced draft) | Y |
 | `articles` read drafts | N | Own | All |
 | `articles` read published | Pub | Own + Pub via site | All |
-| `articles` update | N | Own; draft-only writes; cannot publish/unpublish/schedule | All |
-| `articles` publish / unpublish / schedule | N | N | Y |
+| `articles` update | N | Own; draft-only writes unless `authorsCanPublish` is on | All |
+| `articles` publish / unpublish / schedule | N | N; Own when `authorsCanPublish` is on | Y |
 | `articles` delete | N | N | Y |
 | `articles` read version history | N | N (v1 default; see open detail below) | Y |
 | Draft preview (`/next/preview`, draft mode) | N | Own article drafts only (no other author's drafts, no pages) | All drafts/pages |
@@ -143,6 +143,8 @@ Do not grant blanket staff `readVersions` without ownership tests.
 - Hidden navigation and route redirects do not replace access rules. Every hidden API route must still return 403/404 to an author; the collection/global access rules remain the enforcement layer.
 
 ## 4. Author draft-only write implementation
+
+This section describes `site-settings.authorsCanPublish` **off**, which is the default. When it is on, `authorPublishGuard` and `articlesUpdate` let an author publish, schedule and unpublish their own articles; everything else stays the same ([ADR-0037](adr/0037-optional-author-publishing.md)).
 
 ### Target behavior
 

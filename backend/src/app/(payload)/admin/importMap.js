@@ -2,6 +2,7 @@ import { UserGallery as UserGallery_cfc78b78e82a68e47eb79e202221cd7f } from '@/c
 import { MediaGallery as MediaGallery_ea932cde672c2c80cdd456f764661414 } from '@/components/admin/MediaGallery'
 import { VideoGallery as VideoGallery_d64ed2f7fc46ae6178dacba281357761 } from '@/components/admin/VideoGallery'
 import { TaxonomyGallery as TaxonomyGallery_ac92102df72fc593f39f3769add6fe1f } from '@/components/admin/TaxonomyGallery'
+import { TextLimit as TextLimit_6f078ef7b985f932ba03677eab875e0a } from '@/components/admin/TextLimit'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -63,6 +64,7 @@ export const importMap = {
   "@/components/admin/MediaGallery#MediaGallery": MediaGallery_ea932cde672c2c80cdd456f764661414,
   "@/components/admin/VideoGallery#VideoGallery": VideoGallery_d64ed2f7fc46ae6178dacba281357761,
   "@/components/admin/TaxonomyGallery#TaxonomyGallery": TaxonomyGallery_ac92102df72fc593f39f3769add6fe1f,
+  "@/components/admin/TextLimit#TextLimit": TextLimit_6f078ef7b985f932ba03677eab875e0a,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
