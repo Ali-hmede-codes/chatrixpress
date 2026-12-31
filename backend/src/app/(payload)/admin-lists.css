@@ -521,6 +521,15 @@
   background: var(--admin-nav);
 }
 
+/* Stories are tall. */
+.cp-tile__media--story {
+  aspect-ratio: 4 / 5;
+}
+
+.cp-tile__media--story:not(:has(img)) {
+  background: var(--admin-nav);
+}
+
 /* Banners are wide and thin: show all of the picture. */
 .cp-tile__media--ad {
   aspect-ratio: 16 / 7;

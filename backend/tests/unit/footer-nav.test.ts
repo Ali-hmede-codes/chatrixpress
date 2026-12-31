@@ -32,6 +32,7 @@ describe('automatic footer columns', () => {
       '/about',
       '/campaign',
       '/trending',
+      '/stories',
       '/authors',
     ])
   })
@@ -70,11 +71,11 @@ describe('automatic footer columns', () => {
     const columns = buildFooterColumns({
       ...base,
       hasAuthors: false,
-      flags: { ...allOn, trendingPage: false },
+      flags: { ...allOn, trendingPage: false, stories: false },
       footer: {
         showCategories: false,
         hiddenPages: [{ id: 11 }],
-        columns: [{ title: 'روابط', links: [{ label: 'رائج', url: '/trending' }] }],
+        columns: [{ title: 'روابط', links: [{ label: 'رائج', url: '/trending' }, { label: 'قصص', url: '/stories' }] }],
       },
     })
     expect(columns).toHaveLength(1)

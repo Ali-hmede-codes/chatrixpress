@@ -36,6 +36,7 @@ function filterNavItems(raw: unknown, flags: FeatureFlags): NavItem[] {
     if (!label || !url) continue
     if (isExternalUrl(url) && !/^https:\/\//i.test(url)) continue
     if (url === '/search' && !flags.search) continue
+    if ((url === '/stories' || url.startsWith('/stories/')) && !flags.stories) continue
     if (url.startsWith('/tag/') && !(flags.tags && flags.tagPages)) continue
     if ((url === '/trending' || url.startsWith('/trending/')) && !(flags.trending && flags.trendingPage)) {
       continue

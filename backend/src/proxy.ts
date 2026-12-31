@@ -23,6 +23,7 @@ const AUTHOR_ADMIN_PATHS = [
   '/admin/reset-password',
   '/admin/account',
   '/admin/collections/articles',
+  '/admin/collections/stories',
   '/admin/globals/breaking-news',
 ]
 
@@ -98,7 +99,7 @@ export async function proxy(request: NextRequest) {
 
   // Admin: never cached, never indexed.
   if (pathname === '/admin' || pathname.startsWith('/admin/')) {
-    // Authors get articles, breaking headlines, and their own profile. The
+    // Authors get articles, stories, breaking headlines, and their own profile. The
     // route guard prevents manually typing any other admin section URL; API
     // access remains governed by the collection/global access rules.
     const authorClaims = await authorClaimsFromRequest(request)

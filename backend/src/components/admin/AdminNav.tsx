@@ -20,6 +20,7 @@ const ADMIN_GROUPS: AdminNavGroup[] = [
         label: 'المقالات',
         iconId: 'nav-articles',
       },
+      { href: '/admin/collections/stories', label: 'القصص', iconId: 'nav-stories' },
       { href: '/admin/collections/media', label: 'الوسائط', iconId: 'nav-media' },
       { href: '/admin/collections/videos', label: 'الفيديوهات', iconId: 'nav-videos' },
       {
@@ -122,8 +123,8 @@ type AdminNavProps = {
 
 /**
  * Custom Payload admin navigation. Admins keep every content/settings tab,
- * grouped for scanning; authors get Articles plus the two self-service areas
- * allowed by ADR-0028 (breaking headlines and their own profile).
+ * grouped for scanning; authors get Articles, their stories (ADR-0039), and the two
+ * self-service areas of ADR-0028 (breaking headlines and their own profile).
  */
 export async function AdminNav({ payload, user }: AdminNavProps) {
   const brand = await getAdminSiteBrand(payload)
@@ -147,6 +148,7 @@ export async function AdminNav({ payload, user }: AdminNavProps) {
     {
       label: 'مساحة الكاتب',
       links: [
+        { href: '/admin/collections/stories', label: 'القصص', iconId: 'nav-stories' },
         {
           href: '/admin/globals/breaking-news',
           label: 'الأخبار العاجلة',

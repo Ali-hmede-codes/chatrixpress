@@ -7,6 +7,7 @@ import { readingTimeFeature } from './reading-time/manifest'
 import { relatedArticlesFeature } from './related-articles/manifest'
 import { searchFeature } from './search/manifest'
 import { shareButtonsFeature } from './share-buttons/manifest'
+import { storiesFeature } from './stories/manifest'
 import { tagPagesFeature } from './tag-pages/manifest'
 import { tagsFeature } from './tags/manifest'
 import { trendingFeature } from './trending/manifest'
@@ -33,6 +34,7 @@ export const FEATURE_MODULES: readonly FeatureManifest[] = [
   webhooksFeature,
   adsFeature,
   newsBriefFeature,
+  storiesFeature,
 ]
 
 /** Modules whose database collections/fields must always be registered. */

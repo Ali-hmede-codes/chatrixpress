@@ -85,7 +85,7 @@ const defaultVideoTitle: CollectionBeforeValidateHook = ({
   return data
 }
 
-/** A video used by an article hero cannot be deleted until it is detached. */
+/** A video used by an article hero or a story cannot be deleted until it is detached. */
 const guardVideoDelete: CollectionBeforeDeleteHook = async ({ id, req }) => {
   const references = await req.payload.count({
     collection: 'articles',
@@ -96,6 +96,18 @@ const guardVideoDelete: CollectionBeforeDeleteHook = async ({ id, req }) => {
   if (references.totalDocs > 0) {
     throw new APIError(
       `لا يمكن حذف هذا الفيديو لأنه مستخدم في ${references.totalDocs} مقال. أزله من المقالات أولًا.`,
+      400,
+    )
+  }
+  const stories = await req.payload.count({
+    collection: 'stories' as 'pages',
+    where: { 'slides.video': { equals: id } },
+    overrideAccess: true,
+    req,
+  })
+  if (stories.totalDocs > 0) {
+    throw new APIError(
+      `لا يمكن حذف هذا الفيديو لأنه مستخدم في ${stories.totalDocs} قصة. أزله من القصص أولًا.`,
       400,
     )
   }

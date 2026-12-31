@@ -178,6 +178,12 @@ export function trendingPath(page?: number): string {
   return `/trending/page/${Math.trunc(page)}`
 }
 
+/** Stories page path; page 1 (or omitted) is `/stories`. */
+export function storiesPath(page?: number): string {
+  if (!page || page <= 1) return '/stories'
+  return `/stories/page/${Math.trunc(page)}`
+}
+
 export type PageLike = { slug: string }
 
 /** Static page path `/{encodedSlug}`. */

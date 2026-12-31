@@ -126,6 +126,31 @@ export async function findPublicAuthorById(
   return toPublicAuthor(user, publishedCount)
 }
 
+export type StaffByline = {
+  name: string
+  avatar: AnyDoc | null
+  /** Null when this person has no public page: no published article yet. */
+  href: string | null
+}
+
+/** Names and pictures for a list of staff ids, also without published articles. */
+export async function findStaffBylines(
+  ids: Array<string | number>,
+): Promise<Map<string, StaffByline>> {
+  const unique = [...new Set(ids)].sort()
+  // An empty id list would read every staff account.
+  if (unique.length === 0) return new Map()
+  const users = await readStaffUsers(unique)
+  const entries = await Promise.all(
+    users.map(async (user) => {
+      const author = toPublicAuthor(user, await countPublishedByAuthor(user.id))
+      const { name, avatar, publishedCount, href } = author
+      return [String(user.id), { name, avatar, href: publishedCount > 0 ? href : null }] as const
+    }),
+  )
+  return new Map(entries)
+}
+
 /**
  * Staff with published works, ordered by output then name. Only the requested
  * number of cards is returned for homepage use; the directory returns all.

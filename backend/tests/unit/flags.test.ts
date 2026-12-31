@@ -11,7 +11,7 @@ import {
 } from '../../src/lib/flags'
 
 describe('feature flags', () => {
-  it('defines the ten documented flags, all default true with Arabic labels', () => {
+  it('defines the eleven documented flags, all default true with Arabic labels', () => {
     expect([...FEATURE_FLAG_KEYS]).toEqual([
       'search',
       'contactForm',
@@ -23,8 +23,9 @@ describe('feature flags', () => {
       'relatedArticles',
       'shareButtons',
       'readingTime',
+      'stories',
     ])
-    expect(FEATURE_FLAG_KEYS).toHaveLength(10)
+    expect(FEATURE_FLAG_KEYS).toHaveLength(11)
     for (const key of FEATURE_FLAG_KEYS) {
       expect(DEFAULT_FEATURE_FLAGS[key]).toBe(true)
       expect(FEATURE_FLAG_LABELS[key].label.length).toBeGreaterThan(0)

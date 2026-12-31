@@ -31,6 +31,7 @@ function isSafeFooterUrl(url: string): boolean {
 function isEnabledRoute(path: string, flags: FeatureFlags): boolean {
   if (path === '/search') return flags.search
   if (path.startsWith('/tag/')) return flags.tags && flags.tagPages
+  if (path === '/stories' || path.startsWith('/stories/')) return flags.stories
   if (path === '/trending' || path.startsWith('/trending/')) {
     return flags.trending && flags.trendingPage
   }
@@ -78,6 +79,7 @@ export function buildFooterColumns({
     if (flags.trending && flags.trendingPage) {
       links.push({ label: 'رائج الآن', url: '/trending', newTab: false })
     }
+    if (flags.stories) links.push({ label: 'القصص', url: '/stories', newTab: false })
     if (hasAuthors) {
       links.push({ label: 'كتّاب المنصة', url: AUTHORS_INDEX_PATH, newTab: false })
     }

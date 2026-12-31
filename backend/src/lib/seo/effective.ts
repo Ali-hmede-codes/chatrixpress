@@ -15,6 +15,7 @@ import {
   getServerUrl,
   pagePath,
   tagPagePath,
+  storiesPath,
   trendingPath,
   type CategoryLike,
   type MediaLike,
@@ -76,6 +77,7 @@ export type EffectiveSeo = {
     | 'category'
     | 'tag'
     | 'trending'
+    | 'stories'
     | 'page'
     | 'search'
     | 'author'
@@ -583,6 +585,39 @@ export function getTrendingSeo(
       ogType: 'website',
       indexable,
       robots: indexable ? 'index, follow' : 'noindex, follow',
+      keywords: [],
+      schemaType: 'CollectionPage',
+      article: null,
+    },
+    options.ogLocale ?? DEFAULT_OG_LOCALE,
+  )
+}
+
+export function getStoriesSeo(
+  siteInput: SiteSeoSettings | Partial<Record<keyof SiteSeoSettings, unknown>>,
+  options: {
+    page: number
+    title: string
+    description: string
+    hasItems: boolean
+    baseUrl?: string
+    ogLocale?: string | null
+  },
+): EffectiveSeo {
+  const site = resolveSiteSeoSettings(siteInput as Partial<Record<keyof SiteSeoSettings, unknown>>)
+  const base = options.baseUrl ?? getServerUrl()
+  const pageSuffix = options.page > 1 ? ` - صفحة ${options.page}` : ''
+  return makeBase(
+    'stories',
+    site,
+    {
+      title: `${options.title} - ${site.siteName}${pageSuffix}`,
+      description: options.description,
+      canonical: absoluteUrl(storiesPath(options.page), base),
+      image: resolveMediaImage(site.defaultOgImage, { size: 'og', altFallback: options.title }, base),
+      ogType: 'website',
+      indexable: options.hasItems,
+      robots: options.hasItems ? 'index, follow' : 'noindex, follow',
       keywords: [],
       schemaType: 'CollectionPage',
       article: null,

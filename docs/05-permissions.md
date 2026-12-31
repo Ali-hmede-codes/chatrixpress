@@ -8,13 +8,13 @@
 Exactly two staff roles, stored in `users.role`:
 
 - **admin** - full control.
-- **author** - creates/edits own articles, uploads media/videos, may create and assign tags while writing, can add/edit/delete breaking headlines, and can update their own public profile (name/jobTitle/bio/avatar). No publishing unless the admin turns on `site-settings.authorsCanPublish` ([ADR-0037](adr/0037-optional-author-publishing.md)); no deleting, tag metadata editing/deletion, role escalation, editing another user, or other site management.
+- **author** - creates/edits own articles, uploads media/videos, may create and assign tags while writing, can add/edit/delete breaking headlines, can publish, edit and delete their own stories without review ([ADR-0039](adr/0039-stories.md)), and can update their own public profile (name/jobTitle/bio/avatar). No publishing unless the admin turns on `site-settings.authorsCanPublish` ([ADR-0037](adr/0037-optional-author-publishing.md)); no deleting, tag metadata editing/deletion, role escalation, editing another user, or other site management.
 
 Readers are anonymous. There are no reader accounts, no public registration, and no third role in v1.
 
 **Admin UX update (22 Dec 2026, ADR-0020; expanded 23 Dec 2026, ADR-0028):** the
 author admin workspace has **المقالات** plus **مساحة الكاتب** links for
-**الأخبار العاجلة** and **ملفي الشخصي**. `/admin` still redirects to Articles;
+**القصص**, **الأخبار العاجلة** and **ملفي الشخصي**. `/admin` still redirects to Articles;
 all other admin content routes (including other users) redirect to Articles.
 Media/video uploads, category selection, hashtag/tag creation, and adding a new
 avatar through the profile relationship picker remain available through their
@@ -85,6 +85,9 @@ Legend: `Y` allowed; `N` denied; `Own` own documents only; `Pub` published docum
 | `news-brief` settings update, status, refresh now, remove a headline | N | N | Y |
 | `news-briefs` read | Briefs with headlines only, without `sourceIds` | Same as guests | Y |
 | `news-briefs` create/update/delete | N | N | N (server only) |
+| `stories` read | Shown stories only | Own only | Y |
+| `stories` create | N | Y (published directly, author set by the server) | Y |
+| `stories` update/delete | N | Own only | Y |
 | `campaigns` read | Running or starting within 20 minutes | Same as guests | Y |
 | `campaigns` create/update/delete | N | N | Y |
 | `campaign-images` read | Pub | Pub | Y |
@@ -141,7 +144,7 @@ Do not grant blanket staff `readVersions` without ownership tests.
 7. **Preview is an authorization boundary:** `/next/preview` requires `PREVIEW_SECRET` plus an authenticated staff session. It authorizes the target with `overrideAccess: false`, redirects only to a canonical path built from the stored document, and pages render drafts only when draft mode is on and the same staff user can read them. `/next/preview/exit` validates the return path. Never reuse `overrideAccess: true` in preview data reads.
 7. Admin UI hiding is a UX layer only:
    - Hide `pages`, `redirects`, `forms`, `form-submissions`, homepage, header, footer, site-settings, design-settings, feature-flags from author navigation (`admin.hidden` or equivalent). Also hide `media`, `videos`, `categories`, and `tags` admin tabs from authors; their necessary read/create operations remain available through the article and profile APIs.
-   - Authors get **المقالات**, **الأخبار العاجلة**, and **ملفي الشخصي** links. A verified-token route guard in `proxy.ts` lets authors reach only Articles, breaking-news, their own `/admin/collections/users/{ownId}` profile record, and login/logout/account routes; all other admin content routes redirect to `/admin/collections/articles`. The Users collection no longer hides itself from authors because the profile editor is the default self-edit view; ownership is enforced by `usersRead`/`usersUpdate` plus `selfOrAdminField`.
+   - Authors get **المقالات**, **القصص**, **الأخبار العاجلة**, and **ملفي الشخصي** links. A verified-token route guard in `proxy.ts` lets authors reach only Articles, stories, breaking-news, their own `/admin/collections/users/{ownId}` profile record, and login/logout/account routes; all other admin content routes redirect to `/admin/collections/articles`. The Users collection no longer hides itself from authors because the profile editor is the default self-edit view; ownership is enforced by `usersRead`/`usersUpdate` plus `selfOrAdminField`.
    - On the article form, hashtags are entered with the chip/text field, which resolves or creates tags through `/api/hashtags`; cover images and article videos use the existing inline upload APIs. Hide admin-only article fields (`featured`, `breaking`, `trending`, `trendingUntil`) from authors with field visibility conditions; `author`, `authorName`, and the legacy `relatedArticles` field are hidden from the form.
    - Hide publish/unpublish/schedule controls for authors.
 - Hidden navigation and route redirects do not replace access rules. Every hidden API route must still return 403/404 to an author; the collection/global access rules remain the enforcement layer.
@@ -227,6 +230,7 @@ Run against the real app + PostgreSQL, using HTTP requests and session cookies (
 | PERM-41 | anonymous / author A / admin | `/api/webhooks`, `/api/webhook-deliveries`, and the reveal, replace, test and resend actions | anonymous and author 403; admin allowed, and no list or record contains `secret` |
 | PERM-42 | anonymous / author A / admin | Create, update and delete `/api/campaigns` and `/api/campaign-images`; update `/api/globals/monetization`; read scheduled and ended ads | anonymous and author 403, and they see only running ads; admin allowed |
 | PERM-43 | anonymous / author A / admin | Update `/api/globals/news-brief`; its `status`, `refresh` and `remove-item` actions; write to `/api/news-briefs` | anonymous and author 403; admin allowed, except direct writes to `/api/news-briefs`, which are 403 for everyone |
+| PERM-44 | anonymous / author A / author B / admin | Create, read, update and delete `/api/stories`; send `author`, `publishedAt` or `homeUntil` | anonymous reads shown stories only and cannot write; authors manage only their own, and the sent fields are ignored; admin manages all and can change `author` |
 
 Add tests for GraphQL returning disabled/not found, and for `/api/users/first-register` only working on an empty DB. Test raw REST with `credentials` cookies; UI-only checks are insufficient. API paths like `/api/articles/{draftId}` in tests are REST endpoints, not public routes.
 
@@ -236,7 +240,7 @@ Add tests for GraphQL returning disabled/not found, and for `/api/users/first-re
 
 The admin is Arabic RTL. For authors:
 
-- Navigation shows **المقالات**, then under **مساحة الكاتب**: **الأخبار العاجلة** and **ملفي الشخصي**, with the **مقال جديد** action; `/admin` redirects authors to `/admin/collections/articles`. Media/video upload and tag/category access for writing continue inside the article form via their APIs; the avatar relationship picker can also open a new-media drawer directly from the profile.
+- Navigation shows **المقالات**, then under **مساحة الكاتب**: **القصص**, **الأخبار العاجلة** and **ملفي الشخصي**, with the **مقال جديد** action; `/admin` redirects authors to `/admin/collections/articles`. Media/video upload and tag/category access for writing continue inside the article form via their APIs; the avatar relationship picker can also open a new-media drawer directly from the profile.
 - Hide **المستخدمون** (list/create), **الصفحات**, **التصنيفات**, **الوسوم**, **الوسائط**, **الفيديوهات**, **التحويلات**, **النماذج**, **إرسالات النماذج**, **الصفحة الرئيسية**, **الترويسة**, **التذييل**, **إعدادات الموقع**, **إعدادات التصميم**, **مزايا الموقع** from the author admin workspace. The profile link opens only the author's own user edit record.
 - Hide `featured`, `breaking`, `trending`, `trendingUntil`, and admin/settings controls not intended for authors from the article editor; `author`, `authorName`, and `relatedArticles` are hidden. Keep `articleType`, tags, slug, cover, body, category, excerpt, video fields, and the auto-filled editable SEO `meta` fields. The article editor is tabbed (content / advanced / SEO) to keep the default view short.
 - Hide the version history view (v1).

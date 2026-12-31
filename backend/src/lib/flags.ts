@@ -15,6 +15,7 @@ export const FEATURE_FLAG_KEYS = [
   'relatedArticles',
   'shareButtons',
   'readingTime',
+  'stories',
 ] as const
 
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number]
@@ -66,6 +67,10 @@ export const FEATURE_FLAG_LABELS: FeatureFlagLabels = {
   readingTime: {
     label: 'زمن القراءة',
     description: 'سطر «قراءة في N دقائق» في صفحة المقال (يُحسب عند العرض).',
+  },
+  stories: {
+    label: 'القصص',
+    description: 'دوائر القصص في الصفحة الرئيسية وصفحة /stories.',
   },
 }
 

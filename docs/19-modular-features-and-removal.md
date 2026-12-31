@@ -95,6 +95,7 @@ Global `feature-flags` (public read, admin-only update; labels Arabic). It store
 | `relatedArticles` | `true` | Related articles | - | Related articles block hidden; related queries skipped. Related articles are fully automatic and no manual field is used. | Legacy `relatedArticles` field and data preserved (hidden, not writable). |
 | `shareButtons` | `true` | Article share links/copy | - | Share row hidden; no share code rendered. | n/a |
 | `readingTime` | `true` | Reading time | - | Reading-time line hidden; helper stays for tests/feature re-enable. | n/a |
+| `stories` | `true` | Stories | - | Homepage row and menu links hidden; `/stories` returns 404 and leaves the sitemap. | Stories preserved and still editable in the admin. |
 
 Dependency hook on `feature-flags` save: reject enabling `tagPages` while `tags` is off; reject enabling `trendingPage` while `trending` is off; reject disabling `tags` while `tagPages` is on; reject disabling `trending` while `trendingPage` is on. Messages Arabic and specific ("عطّل صفحات الوسوم أولاً...").
 
@@ -160,6 +161,7 @@ Full process: [`16-feature-addition-playbook.md`](16-feature-addition-playbook.m
 | Reading time | `readingTime` | reading-time helper/line | article meta | Remove component/helper; no schema. |
 | Webhooks | none (on/off per webhook) | `src/features/webhooks/` | article and breaking-news save hooks, job tasks, admin panel | See `REMOVAL.md`; drops `webhooks` and `webhook_deliveries` |
 | News brief | none (switch in its settings) | `src/features/news-brief/`, `news-brief` global | homepage section, job task, webhook event | See `REMOVAL.md`; drops the settings and all saved briefs |
+| Stories | `stories` | `src/features/stories/`, `stories` collection, `homepage.showStories` | homepage row, `/stories` | See `REMOVAL.md`; drops all stories, keeps their media |
 | Ads | none (switch in the ad settings) | `src/features/ads/`, `monetization` global | 12 places on `/` and article pages, `/ads.txt` | See `REMOVAL.md`; drops the ads, picture and settings tables |
 | Pages layout blocks | core | `pages.layout` blocks content/media/form | static pages | Remove a block = registry/block config change + migration if data; form block requires `contactForm` flag. |
 | Homepage sections/designs | core | `homepage` global, `src/features/homepage-sections/` layout registry/renderer | `/` | Remove a layout = remove its registry key/component; removing the whole selector needs a reviewed migration dropping `layout` + side-category columns/enum after backup (ADR-0011). |

@@ -6432,6 +6432,466 @@ button.video-big-play:hover {
   }
 }
 
+/* ---------- Stories ---------- */
+
+.home-stories {
+  margin-block: 1.25rem 1.5rem;
+}
+
+.story-rail,
+.story-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.story-rail {
+  /* Keeps the hidden «seen» labels inside the row; outside it they widen the page. */
+  position: relative;
+  display: flex;
+  gap: 0.75rem;
+  /* Room for the focus ring, which the scrolling box would cut. */
+  padding: 0.35rem;
+  margin: -0.35rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.story-rail::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .story-rail {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+  }
+}
+
+/* A mouse has no other way to scroll the row. */
+@media (hover: hover) and (pointer: fine) {
+  .story-rail {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border) transparent;
+  }
+}
+
+.story-rail > li {
+  flex: 0 0 5.75rem;
+}
+
+.story-ring,
+.story-card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.story-cover {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+
+.story-cover img,
+.story-cover video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.story-ring .story-cover {
+  width: 5rem;
+  height: 5rem;
+  margin-inline: auto;
+  overflow: visible;
+  padding: 0.3rem;
+  border: 3px solid var(--color-primary);
+  border-radius: 50%;
+}
+
+.story-ring .story-cover :is(img, video) {
+  border-radius: 50%;
+  background-color: var(--color-border);
+}
+
+.story-ring[data-seen] .story-cover {
+  border: 2px solid var(--color-border);
+  padding: calc(0.3rem + 1px);
+}
+
+.story-play {
+  position: absolute;
+  padding: 0.3rem;
+  border-radius: 50%;
+  background-color: rgb(0 0 0 / 0.65);
+  color: #fff;
+}
+
+.story-ring .story-play {
+  inset-block-end: -0.1rem;
+  inset-inline-end: -0.1rem;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.story-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.story-ring .story-label {
+  display: block;
+  margin-block-start: 0.4rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.story-ring[data-seen] .story-label {
+  color: var(--color-muted);
+}
+
+.stories-header {
+  margin-block: 0.75rem 1.5rem;
+}
+
+.stories-header p {
+  margin: 0.4rem 0 0;
+  color: var(--color-muted);
+  line-height: 1.8;
+}
+
+.story-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr));
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .story-grid {
+    grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+  }
+}
+
+.story-card {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 9 / 15;
+  border-radius: var(--radius);
+  background-color: #15181c;
+  color: #fff;
+}
+
+.story-card .story-cover {
+  height: 100%;
+}
+
+.story-card .story-cover :is(img, video) {
+  transition: transform 0.3s ease;
+}
+
+.story-card:hover .story-cover :is(img, video) {
+  transform: scale(1.03);
+}
+
+.story-card .story-play {
+  inset-block-start: 0.6rem;
+  inset-inline-start: 0.6rem;
+  width: 2rem;
+  height: 2rem;
+}
+
+.story-card .story-label {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  padding: 3.5rem 0.8rem 0.8rem;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.82));
+  line-height: 1.55;
+  text-align: start;
+}
+
+.story-card .story-title {
+  -webkit-line-clamp: 3;
+  font-weight: 700;
+}
+
+.story-time {
+  display: block;
+  margin-block-start: 0.2rem;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+/* The viewer: the whole screen on phones, a tall frame with arrows from 768px. */
+.story-viewer {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background-color: #0c0e10;
+  color: #fff;
+  outline: none;
+}
+
+.story-viewer[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html:has(.story-viewer[open]) {
+  overflow: hidden;
+}
+
+.story-viewer :focus-visible {
+  outline-color: #fff;
+}
+
+.story-stage {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.story-track,
+.story-panel,
+.story-media {
+  position: absolute;
+  inset: 0;
+}
+
+.story-panel {
+  overflow: hidden;
+  background-color: #15181c;
+}
+
+.story-media:not([data-showing]) {
+  visibility: hidden;
+}
+
+.story-media > :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.story-media > .story-backdrop {
+  object-fit: cover;
+  filter: blur(28px) brightness(0.5);
+  transform: scale(1.2);
+}
+
+.story-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.story-head {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  padding: calc(0.7rem + env(safe-area-inset-top)) 0.8rem 2.5rem;
+  background: linear-gradient(rgb(0 0 0 / 0.7), transparent);
+}
+
+.story-bars {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.story-bar {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background-color: rgb(255 255 255 / 0.35);
+}
+
+.story-bar > span {
+  display: block;
+  height: 100%;
+  background-color: #fff;
+  transform: scaleX(0);
+  transform-origin: right;
+}
+
+.story-bar > [data-full] {
+  transform: none;
+}
+
+.story-byline {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-block-start: 0.7rem;
+  /* The buttons sit on this row (.story-controls). */
+  padding-inline-end: 8.5rem;
+}
+
+.story-byline img {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.story-byline > div {
+  min-width: 0;
+}
+
+.story-byline h2 {
+  overflow: hidden;
+  margin: 0;
+  color: inherit;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.story-byline p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  opacity: 0.9;
+}
+
+.story-byline a {
+  text-decoration: none;
+}
+
+.story-byline a:hover {
+  text-decoration: underline;
+}
+
+.story-controls {
+  position: absolute;
+  inset-block-start: calc(1.25rem + env(safe-area-inset-top));
+  inset-inline-end: 0.3rem;
+  display: flex;
+}
+
+.story-controls button,
+.story-arrow {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+
+.story-controls .icon {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.story-foot {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: grid;
+  gap: 0.9rem;
+  justify-items: center;
+  padding: 4rem 1.1rem calc(1.4rem + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.8));
+}
+
+.story-foot p {
+  width: 100%;
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.story-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding-inline: 1.4rem;
+  border-radius: 999px;
+  background-color: #fff;
+  color: #15181c;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Phones swipe and tap; the arrows stay for screen readers and keyboards. */
+@media (max-width: 767px) {
+  .story-arrow:not(:focus-visible) {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .story-arrow:focus-visible {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 50%;
+    background-color: rgb(0 0 0 / 0.6);
+  }
+}
+
+@media (min-width: 768px) {
+  .story-viewer[open] {
+    gap: 1.25rem;
+  }
+
+  .story-stage {
+    width: min(27rem, calc((100dvh - 3rem) * 9 / 16));
+    height: calc(100dvh - 3rem);
+    max-height: 48rem;
+    border-radius: var(--radius);
+  }
+
+  .story-arrow {
+    background-color: rgb(255 255 255 / 0.14);
+  }
+
+  .story-arrow:hover {
+    background-color: rgb(255 255 255 / 0.26);
+  }
+}
+
+.story-arrow .icon {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.story-arrow-back {
+  transform: scaleX(-1);
+}
+
 /* ---------- Ads ---------- */
 
 /* `data-show` is an ad's index, "net" or "none" (features/ads/lib/slot-element.ts). */

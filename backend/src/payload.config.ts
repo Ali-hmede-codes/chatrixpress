@@ -21,6 +21,7 @@ import { Users } from './collections/Users'
 import { CampaignImages } from './features/ads/collections/CampaignImages'
 import { Campaigns } from './features/ads/collections/Campaigns'
 import { Videos } from './features/article-video/collections/Videos'
+import { Stories } from './features/stories/collections'
 import { Tags } from './features/tags/collections/Tags'
 import { getHashtags, resolveHashtags } from './features/tags/endpoints/hashtags'
 import { videoEmbedBlock } from './features/article-video/videoEmbedBlock'
@@ -107,6 +108,7 @@ export default buildConfig({
     Categories,
     Tags,
     Articles,
+    Stories,
     Pages,
     Campaigns,
     CampaignImages,

@@ -4,6 +4,7 @@ import { useConfig, useRowLabel } from '@payloadcms/ui'
 import { useEffect, useState } from 'react'
 
 type UnknownRecord = {
+  caption?: unknown
   category?: unknown
   headline?: unknown
   id?: unknown
@@ -12,6 +13,7 @@ type UnknownRecord = {
   platform?: unknown
   title?: unknown
   url?: unknown
+  video?: unknown
 }
 
 const PLATFORM_LABELS: Record<string, string> = {
@@ -107,6 +109,17 @@ export function BreakingNewsRowLabel() {
   return (
     <span className="cp-row-label" title={headline || undefined}>
       {headline || `خبر عاجل ${rowNumberLabel(rowNumber)}`}
+    </span>
+  )
+}
+
+export function StorySlideRowLabel() {
+  const { data, rowNumber } = useRowLabel<UnknownRecord>()
+  const caption = text(data?.caption)
+  return (
+    <span className="cp-row-label" title={caption || undefined}>
+      {`${data?.video ? 'فيديو' : 'صورة'} ${rowNumberLabel(rowNumber)}`}
+      {caption ? <span className="cp-row-label__meta"> · {caption}</span> : null}
     </span>
   )
 }

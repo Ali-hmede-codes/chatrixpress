@@ -214,6 +214,7 @@
 
 #nav-dashboard { --admin-icon: url("/admin-icons/dashboard.svg"); }
 #nav-articles { --admin-icon: url("/admin-icons/articles.svg"); }
+#nav-stories { --admin-icon: url("/admin-icons/stories.svg"); }
 #nav-media { --admin-icon: url("/admin-icons/media.svg"); }
 #nav-videos { --admin-icon: url("/admin-icons/video.svg"); }
 #nav-categories { --admin-icon: url("/admin-icons/categories.svg"); }

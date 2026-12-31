@@ -11,6 +11,7 @@ export const RESERVED_PAGE_SLUGS = [
   'tag',
   'tags',
   'trending',
+  'stories',
   'search',
   'admin',
   'api',

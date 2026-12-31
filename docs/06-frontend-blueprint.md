@@ -83,6 +83,7 @@ Rules:
 | `/tag/[slug]/page/[page]` | `app/(frontend)/tag/[slug]/page/[page]/page.tsx` | Dynamic | Public, 300s edge | Page N ≥ 2; `/page/1` redirects or 404s to page 1 canonical; inherits indexability |
 | `/trending` | `app/(frontend)/trending/page.tsx` | Dynamic | Public, 300s edge | Thin wrapper; checks `trending` + `trendingPage` flags; "رائج الآن" list (manual and automatic, ADR-0034) |
 | `/trending/page/[page]` | `app/(frontend)/trending/page/[page]/page.tsx` | Dynamic | Public, 300s edge | Page N ≥ 2; page 1 canonical `/trending` |
+| `/stories`, `/stories/page/[page]` | `app/(frontend)/stories/page.tsx`, `app/(frontend)/stories/page/[page]/page.tsx` | Dynamic | Public, 300s edge | All shown stories; 404 when the `stories` flag is off |
 | `/search` | `app/(frontend)/search/page.tsx` | Dynamic | No cache, noindex | `q` and `page` query params; checks `search` flag (404 when off) |
 | `/robots.txt` | `app/robots.ts` | Static | Public | No DB |
 | `/sitemap.xml` | `app/sitemap.xml/route.ts` | Dynamic route handler | Public, 300s edge | XML with explicit cache headers; merges registry sitemap providers |
@@ -124,6 +125,7 @@ Order on mobile and desktop (sections come from registry `homepageSections`; eac
 6. No newsletter in v1. Keep reading flow single-column on mobile.
 7. **Ads** ([`26-ads.md`](26-ads.md)): up to five places between these blocks, each labelled **إعلان**. A place with nothing to show takes no space.
 8. **News brief «موجز الأخبار»** ([ADR-0038](adr/0038-automatic-news-brief.md)): the title and update time above a horizontal timeline of «عاجل» headlines, newest first. Readers swipe, drag, or use the arrow buttons or keys; it never moves by itself. The admin chooses its position. Nothing is rendered while it is off or has no brief.
+9. **Stories «القصص»** ([ADR-0039](adr/0039-stories.md)): a row of circles right under the top news bar. A press opens the story over the page. Hidden while there are no stories, or when the flag or `showStories` is off.
 
 Performance note: the top feature image (and the classic hero main image) gets `priority`; the text-only ticker/bar adds no extra LCP image. The top bar is server-rendered with a CSS-only marquee and no client JavaScript; reduced-motion users get a static scrollable strip.
 
@@ -286,7 +288,7 @@ Optional components are contributed through registry slots and check their featu
 - `aria-current="page"` on active pagination/breadcrumb where appropriate.
 - Form labels are real `<label>` elements; errors have `role="alert"` or `aria-live`; success status announced.
 - Language changes inside Arabic content marked with `lang="en"` only when a whole phrase is English; don't over-mark single Latin words.
-- Motion: respect `prefers-reduced-motion`. The single allowed auto-moving element is the top news bar; it pauses on hover/focus and becomes a static horizontally scrollable strip under reduced motion. The owner removed the visible pause/resume button; revisit WCAG 2.2.2 pause-control coverage before launch. No auto-moving carousel/news sections elsewhere.
+- Motion: respect `prefers-reduced-motion`. The single allowed auto-moving element is the top news bar; it pauses on hover/focus and becomes a static horizontally scrollable strip under reduced motion. The owner removed the visible pause/resume button; revisit WCAG 2.2.2 pause-control coverage before launch. No auto-moving carousel/news sections elsewhere. Slides inside an opened story advance by themselves, with a pause button (ADR-0039).
 - Images have alt; icons-only buttons have Arabic `aria-label`.
 - Test with keyboard only and a screen reader on the main flows if possible.
 

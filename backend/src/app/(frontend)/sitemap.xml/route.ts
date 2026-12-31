@@ -1,3 +1,4 @@
+import { getStoriesPage } from '@/features/stories/lib/server'
 import { isTagPageIndexable } from '@/features/tags/lib/key'
 import { getTrendingItems } from '@/features/trending/lib/server'
 import { listPublicAuthors } from '@/lib/authors'
@@ -16,6 +17,7 @@ import {
   articlePath,
   categoryPath,
   pagePath,
+  storiesPath,
   tagPath,
 } from '@/lib/urls'
 import {
@@ -172,6 +174,11 @@ async function buildSitemap(): Promise<string> {
       }
       entries.push({ loc: absoluteUrl('/trending', base), lastmod: newest })
     }
+  }
+
+  if (flags.stories) {
+    const { stories } = await getStoriesPage(1)
+    if (stories.length > 0) entries.push({ loc: absoluteUrl(storiesPath(), base) })
   }
 
   return renderUrlset(entries)

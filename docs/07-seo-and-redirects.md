@@ -22,6 +22,7 @@ Base URL comes from `NEXT_PUBLIC_SERVER_URL` (production `https://<domain>`, no 
 | Tag hub pagination | `/tag/{slug}/page/{n}` | `n >= 2`; inherits page-1 indexability |
 | Search | `/search?q=...&page=N` | `noindex, follow`; disallowed in robots; feature `search` |
 | Trending | `/trending` and `/trending/page/{n}` | Only when `trending` + `trendingPage` flags on; manual and automatic list; `noindex, follow` when empty |
+| Stories | `/stories` and `/stories/page/{n}` | Only when the `stories` flag is on; a story has no page of its own |
 | Static page | `/{slug}` | `about`, `contact`, `privacy-policy`, or Arabic slug; reserved top-level slugs excluded |
 | Sitemap | `/sitemap.xml` | |
 | News sitemap | `/news-sitemap.xml` | |

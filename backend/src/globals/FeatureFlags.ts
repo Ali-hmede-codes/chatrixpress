@@ -42,6 +42,7 @@ const PRIMARY_FEATURE_FLAGS: FeatureFlagKey[] = [
   'tags',
   'breaking',
   'trending',
+  'stories',
 ]
 
 function flagField(key: FeatureFlagKey): Field {

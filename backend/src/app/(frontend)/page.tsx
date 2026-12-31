@@ -42,6 +42,8 @@ import {
 } from '@/features/quick-news/sources'
 import { readTickerSettings, selectTickerEntries } from '@/features/quick-news/ticker'
 import { TrendingSection } from '@/features/trending/components/TrendingSection'
+import { StoriesSection } from '@/features/stories/components/StoriesSection'
+import { getHomeStories } from '@/features/stories/lib/server'
 import { getTrendingLists } from '@/features/trending/lib/server'
 import { selectHomepageTrending } from '@/features/trending/lib/trending'
 import {
@@ -374,7 +376,7 @@ export default async function HomePage() {
   const sectionsPromise = loadHomepageSections(sectionDefs, allCategories)
 
   // ---- Shared reads: latest, breaking, trending and sections ---------------
-  const [latestRes, breakingRes, trending, sections] =
+  const [latestRes, breakingRes, trending, stories, sections] =
     await Promise.all([
       findPublishedArticles({
         // The side box may list more articles than the rest of the top needs.
@@ -400,6 +402,9 @@ export default async function HomePage() {
       trendingEnabled
         ? getTrendingLists(now)
         : Promise.resolve({ manual: [], automatic: [] }),
+      flags.stories && homepage?.showStories !== false
+        ? getHomeStories(now)
+        : Promise.resolve([]),
       sectionsPromise,
     ])
   const latest = latestRes.docs.slice(0, LATEST_LIMIT)
@@ -525,6 +530,8 @@ export default async function HomePage() {
             }
           />
         ) : null}
+
+        <StoriesSection stories={stories} />
 
         {briefAt('top')}
 

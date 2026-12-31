@@ -36,6 +36,8 @@ import { MetaImageComponent as MetaImageComponent_a8a977ebc872c5d5ea7ee689724c08
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { HashtagsField as HashtagsField_f95303e2a91af93f7735e50d69ec9248 } from '@/features/tags/components/HashtagsField'
 import { ArticleStatusTabs as ArticleStatusTabs_ee2632709c9e1203709e9cd9978dc08e } from '@/components/admin/ArticleStatusTabs'
+import { StorySlideRowLabel as StorySlideRowLabel_461e791c5cac7cb06290f3369a055e2e } from '@/components/admin/AdminRowLabels'
+import { StoryGallery as StoryGallery_f207e185c4505db30f8b8a9e4bd85617 } from '@/components/admin/StoryGallery'
 import { PageGallery as PageGallery_2f3dec0461de5e163cd0287f15277b03 } from '@/components/admin/PageGallery'
 import { CampaignStatusBanner as CampaignStatusBanner_5ada9505480a432bb1b95c0a0fb6a940 } from '@/components/admin/CampaignStatus'
 import { AdPositionsField as AdPositionsField_24445534b5c2f615757e7ed3ce058f99 } from '@/components/admin/AdPositionsField'
@@ -99,6 +101,8 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@/features/tags/components/HashtagsField#HashtagsField": HashtagsField_f95303e2a91af93f7735e50d69ec9248,
   "@/components/admin/ArticleStatusTabs#ArticleStatusTabs": ArticleStatusTabs_ee2632709c9e1203709e9cd9978dc08e,
+  "@/components/admin/AdminRowLabels#StorySlideRowLabel": StorySlideRowLabel_461e791c5cac7cb06290f3369a055e2e,
+  "@/components/admin/StoryGallery#StoryGallery": StoryGallery_f207e185c4505db30f8b8a9e4bd85617,
   "@/components/admin/PageGallery#PageGallery": PageGallery_2f3dec0461de5e163cd0287f15277b03,
   "@/components/admin/CampaignStatus#CampaignStatusBanner": CampaignStatusBanner_5ada9505480a432bb1b95c0a0fb6a940,
   "@/components/admin/AdPositionsField#AdPositionsField": AdPositionsField_24445534b5c2f615757e7ed3ce058f99,

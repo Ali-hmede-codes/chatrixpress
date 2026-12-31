@@ -70,6 +70,15 @@ export const Homepage: GlobalConfig = {
       },
     },
     {
+      name: 'showStories',
+      type: 'checkbox',
+      label: 'إظهار القصص أعلى الصفحة',
+      defaultValue: true,
+      admin: {
+        description: 'دوائر القصص. تختفي وحدها إن لم توجد قصة حالية، وتبقى صفحة القصص متاحة.',
+      },
+    },
+    {
       type: 'collapsible',
       label: 'شريط «آخر الأخبار» العلوي',
       fields: [

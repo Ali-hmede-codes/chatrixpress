@@ -21,6 +21,7 @@
 | Collection | `webhooks` | الربط الخارجي | Receiving systems for breaking news, new articles and news briefs; admin-only, encrypted signing key ([`25-webhooks.md`](25-webhooks.md)) |
 | Collection | `webhook-deliveries` | سجل الإرسال | Server-written delivery log, admin read only, kept 30 days |
 | Collection | `news-briefs` | موجزات الأخبار | Server-written briefs, each with its own copy of the headlines; hidden in the admin, kept 30 days |
+| Collection | `stories` | القصص | Stories with 1 to 10 picture or video slides, a homepage time and a show/hide switch ([ADR-0039](adr/0039-stories.md)) |
 | Collection | `campaigns` | الإعلانات | The site's own ads: picture, link, start and end date, places; guests can read only running or soon-starting ones ([`26-ads.md`](26-ads.md)) |
 | Upload collection | `campaign-images` | صور الإعلانات | Ad pictures, apart from the media library; at least 50px per side; stored in `campaigns/` inside the media folder |
 | Global | `homepage` | الصفحة الرئيسية | Top layout, automatic newest top lead, trending section/pins, automatic category sections/exclusions, breaking toggle |
@@ -354,7 +355,7 @@ Static pages with a small layout builder. Drafts and versions enabled for admin 
 | `meta` | SEO plugin fields | no | Fallback to title/excerpt/site defaults |
 | `_status` | drafts built-in | auto | Publish/unpublish by admin |
 
-Reserved slugs: `article`, `articles`, `category`, `tag`, `tags`, `trending`, `search`, `admin`, `api`, `next`, `_next`, `sitemap.xml`, `news-sitemap.xml`, `robots.txt`, `favicon.ico`, `page`. Contact, about, privacy-policy are normal pages (not hard-coded routes). The form block requires the `contactForm` flag when rendered.
+Reserved slugs: `article`, `articles`, `category`, `tag`, `tags`, `trending`, `stories`, `search`, `admin`, `api`, `next`, `_next`, `sitemap.xml`, `news-sitemap.xml`, `robots.txt`, `favicon.ico`, `page`. Contact, about, privacy-policy are normal pages (not hard-coded routes). The form block requires the `contactForm` flag when rendered.
 
 Versions: `drafts: true`, optional `schedulePublish` for pages (not required but supported by same runner), max 20.
 
@@ -387,6 +388,7 @@ All globals: public read; update admin only; Arabic labels. Do not enable drafts
 | `topLayout` | select, required, default `leadListCards` | yes | `leadListCards` = reference top design: main story as the large feature, three secondary rows, four cards below. `classic` = old main hero + "على مدار الساعة" ticker rail + "أخبار أخرى" strip. The animated top news bar remains in both. Added by migration `20261219_134729_add_homepage_top_layout`. The top lead stories are automatic (newest published articles from all categories, up to 8); the removed manual `mainStory` / `secondaryStories` controls and their stored data were deleted by migration `20261220_194827_remove_homepage_manual_top_stories`. |
 | `showTrending` | checkbox, default true | no | Show the "رائج الآن" section when `trending` flag on and items exist |
 | `trendingMode` | select `mixed` / `auto` / `manual`, default `mixed` | yes | How "رائج الآن" is filled, on the homepage and `/trending` (ADR-0034) |
+| `showStories` | checkbox, default true | no | Shows the stories row at the top of the homepage. Also needs the `stories` flag |
 | `trendingStories` | relationship `articles`, hasMany, max 5 | no | Manual pinned trending list in display order; hidden and ignored in `auto` mode but kept; unpublished skipped; does not require the article's `trending` flag |
 | `autoAddSections` | checkbox, default true | no | Adds missing top-level categories as homepage sections on read (header order, up to 8 total). Added by migration `20261223_120311_add_automatic_homepage_sections`. |
 | `sections` | array | no | Each row: `category` (relationship, required; may be a parent or child category; content query uses the selected category and its descendants only), `layout` (select, required, default `cards`; one of `cards`, `featureListCards`, `mixedMedia`, `pressPanels`, `videoMosaic`, `documentary`, `podcastCarousel`), `limit` (number, default 4, min 2, max 8; used only by `cards`), `showSubcategories` (checkbox, default true; controls child-category chips), optional `sideCategoryOne` / `sideCategoryTwo` (relationships, shown for `pressPanels`). Order in array = display order. Auto-added root rows use `cards`, limit 4, subcategories on. Removing any row while auto mode is on adds its category to `excludedSectionCategories`, so it will not be auto-added again. New designs automatically use fixed article counts (8/8/6/5/4/5) and ignore the stored `limit`; see `src/features/homepage-sections/layouts.ts`. |

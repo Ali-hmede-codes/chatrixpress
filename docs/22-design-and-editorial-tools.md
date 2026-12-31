@@ -184,6 +184,24 @@ The owner asked to bring back "على مدار الساعة", create breaking he
 - Code: `backend/src/features/news-brief/`. `lib/match.ts` holds the word rules, `lib/schedule.ts` the clock times and `build.ts` the builder. The `buildNewsBrief` job runs every 5 minutes.
 - Verification: `tests/unit/news-brief.test.ts` and `tests/int/news-brief.test.ts`.
 
+### 2.9 Stories (1 Jan 2027 owner request)
+
+**القصص** shows pictures with captions, or videos, like Instagram stories ([ADR-0039](adr/0039-stories.md)). Admin path: **القصص → إنشاء جديد**, for admins and authors.
+
+| Field | Meaning |
+| --- | --- |
+| عنوان القصة | Short title under the circle and at the top of the story |
+| الصور والفيديوهات | 1 to 10 slides. Each needs a picture or a video; the caption and link are optional. Portrait 1080×1920 fits best |
+| إظهار القصة في الموقع | Off hides the story without deleting it. Turning it on again brings it back as new |
+| مدة الظهور في الصفحة الرئيسية | 24 hours (default), 3 days, 7 days or always. Afterwards the story stays on `/stories` |
+| صورة الدائرة | Optional. Empty means the first picture in the story |
+
+- To hide only the homepage row, turn off its switch in **الصفحة الرئيسية**. To turn off the whole feature, use **مزايا الموقع → القصص**.
+- An author's story is public at once, without review. Authors see and change only their own.
+- In the viewer: tap the left side or swipe right for next, tap the right side or swipe left for previous, hold to pause, swipe down to close. Arrow keys and Esc work too.
+- Code: `backend/src/features/stories/`. `lib/story.ts` holds the limits and homepage time, `lib/view.ts` the public shape, `components/StoryViewer.tsx` the viewer.
+- Verification: `tests/unit/stories.test.ts` and `tests/int/stories.test.ts`.
+
 ## 3. Article type display
 
 - `articleType` controls schema subtype (doc 21) and an optional small label/badge next to the category or title: `analysis` → "تحليل", `opinion` → "رأي", `interview` → "مقابلة"; `news` shows no badge (default). Badge is text, not color-only; RTL logical.

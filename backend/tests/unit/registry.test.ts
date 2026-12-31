@@ -14,7 +14,7 @@ describe('feature registry', () => {
     expect(validateFeatureRegistry()).toEqual([])
   })
 
-  it('registers each of the ten flag keys to a module', () => {
+  it('registers each of the eleven flag keys to a module', () => {
     const flags = FEATURE_MODULES.map((m) => m.flag).filter(Boolean)
     for (const key of FEATURE_FLAG_KEYS) {
       expect(flags).toContain(key)
