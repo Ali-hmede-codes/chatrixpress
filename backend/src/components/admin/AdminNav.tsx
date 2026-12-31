@@ -44,6 +44,11 @@ const ADMIN_GROUPS: AdminNavGroup[] = [
         label: 'الأخبار العاجلة',
         iconId: 'nav-global-breaking-news',
       },
+      {
+        href: '/admin/globals/news-brief',
+        label: 'موجز الأخبار',
+        iconId: 'nav-global-news-brief',
+      },
       { href: '/admin/globals/header', label: 'الترويسة', iconId: 'nav-global-header' },
       { href: '/admin/globals/footer', label: 'التذييل', iconId: 'nav-global-footer' },
     ],

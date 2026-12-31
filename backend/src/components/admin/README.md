@@ -18,6 +18,7 @@ These components provide the custom Payload admin shell while keeping Payload's 
 - `PageGallery.tsx` — card view for Pages with title, published/draft badge, path, and last-update date; the table fallback keeps the same Payload controls.
 - `RecordGallery.tsx` — shared `kind`-based card view for Forms (field count/submit label), Form Submissions (form title + first-values preview), Redirects (from → to + 301/302 badge), and Search Index (title/category/excerpt/date). The table remains available through the toggle; the search plugin's reindex action is preserved in the search overrides.
 - `ArticleEditorStats.tsx` — live article-editor UI field showing word count, character count, and estimated reading time from the current Lexical content; it stores no database field.
+- `NewsBriefPanel.tsx` — top of the **موجز الأخبار** settings: the current brief, the next time, **تحديث الموجز الآن**, and its headlines with a remove button.
 
 Payload's list, edit, and global views stay in use, restyled as one design
 (ADR-0030). The proxy also redirects valid author sessions away from other admin

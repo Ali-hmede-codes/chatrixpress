@@ -975,6 +975,24 @@ input#field-title {
   flex: none;
 }
 
+/* ---------- News brief ---------- */
+
+.cp-brief {
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--admin-line);
+}
+
+.cp-brief .cp-breaking__head {
+  margin-bottom: 12px;
+}
+
+.cp-brief__items summary {
+  padding-block: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* ---------- Ads ---------- */
 
 /* An ad picture has no fields: no empty card under the upload box. */

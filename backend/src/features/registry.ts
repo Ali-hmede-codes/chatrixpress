@@ -2,6 +2,7 @@ import { adsFeature } from './ads/manifest'
 import { breakingFeature } from './breaking/manifest'
 import { contactFormFeature } from './contact-form/manifest'
 import { FEATURE_FLAG_KEYS, isFeatureFlagKey } from '../lib/flags'
+import { newsBriefFeature } from './news-brief/manifest'
 import { readingTimeFeature } from './reading-time/manifest'
 import { relatedArticlesFeature } from './related-articles/manifest'
 import { searchFeature } from './search/manifest'
@@ -31,6 +32,7 @@ export const FEATURE_MODULES: readonly FeatureManifest[] = [
   readingTimeFeature,
   webhooksFeature,
   adsFeature,
+  newsBriefFeature,
 ]
 
 /** Modules whose database collections/fields must always be registered. */

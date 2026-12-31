@@ -81,6 +81,10 @@ Legend: `Y` allowed; `N` denied; `Own` own documents only; `Pub` published docum
 | `webhooks` read/create/update/delete, reveal/replace key, test | N | N | Y (the key is returned only by the reveal and replace actions) |
 | `webhook-deliveries` read, resend | N | N | Y |
 | `webhook-deliveries` create/update/delete | N | N | N (server only) |
+| `news-brief` settings read | Pub | Pub | Y |
+| `news-brief` settings update, status, refresh now, remove a headline | N | N | Y |
+| `news-briefs` read | Briefs with headlines only, without `sourceIds` | Same as guests | Y |
+| `news-briefs` create/update/delete | N | N | N (server only) |
 | `campaigns` read | Running or starting within 20 minutes | Same as guests | Y |
 | `campaigns` create/update/delete | N | N | Y |
 | `campaign-images` read | Pub | Pub | Y |
@@ -222,6 +226,7 @@ Run against the real app + PostgreSQL, using HTTP requests and session cookies (
 | PERM-40 | author A / anonymous | POST `/api/hashtags` resolve/create; GET `/api/hashtags?ids=...` | staff 200 with existing/new tags; admin allowed; anonymous 403 |
 | PERM-41 | anonymous / author A / admin | `/api/webhooks`, `/api/webhook-deliveries`, and the reveal, replace, test and resend actions | anonymous and author 403; admin allowed, and no list or record contains `secret` |
 | PERM-42 | anonymous / author A / admin | Create, update and delete `/api/campaigns` and `/api/campaign-images`; update `/api/globals/monetization`; read scheduled and ended ads | anonymous and author 403, and they see only running ads; admin allowed |
+| PERM-43 | anonymous / author A / admin | Update `/api/globals/news-brief`; its `status`, `refresh` and `remove-item` actions; write to `/api/news-briefs` | anonymous and author 403; admin allowed, except direct writes to `/api/news-briefs`, which are 403 for everyone |
 
 Add tests for GraphQL returning disabled/not found, and for `/api/users/first-register` only working on an empty DB. Test raw REST with `credentials` cookies; UI-only checks are insufficient. API paths like `/api/articles/{draftId}` in tests are REST endpoints, not public routes.
 

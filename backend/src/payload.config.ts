@@ -30,6 +30,8 @@ import {
   updateBreakingNewsItem,
 } from './features/quick-news/endpoint'
 import { pruneExpiredBreakingNews } from './features/quick-news/cleanup'
+import { buildScheduledNewsBrief, NEWS_BRIEF_TASK } from './features/news-brief/build'
+import { NewsBriefs } from './features/news-brief/collections'
 import { WebhookDeliveries, Webhooks } from './features/webhooks/collections'
 import {
   deliverWebhook,
@@ -45,6 +47,7 @@ import { Header } from './globals/Header'
 import { Homepage } from './globals/Homepage'
 import { BreakingNewsSettings } from './globals/BreakingNewsSettings'
 import { Monetization } from './globals/Monetization'
+import { NewsBrief } from './globals/NewsBrief'
 import { SiteSettings } from './globals/SiteSettings'
 import { SITE_MANIFEST_PATH, siteIcons } from './lib/site-icons'
 import { plugins } from './plugins'
@@ -109,10 +112,12 @@ export default buildConfig({
     CampaignImages,
     Webhooks,
     WebhookDeliveries,
+    NewsBriefs,
   ],
   globals: [
     Homepage,
     BreakingNewsSettings,
+    NewsBrief,
     Header,
     Footer,
     SiteSettings,
@@ -177,6 +182,14 @@ export default buildConfig({
           },
         ],
         handler: pruneExpiredBreakingNews,
+      },
+      {
+        slug: NEWS_BRIEF_TASK,
+        label: 'إعداد موجز الأخبار',
+        retries: 2,
+        schedule: [{ cron: '0 */5 * * * *', queue: 'default' }],
+        outputSchema: [{ name: 'result', type: 'text' }],
+        handler: buildScheduledNewsBrief,
       },
       {
         slug: WEBHOOK_TASK,

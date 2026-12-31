@@ -165,6 +165,25 @@ The owner asked to bring back "على مدار الساعة", create breaking he
 - Placement: in both top layouts the box sits to the left of the top stories on desktop (above 1100px, same height, inner scrolling) and stacks below them on narrower screens. The left column inside the new top block remains the 3 "أخبار أخرى" rows.
 - Verification: unit tests cover quick-item normalization, newest-first ordering, 24-hour expiry/timestamp stamping, source mapping, admin-only add/edit/delete endpoint logic, and scheduled cleanup; the HTTP integration test saves linked/unlinked rows from the single `breaking-news` list, checks invalid-URL 400, adds an expired row and verifies it never reaches the homepage, confirms the removed ticker page is 404, and restores the global.
 
+### 2.8 Automatic news brief (31 Dec 2026 owner request)
+
+**موجز الأخبار** gathers «عاجل» headlines by itself and shows them in a homepage timeline that readers swipe ([ADR-0038](adr/0038-automatic-news-brief.md)). Admin path: **الموقع → موجز الأخبار**. It is off until an admin turns it on.
+
+| Setting | Meaning |
+| --- | --- |
+| تفعيل موجز الأخبار | Off: the section is hidden and no brief is built or sent. On: the first brief is built within minutes |
+| كلمات الموجز | Words or phrases, up to 50. A headline needs one of them. Empty means every «عاجل» headline |
+| متى يُعدّ موجز جديد؟ | Every 1, 2, 3, 4 (default), 6, 8 or 12 hours, at fixed times counted from midnight in `SITE_TIMEZONE` |
+| أكبر عدد أخبار في الموجز | 1 to 20, default 10. Newest first; the rest move to the next brief |
+| مكان القسم | Top of the page, after the top stories (default), after trending, after a chosen category section, or after all sections |
+| إرسال إلى الربط الخارجي | Sends each new brief to the webhooks ([`25-webhooks.md`](25-webhooks.md)) |
+
+- **تحديث الموجز الآن** builds a brief at once from headlines not used before. If there are none, nothing changes and nothing is sent.
+- **أخبار الموجز الحالي** lists the current headlines with **حذف من الموجز**. Editing or deleting a headline on the breaking news page does not change a brief that already has it.
+- Up to four headlines fit on a desktop screen. With more, or on a phone, part of the next one shows and arrow buttons appear.
+- Code: `backend/src/features/news-brief/`. `lib/match.ts` holds the word rules, `lib/schedule.ts` the clock times and `build.ts` the builder. The `buildNewsBrief` job runs every 5 minutes.
+- Verification: `tests/unit/news-brief.test.ts` and `tests/int/news-brief.test.ts`.
+
 ## 3. Article type display
 
 - `articleType` controls schema subtype (doc 21) and an optional small label/badge next to the category or title: `analysis` → "تحليل", `opinion` → "رأي", `interview` → "مقابلة"; `news` shows no badge (default). Badge is text, not color-only; RTL logical.

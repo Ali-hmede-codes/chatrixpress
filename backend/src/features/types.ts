@@ -18,6 +18,7 @@ export type FeatureKey =
   | 'readingTime'
   | 'webhooks'
   | 'ads'
+  | 'newsBrief'
 
 export type FeatureManifest = {
   /** Unique module key, matches the directory/vertical slice name. */

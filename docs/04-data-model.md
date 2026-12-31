@@ -18,12 +18,14 @@
 | Collection (plugin) | `search` | البحث | Search index, published articles only |
 | Collection (plugin) | `forms` | النماذج | Form Builder forms; contact form |
 | Collection (plugin) | `form-submissions` | إرسالات النماذج | Contact form submissions |
-| Collection | `webhooks` | الربط الخارجي | Receiving systems for breaking news and new articles; admin-only, encrypted signing key ([`25-webhooks.md`](25-webhooks.md)) |
+| Collection | `webhooks` | الربط الخارجي | Receiving systems for breaking news, new articles and news briefs; admin-only, encrypted signing key ([`25-webhooks.md`](25-webhooks.md)) |
 | Collection | `webhook-deliveries` | سجل الإرسال | Server-written delivery log, admin read only, kept 30 days |
+| Collection | `news-briefs` | موجزات الأخبار | Server-written briefs, each with its own copy of the headlines; hidden in the admin, kept 30 days |
 | Collection | `campaigns` | الإعلانات | The site's own ads: picture, link, start and end date, places; guests can read only running or soon-starting ones ([`26-ads.md`](26-ads.md)) |
 | Upload collection | `campaign-images` | صور الإعلانات | Ad pictures, apart from the media library; at least 50px per side; stored in `campaigns/` inside the media folder |
 | Global | `homepage` | الصفحة الرئيسية | Top layout, automatic newest top lead, trending section/pins, automatic category sections/exclusions, breaking toggle |
 | Global | `breaking-news` | الأخبار العاجلة | Newest-first manual headlines, breaking or normal, with an optional link and one optional image or video; quick-add, 24-hour expiry, no article required |
+| Global | `news-brief` | موجز الأخبار | Automatic brief of «عاجل» headlines: on/off, words, interval, item limit, homepage position, webhook switch ([ADR-0038](adr/0038-automatic-news-brief.md)) |
 | Global | `header` | الترويسة | Logo, navigation |
 | Global | `footer` | التذييل | Footer columns/links, copyright, social |
 | Global | `monetization` | إعدادات الإعلانات | Main ads switch, the chosen network (none, AdSense, optAd360), its codes and places, ads.txt lines |

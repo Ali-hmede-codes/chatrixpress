@@ -5,6 +5,7 @@ import {
   articleEvent,
   breakingNewsEvent,
   eventBody,
+  newsBriefEvent,
   sampleEvent,
   timeOf,
 } from './lib/events'
@@ -102,6 +103,17 @@ async function currentContent(
     const items = Array.isArray(doc?.items) ? (doc.items as AnyRecord[]) : []
     const item = items.find((entry) => String(entry.id) === sourceId)
     return item ? breakingNewsEvent(item) : 'gone'
+  }
+
+  if (delivery.event === 'news_brief.created') {
+    const brief = await loose(payload).findByID({
+      collection: 'news-briefs',
+      id: sourceId,
+      depth: 0,
+      overrideAccess: false,
+      disableErrors: true,
+    })
+    return brief ? newsBriefEvent(brief) : 'gone'
   }
 
   const args = { collection: 'articles', id: sourceId, draft: false, disableErrors: true }

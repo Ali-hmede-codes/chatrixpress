@@ -123,6 +123,7 @@ Order on mobile and desktop (sections come from registry `homepageSections`; eac
 5. **Authors strip** ("كتّاب المنصة"): after the category sections, up to 4 staff with published works, each with avatar or initials, name, job title, short bio, published-work count, and links to their author page; the shared card is intentionally unboxed and typographic with an arrow CTA. `/authors` has an open header with a plain author/article count line and bottom rule, and author profiles have an open avatar/name/role/bio header with a bottom rule; the section links to `/authors`. Bylines throughout the homepage link to author pages.
 6. No newsletter in v1. Keep reading flow single-column on mobile.
 7. **Ads** ([`26-ads.md`](26-ads.md)): up to five places between these blocks, each labelled **إعلان**. A place with nothing to show takes no space.
+8. **News brief «موجز الأخبار»** ([ADR-0038](adr/0038-automatic-news-brief.md)): the title and update time above a horizontal timeline of «عاجل» headlines, newest first. Readers swipe, drag, or use the arrow buttons or keys; it never moves by itself. The admin chooses its position. Nothing is rendered while it is off or has no brief.
 
 Performance note: the top feature image (and the classic hero main image) gets `priority`; the text-only ticker/bar adds no extra LCP image. The top bar is server-rendered with a CSS-only marquee and no client JavaScript; reduced-motion users get a static scrollable strip.
 

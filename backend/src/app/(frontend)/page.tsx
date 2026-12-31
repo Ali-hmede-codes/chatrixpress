@@ -32,6 +32,9 @@ import {
   selectHomepageTopArticles,
 } from '@/features/homepage-top/lead'
 import { normalizeHomepageTopLayout } from '@/features/homepage-top/layouts'
+import { NewsBriefSection } from '@/features/news-brief/components/NewsBriefSection'
+import { resolveBriefPosition, type BriefPosition } from '@/features/news-brief/lib/brief'
+import { getPublicBrief } from '@/features/news-brief/lib/server'
 import { normalizeQuickNewsItems } from '@/features/quick-news/lib'
 import {
   normalizeHomepageTickerSource,
@@ -286,6 +289,7 @@ export default async function HomePage() {
     publicAuthors,
     quickBreakingGlobal,
     ads,
+    publicBrief,
   ] = await Promise.all([
     getFeatureFlags(),
     getSiteContext(),
@@ -295,6 +299,7 @@ export default async function HomePage() {
     // Depth 1 brings the image or video of each headline.
     findGlobalDoc('breaking-news', 1),
     getAdSlots(),
+    getPublicBrief(),
   ])
 
   const now = new Date()
@@ -458,27 +463,47 @@ export default async function HomePage() {
       />
     ) : null
 
+  // ---- News brief, in the place chosen by the admin -------------------------
+  const shownSections = (main ? sections : []).filter((section) => section.articles.length > 0)
+  const brief = flags.breaking ? publicBrief : null
+  const briefPosition = brief
+    ? resolveBriefPosition(
+        brief.settings,
+        shownSections.map((section) => section.node.id),
+      )
+    : null
+  const briefAt = (position: BriefPosition) =>
+    brief && briefPosition === position ? (
+      <NewsBriefSection brief={brief} now={now} timeZone={timeZone} />
+    ) : null
+
   // ---- Category sections, with ads after the first and the third -----------
   const adsLeft: AdPositionKey[] = ['home_sections_1', 'home_sections_2']
-  const sectionBlocks = (main ? sections : [])
-    .filter((section) => section.articles.length > 0)
-    .map((section, index) => {
-      const adHere = index === 0 || index === 2 ? adsLeft.shift() : undefined
-      return (
-        <Fragment key={section.view.id}>
-          {section.layout === 'cards' ? (
-            <CardsSection
-              section={section.view}
-              allCategories={allCategories}
-              timeZone={timeZone}
-            />
-          ) : (
-            <HomepageSectionDesign section={section.view} timeZone={timeZone} />
-          )}
-          {adHere ? <AdSlot slots={ads} position={adHere} /> : null}
-        </Fragment>
-      )
-    })
+  let briefShown = false
+  const sectionBlocks = shownSections.map((section, index) => {
+    const adHere = index === 0 || index === 2 ? adsLeft.shift() : undefined
+    // A category can have two sections; the brief follows the first.
+    const briefHere =
+      !briefShown && String(section.node.id) === brief?.settings.afterCategory
+        ? briefAt('afterSection')
+        : null
+    if (briefHere) briefShown = true
+    return (
+      <Fragment key={section.view.id}>
+        {section.layout === 'cards' ? (
+          <CardsSection
+            section={section.view}
+            allCategories={allCategories}
+            timeZone={timeZone}
+          />
+        ) : (
+          <HomepageSectionDesign section={section.view} timeZone={timeZone} />
+        )}
+        {briefHere}
+        {adHere ? <AdSlot slots={ads} position={adHere} /> : null}
+      </Fragment>
+    )
+  })
 
   return (
     <>
@@ -500,6 +525,8 @@ export default async function HomePage() {
             }
           />
         ) : null}
+
+        {briefAt('top')}
 
         {main ? (
           topLayout === 'leadListCards' ? (
@@ -554,6 +581,7 @@ export default async function HomePage() {
           </section>
         ) : null}
 
+        {briefAt('afterTop')}
         <AdSlot slots={ads} position="home_after_top" />
 
         <TrendingSection
@@ -562,11 +590,13 @@ export default async function HomePage() {
           timeZone={timeZone}
         />
 
+        {briefAt('afterTrending')}
         {sectionBlocks}
         {/* Fewer sections than usual: the remaining ads still appear. */}
         {adsLeft.map((position) => (
           <AdSlot key={position} slots={ads} position={position} />
         ))}
+        {briefAt('bottom')}
         <AdSlot slots={ads} position="home_bottom" />
 
         {publicAuthors.length > 0 ? <AuthorsSection authors={publicAuthors} /> : null}

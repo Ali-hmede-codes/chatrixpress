@@ -221,6 +221,7 @@
 #nav-pages { --admin-icon: url("/admin-icons/pages.svg"); }
 #nav-global-homepage { --admin-icon: url("/admin-icons/homepage.svg"); }
 #nav-global-breaking-news { --admin-icon: url("/admin-icons/breaking.svg"); }
+#nav-global-news-brief { --admin-icon: url("/admin-icons/brief.svg"); }
 #nav-global-header { --admin-icon: url("/admin-icons/header.svg"); }
 #nav-global-footer { --admin-icon: url("/admin-icons/footer.svg"); }
 #nav-global-site-settings { --admin-icon: url("/admin-icons/site-settings.svg"); }

@@ -47,6 +47,7 @@ import { ReindexButton as ReindexButton_aead06e4cbf6b2620c5c51c9ab283634 } from 
 import { HomepageSectionRowLabel as HomepageSectionRowLabel_461e791c5cac7cb06290f3369a055e2e } from '@/components/admin/AdminRowLabels'
 import { BreakingNewsQuickAdd as BreakingNewsQuickAdd_03e730afee777b21b4c6714dd907ce48 } from '@/components/admin/BreakingNewsQuickAdd'
 import { BreakingNewsRowLabel as BreakingNewsRowLabel_461e791c5cac7cb06290f3369a055e2e } from '@/components/admin/AdminRowLabels'
+import { NewsBriefPanel as NewsBriefPanel_a031576dca59733b6df3fa590b8fc97c } from '@/components/admin/NewsBriefPanel'
 import { LinkRowLabel as LinkRowLabel_461e791c5cac7cb06290f3369a055e2e } from '@/components/admin/AdminRowLabels'
 import { FooterSocialRowLabel as FooterSocialRowLabel_461e791c5cac7cb06290f3369a055e2e } from '@/components/admin/AdminRowLabels'
 import { FooterColumnRowLabel as FooterColumnRowLabel_461e791c5cac7cb06290f3369a055e2e } from '@/components/admin/AdminRowLabels'
@@ -109,6 +110,7 @@ export const importMap = {
   "@/components/admin/AdminRowLabels#HomepageSectionRowLabel": HomepageSectionRowLabel_461e791c5cac7cb06290f3369a055e2e,
   "@/components/admin/BreakingNewsQuickAdd#BreakingNewsQuickAdd": BreakingNewsQuickAdd_03e730afee777b21b4c6714dd907ce48,
   "@/components/admin/AdminRowLabels#BreakingNewsRowLabel": BreakingNewsRowLabel_461e791c5cac7cb06290f3369a055e2e,
+  "@/components/admin/NewsBriefPanel#NewsBriefPanel": NewsBriefPanel_a031576dca59733b6df3fa590b8fc97c,
   "@/components/admin/AdminRowLabels#LinkRowLabel": LinkRowLabel_461e791c5cac7cb06290f3369a055e2e,
   "@/components/admin/AdminRowLabels#FooterSocialRowLabel": FooterSocialRowLabel_461e791c5cac7cb06290f3369a055e2e,
   "@/components/admin/AdminRowLabels#FooterColumnRowLabel": FooterColumnRowLabel_461e791c5cac7cb06290f3369a055e2e,

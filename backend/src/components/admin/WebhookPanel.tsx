@@ -27,6 +27,7 @@ const STATUS: Record<string, { label: string; badge: string }> = {
 const EVENT: Record<string, string> = {
   'breaking_news.created': 'خبر عاجل',
   'article.published': 'مقال جديد',
+  'news_brief.created': 'موجز الأخبار',
 }
 
 const CONNECTION_ERROR = 'تعذّر الاتصال بالخادم. حاول مرة أخرى.'

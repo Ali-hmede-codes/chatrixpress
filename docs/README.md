@@ -27,7 +27,7 @@ This folder is the single source of truth for the ChatrixPress v1 build. Read it
 - [`09-caching-and-performance.md`](09-caching-and-performance.md)
 - [`11-security.md`](11-security.md)
 - [`12-configuration-and-env.md`](12-configuration-and-env.md)
-- [`25-webhooks.md`](25-webhooks.md) - send breaking news and new articles to other systems
+- [`25-webhooks.md`](25-webhooks.md) - send breaking news, new articles and news briefs to other systems
 - [`26-ads.md`](26-ads.md) - your own ads, AdSense and optAd360
 - [`13-deployment-and-operations.md`](13-deployment-and-operations.md)
 - [`../DEPLOYMENT.md`](../DEPLOYMENT.md) - GitHub repository, fresh-VPS setup, update, rollback, and operations
@@ -136,3 +136,4 @@ Do not silently change a **Decided** item. Add an ADR that supersedes the old on
 - [`adr/0035-normal-headlines-and-headline-media.md`](adr/0035-normal-headlines-and-headline-media.md)
 - [`adr/0036-ads-system.md`](adr/0036-ads-system.md)
 - [`adr/0037-optional-author-publishing.md`](adr/0037-optional-author-publishing.md)
+- [`adr/0038-automatic-news-brief.md`](adr/0038-automatic-news-brief.md)

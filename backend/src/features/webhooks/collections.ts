@@ -107,6 +107,15 @@ export const Webhooks: CollectionConfig = {
       admin: { description: 'يُرسل المقال مرة واحدة عند نشره، ولا يُرسل عند تعديله.' },
     },
     {
+      name: 'sendNewsBrief',
+      type: 'checkbox',
+      label: 'إرسال موجز الأخبار',
+      defaultValue: true,
+      admin: {
+        description: 'كل موجز جديد، إذا كان الإرسال مفعّلًا أيضًا في صفحة «موجز الأخبار».',
+      },
+    },
+    {
       // Encrypted, never returned by the API; admins use reveal-secret.
       name: 'secret',
       type: 'text',
@@ -144,7 +153,7 @@ export const WebhookDeliveries: CollectionConfig = {
       name: 'event',
       type: 'select',
       required: true,
-      options: ['breaking_news.created', 'article.published'],
+      options: ['breaking_news.created', 'article.published', 'news_brief.created'],
     },
     { name: 'sourceId', type: 'text', required: true },
     { name: 'title', type: 'text' },

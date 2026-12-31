@@ -300,7 +300,7 @@ export async function listPublishedPages(): Promise<
 
 /** Public read of a global (header, footer, homepage, forms). Null on failure. */
 export async function findGlobalDoc(
-  slug: 'homepage' | 'header' | 'footer' | 'breaking-news',
+  slug: 'homepage' | 'header' | 'footer' | 'breaking-news' | 'news-brief',
   depth = 2,
 ): Promise<AnyDoc | null> {
   try {

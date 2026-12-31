@@ -30,10 +30,17 @@ export async function queueDelivery(
   })
 }
 
+const SWITCH_FOR_EVENT: Record<WebhookEventType, string> = {
+  'article.published': 'sendArticles',
+  'breaking_news.created': 'sendBreakingNews',
+  'news_brief.created': 'sendNewsBrief',
+}
+
 /**
  * Record one delivery per interested webhook and queue it. Everything is
  * written with `req`, so it belongs to the same transaction as the editor's
  * save: a rolled-back save sends nothing, and a committed one is never lost.
+ * Returns how many deliveries were queued.
  */
 export async function announce(args: {
   req: PayloadRequest
@@ -41,18 +48,17 @@ export async function announce(args: {
   sourceId: string
   title: string
   runAt?: Date
-}): Promise<void> {
+}): Promise<number> {
   const { req, event, sourceId, title, runAt } = args
   const payload = req.payload as unknown as LoosePayload
-  const wanted = event === 'article.published' ? 'sendArticles' : 'sendBreakingNews'
   const webhooks = await payload.find({
     collection: 'webhooks',
-    where: { and: [{ enabled: { equals: true } }, { [wanted]: { equals: true } }] },
+    where: { and: [{ enabled: { equals: true } }, { [SWITCH_FOR_EVENT[event]]: { equals: true } }] },
     pagination: false,
     depth: 0,
     req,
   })
-  if (webhooks.docs.length === 0) return
+  if (webhooks.docs.length === 0) return 0
 
   const earlier = await payload.find({
     collection: 'webhook-deliveries',
@@ -62,6 +68,7 @@ export async function announce(args: {
     req,
   })
 
+  let queued = 0
   for (const webhook of webhooks.docs) {
     const existing = earlier.docs.find((doc) => String(doc.webhook) === String(webhook.id))
     // Unpublishing and publishing again must not send the same story twice.
@@ -88,5 +95,7 @@ export async function announce(args: {
           req,
         })
     await queueDelivery(req, delivery.id, runAt)
+    queued += 1
   }
+  return queued
 }

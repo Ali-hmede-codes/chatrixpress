@@ -3,10 +3,14 @@
  * contract: add keys freely, but never rename or remove one.
  */
 
+import { BRIEF_TITLE, readBriefItems } from '../../news-brief/lib/brief'
 import { isBreakingQuickNews, quickNewsMedia } from '../../quick-news/lib'
 import { absoluteMediaUrl, absoluteUrl, articleShortPath, type MediaLike } from '../../../lib/urls'
 
-export type WebhookEventType = 'breaking_news.created' | 'article.published'
+export type WebhookEventType =
+  | 'breaking_news.created'
+  | 'article.published'
+  | 'news_brief.created'
 
 export type WebhookEvent = {
   id: string
@@ -127,6 +131,30 @@ export function breakingNewsEvent(item: AnyRecord): EventContent {
       breaking,
       ...mediaData(item),
       publishedAt: item.addedAt ?? null,
+    },
+  }
+}
+
+/** Expects a brief read as an anonymous visitor. */
+export function newsBriefEvent(brief: AnyRecord): EventContent {
+  const items = readBriefItems(brief.items).map((item) => ({
+    id: item.id,
+    title: item.headline,
+    url: item.url ? absoluteUrl(item.url) : null,
+    publishedAt: item.addedAt,
+  }))
+  return {
+    type: 'news_brief.created',
+    text: message([
+      BRIEF_TITLE,
+      ...items.map((item) => `• ${item.title}${item.url ? `\n${item.url}` : ''}`),
+    ]),
+    data: {
+      id: String(brief.id),
+      title: BRIEF_TITLE,
+      url: absoluteUrl('/'),
+      items,
+      publishedAt: brief.createdAt ?? null,
     },
   }
 }

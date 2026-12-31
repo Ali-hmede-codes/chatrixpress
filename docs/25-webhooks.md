@@ -1,12 +1,12 @@
-# 25 - Webhooks: send breaking news and new articles to other systems
+# 25 - Webhooks: send breaking news, new articles and news briefs to other systems
 
-**Status:** Implemented 26 Dec 2026 ([ADR-0033](adr/0033-outgoing-webhooks.md)). Normal headlines, images and videos added 28 Dec 2026 ([ADR-0035](adr/0035-normal-headlines-and-headline-media.md)).
+**Status:** Implemented 26 Dec 2026 ([ADR-0033](adr/0033-outgoing-webhooks.md)). Normal headlines, images and videos added 28 Dec 2026 ([ADR-0035](adr/0035-normal-headlines-and-headline-media.md)). News brief added 31 Dec 2026 ([ADR-0038](adr/0038-automatic-news-brief.md)).
 **Code:** `backend/src/features/webhooks/`, `backend/src/components/admin/WebhookPanel.tsx`.
 **Related:** [`04-data-model.md`](04-data-model.md), [`05-permissions.md`](05-permissions.md), [`11-security.md`](11-security.md), [`12-configuration-and-env.md`](12-configuration-and-env.md).
 
 ## 1. What it does
 
-When an editor adds a headline (**عاجل** or normal, with or without an image or video) or publishes an article, the site sends it to every URL you added, usually within about 5 seconds. Your system receives a normal HTTPS `POST` with JSON and does what it wants with it, for example sending it on WhatsApp.
+When an editor adds a headline (**عاجل** or normal, with or without an image or video) or publishes an article, the site sends it to every URL you added, usually within about 5 seconds. It can also send each new **موجز الأخبار**. Your system receives a normal HTTPS `POST` with JSON and does what it wants with it, for example sending it on WhatsApp.
 
 Any software that can receive a web request works: your own code, n8n, Make, Zapier, and so on. Nothing needs to be installed in it, and it never needs a login to the site.
 
@@ -24,6 +24,7 @@ Add one record per system; each has its own key, settings and log.
 | مفعّل | Turn off to stop sending without deleting. Waiting messages are cancelled. |
 | إرسال الأخبار العاجلة | Send new headlines from the breaking news page, both **عاجل** and normal ones |
 | إرسال المقالات الجديدة | Send newly published articles |
+| إرسال موجز الأخبار | Send each new brief. It also needs **إرسال كل موجز جديد إلى الربط الخارجي** in the **موجز الأخبار** page, which is off by default |
 
 The same page shows the last 20 messages with their result and an **إعادة الإرسال** button. The log keeps 30 days.
 
@@ -87,6 +88,43 @@ Headline from the breaking news page, here with an image:
 }
 ```
 
+News brief, one message with all its headlines:
+
+```json
+{
+  "id": "msg_3c2f8e64-91ab-4d0e-b7a5-6f0f2d1c9e33",
+  "type": "news_brief.created",
+  "test": false,
+  "createdAt": "2026-12-31T12:00:00.000Z",
+  "site": { "name": "اسم الموقع", "url": "https://news.example/" },
+  "text": "موجز الأخبار\n\n• نص الخبر الأول\nhttps://news.example/42\n\n• نص الخبر الثاني",
+  "data": {
+    "id": "7",
+    "title": "موجز الأخبار",
+    "url": "https://news.example/",
+    "items": [
+      {
+        "id": "6771f0c2a1b2c3d4e5f60718",
+        "title": "نص الخبر الأول",
+        "url": "https://news.example/42",
+        "publishedAt": "2026-12-31T11:40:00.000Z"
+      },
+      {
+        "id": "6771ed10a1b2c3d4e5f60701",
+        "title": "نص الخبر الثاني",
+        "url": null,
+        "publishedAt": "2026-12-31T10:05:00.000Z"
+      }
+    ],
+    "publishedAt": "2026-12-31T12:00:00.000Z"
+  }
+}
+```
+
+A brief has 1 to 20 `items`, newest first. It has no `breaking` or `mediaUrl`, so the rule below sends it as text.
+
+For headlines:
+
 | Key in `data` | Meaning |
 | --- | --- |
 | `breaking` | `true` for **عاجل**, `false` for a normal headline. The type is `breaking_news.created` for both |
@@ -130,7 +168,7 @@ if (data.mediaUrl) {
 if (data.breaking) await notifyEveryone(text)
 ```
 
-`sendFile`, `sendText` and `notifyEveryone` stand for your own functions. Articles have no `mediaUrl`, so they go out as text; use their `imageUrl` if you want the cover. `data.breaking` exists in both message types.
+`sendFile`, `sendText` and `notifyEveryone` stand for your own functions. Articles and briefs have no `mediaUrl`, so they go out as text; use an article's `imageUrl` if you want the cover. `data.breaking` exists for headlines and articles, not for briefs. Headlines in a brief were usually sent one by one before; to avoid repeating them, turn off one of the two switches or skip a `type`.
 
 - **Check the format and size before sending to WhatsApp.** Its Cloud API takes JPEG or PNG images up to 5 MB and MP4 videos up to 16 MB, while the site also accepts WebP and AVIF images, WebM and Ogg videos, and videos up to 200 MB. Use `mediaMimeType` and `mediaSize`: convert the file, or send `text` with the link in `mediaUrl`. Editors avoid this by uploading JPG and short MP4 files. Check the [current limits](https://developers.facebook.com/docs/whatsapp/cloud-api/reference/media) of the service you use.
 - The file is public and needs no login. It stays available after the headline leaves the site, until an admin deletes it from the library.
@@ -148,6 +186,9 @@ if (data.breaking) await notifyEveryone(text)
 | Article dated more than 24 hours ago | No, so imports do not flood your readers |
 | Article or headline removed before it was sent | No, it is cancelled |
 | Published article later marked «عاجل» | No |
+| New **موجز الأخبار**, automatic or by **تحديث الموجز الآن** | Yes, once, when both brief switches are on |
+| Brief time with no new matching headline | No |
+| Headline removed from a brief that was already sent | No |
 
 A webhook only gets news saved after it was added.
 
@@ -298,7 +339,7 @@ This also allows plain `http://`. From inside Docker, `localhost` is the app con
 
 ## 7. How it works inside
 
-1. `announceBreakingNews` and `announceArticle` write one `webhook-deliveries` row and one Payload job per webhook, inside the editor's own save transaction. A failed save sends nothing.
+1. `announceBreakingNews` and `announceArticle` write one `webhook-deliveries` row and one Payload job per webhook, inside the editor's own save transaction. A failed save sends nothing. The news brief does the same when it is built.
 2. The `webhooks` queue runs every 5 seconds inside the app. Sending never slows down saving.
 3. `deliverWebhook` reads the current story, signs it and sends it once. A failure throws, and Payload runs the job again later.
 4. `pruneWebhookDeliveries` clears log rows older than 30 days, every night.
