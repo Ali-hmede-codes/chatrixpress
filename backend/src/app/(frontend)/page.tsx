@@ -15,7 +15,13 @@ import type { AdPositionKey } from '@/features/ads/lib/positions'
 import { getAdSlots } from '@/features/ads/lib/server'
 import { HomepageSectionDesign } from '@/features/homepage-sections/components/SectionDesign'
 import { SectionViews } from '@/features/homepage-sections/components/SectionViews'
+import {
+  homepageColumnsPoolSize,
+  middleArticleCount,
+  selectSideColumns,
+} from '@/features/homepage-top/columns'
 import { HomepageTopLeadList } from '@/features/homepage-top/LeadListCards'
+import { HomepageTopThreeColumns } from '@/features/homepage-top/ThreeColumns'
 import type {
   HomepageSectionData,
   HomepageSectionSidePanel,
@@ -379,8 +385,13 @@ export default async function HomePage() {
   const [latestRes, breakingRes, trending, stories, sections] =
     await Promise.all([
       findPublishedArticles({
-        // The side box may list more articles than the rest of the top needs.
-        limit: Math.max(LATEST_LIMIT, tickerSettings.limit),
+        // The «على مدار الساعة» list may need more articles than the rest of the top.
+        limit: Math.max(
+          LATEST_LIMIT,
+          topLayout === 'threeColumns'
+            ? homepageColumnsPoolSize(tickerSettings.limit)
+            : tickerSettings.limit,
+        ),
         depth: 2,
       }),
       breakingEnabled
@@ -429,17 +440,65 @@ export default async function HomePage() {
   const topBarArticles = topBarVisibility.showArticles ? tickerItems : []
   const topBarBreakingIds = topBarVisibility.showArticles ? breakingIds : []
   const topBarManualItems = topBarVisibility.showBreaking ? activeManualBreaking : []
+  const railHeadlines = railVisibility.showBreaking ? activeManualBreaking : []
+  const railArticles = mergeTickerStories(latestRes.docs, breaking)
   const railEntries = tickerSettings.enabled
     ? selectTickerEntries({
-        headlines: railVisibility.showBreaking ? activeManualBreaking : [],
-        articles: railVisibility.showArticles
-          ? mergeTickerStories(latestRes.docs, breaking)
-          : [],
+        headlines: railHeadlines,
+        articles: railVisibility.showArticles ? railArticles : [],
         breakingIds,
         order: tickerSettings.order,
         limit: tickerSettings.limit,
       })
     : []
+
+  // ---- Three-column top: main + على مدار الساعة between two side columns ----
+  const columns =
+    topLayout === 'threeColumns' && main
+      ? buildColumns(
+          main,
+          railArticles.filter((article) => String(article.id) !== String(main.id)),
+        )
+      : null
+
+  function buildColumns(lead: AnyDoc, articles: AnyDoc[]) {
+    const { limit, order, enabled } = tickerSettings
+    const articleCount = middleArticleCount(articles.length, limit)
+    const clock = enabled
+      ? selectTickerEntries({
+          headlines: railHeadlines,
+          articles: railVisibility.showArticles ? articles : [],
+          breakingIds,
+          order,
+          limit: Math.min(limit, railHeadlines.length + articleCount),
+        })
+      : []
+    // Without the box, the middle column continues with the newest articles.
+    const entries =
+      clock.length > 0
+        ? clock
+        : selectTickerEntries({
+            headlines: [],
+            articles,
+            breakingIds,
+            order: 'newestFirst',
+            limit: articleCount,
+          })
+    const middleArticles = entries.flatMap((entry) =>
+      entry.kind === 'article' ? [entry.article] : [],
+    )
+    return {
+      main: lead,
+      entries,
+      title: clock.length > 0 ? tickerSettings.title : null,
+      middleArticles,
+      ...selectSideColumns(
+        articles,
+        middleArticles.map((article) => article.id),
+        entries.length,
+      ),
+    }
+  }
 
   // ---- Combined top design: main + أخبار أخرى + four cards ------------------
   const topArticles = selectHomepageTopArticles(
@@ -450,8 +509,11 @@ export default async function HomePage() {
   )
 
   // ---- Trending (manual and automatic; never views/likes) ------------------
-  const storiesAbove =
-    topLayout === 'leadListCards' ? topArticles : [...(main ? [main] : []), ...secondary]
+  const storiesAbove = columns
+    ? [columns.main, ...columns.middleArticles, ...columns.first, ...columns.second]
+    : topLayout === 'leadListCards'
+      ? topArticles
+      : [...(main ? [main] : []), ...secondary]
   const trendingItems = selectHomepageTrending<AnyDoc>({
     ...trending,
     shownIds: storiesAbove.map((article) => article.id),
@@ -536,7 +598,19 @@ export default async function HomePage() {
         {briefAt('top')}
 
         {main ? (
-          topLayout === 'leadListCards' ? (
+          columns ? (
+            <HomepageTopThreeColumns
+              main={columns.main}
+              entries={columns.entries}
+              title={columns.title}
+              showTime={tickerSettings.showTime}
+              highlightBreaking={tickerSettings.highlightBreaking}
+              first={columns.first}
+              second={columns.second}
+              shareBase={flags.shareButtons ? ctx.baseUrl : null}
+              timeZone={timeZone}
+            />
+          ) : topLayout === 'leadListCards' ? (
             <div
               className={`home-top-shell${newsTicker ? '' : ' home-top-shell-single'}`}
             >

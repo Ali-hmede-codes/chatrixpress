@@ -116,7 +116,7 @@ export const Homepage: GlobalConfig = {
       type: 'select',
       label: 'تصميم أعلى الصفحة',
       required: true,
-      defaultValue: 'leadListCards',
+      defaultValue: 'threeColumns',
       options: HOMEPAGE_TOP_LAYOUT_OPTIONS,
       admin: {
         description: 'اختر شكل أعلى الصفحة. الخبر الرئيسي والأخبار الجانبية تلقائية دائمًا.',

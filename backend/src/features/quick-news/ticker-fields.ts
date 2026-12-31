@@ -1,5 +1,6 @@
 import type { Field } from 'payload'
 
+import { normalizeHomepageTopLayout } from '../homepage-top/layouts'
 import { HOMEPAGE_TICKER_SOURCE_OPTIONS } from './sources'
 import {
   TICKER_LIMIT_DEFAULT,
@@ -39,7 +40,11 @@ export const tickerSettingsFields: Field[] = [
     required: true,
     defaultValue: 'timeline',
     options: [...TICKER_STYLE_OPTIONS],
-    admin: { condition: whenEnabled },
+    admin: {
+      // The three-column top has its own look for the list.
+      condition: (data) =>
+        whenEnabled(data) && normalizeHomepageTopLayout(data?.topLayout) !== 'threeColumns',
+    },
   },
   {
     name: 'tickerSource',
@@ -74,7 +79,7 @@ export const tickerSettingsFields: Field[] = [
     admin: {
       condition: whenEnabled,
       step: 1,
-      description: `من ${TICKER_LIMIT_MIN} إلى ${TICKER_LIMIT_MAX}. على الكمبيوتر تُمرَّر القائمة داخل الشريط إذا كانت أطول من الأخبار بجانبها، وعلى الهاتف تظهر كلها تحت بعضها.`,
+      description: `من ${TICKER_LIMIT_MIN} إلى ${TICKER_LIMIT_MAX}. في تصميم الأعمدة الثلاثة تظهر كلها في الوسط، ويقل العدد إذا كانت مقالات الموقع قليلة. وفي التصميمين الآخرين تُمرَّر القائمة داخل الشريط على الكمبيوتر إذا كانت أطول من الأخبار بجانبها.`,
     },
   },
   {

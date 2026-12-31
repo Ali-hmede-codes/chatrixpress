@@ -1481,6 +1481,13 @@ describe('manual breaking headlines', () => {
     const oldTickerPage = await api('/api/globals/news-ticker?depth=0')
     expect(oldTickerPage.status).toBe(404)
     const originalBreaking = (breakingResponse.body?.items as Json[] | undefined) ?? []
+    const { topLayout } = (await api('/api/globals/homepage?depth=0')).body as Json
+    const saveLayout = (value: unknown) =>
+      api('/api/globals/homepage', {
+        method: 'POST',
+        token: admin.token,
+        body: { topLayout: value },
+      })
     const stamp = Date.now()
     const linkedHeadline = `اختبار على مدار الساعة ${stamp}`
     const plainHeadline = `عنوان بدون رابط ${stamp}`
@@ -1514,6 +1521,7 @@ describe('manual breaking headlines', () => {
         },
       })
       expect(breakingUpdate.status).toBe(200)
+      expect((await saveLayout('leadListCards')).status).toBe(200)
 
       const page = await html('/')
       expect(page.status).toBe(200)
@@ -1525,6 +1533,7 @@ describe('manual breaking headlines', () => {
       expect(page.text).toContain(plainHeadline)
       expect(page.text).not.toContain(expiredHeadline)
     } finally {
+      expect((await saveLayout(topLayout)).status).toBe(200)
       const restoreBreaking = await api('/api/globals/breaking-news', {
         method: 'POST',
         token: admin.token,
@@ -1534,10 +1543,72 @@ describe('manual breaking headlines', () => {
     }
   })
 
+  it('shows على مدار الساعة between two side columns in the three-column top', async () => {
+    const saved = (await api('/api/globals/homepage?depth=0')).body as Json
+    const original = Object.fromEntries(
+      Object.entries(saved).filter(([key]) => key.startsWith('ticker') || key === 'topLayout'),
+    )
+    const originalBreaking = (await api('/api/globals/breaking-news?depth=0')).body
+      ?.items as Json[]
+    const headline = `عاجل للوسط ${Date.now()}`
+    const save = (body: Json) =>
+      api('/api/globals/homepage', { method: 'POST', token: admin.token, body })
+    const top = async () =>
+      (await html('/')).text.match(/<section class="top-columns.*?(?=<\/main>)/s)?.[0] ?? ''
+
+    try {
+      await api('/api/globals/breaking-news', {
+        method: 'POST',
+        token: admin.token,
+        body: { items: [{ headline }] },
+      })
+      expect(
+        (
+          await save({
+            topLayout: 'threeColumns',
+            tickerEnabled: true,
+            tickerTitle: 'لحظة بلحظة',
+            tickerSource: 'both',
+            tickerOrder: 'breakingFirst',
+            tickerLimit: 4,
+            tickerHighlightBreaking: true,
+          })
+        ).status,
+      ).toBe(200)
+      const shown = await top()
+      expect(shown).toContain('data-home-top-layout="threeColumns"')
+      expect(shown).toContain('لحظة بلحظة')
+      const firstRow = shown.split('class="top-clock-list"')[1]?.match(/<article .*?<\/article>/s)?.[0]
+      expect(firstRow).toContain(headline)
+      expect(firstRow).toContain('is-highlighted')
+      expect(firstRow).toContain('top-story-flag')
+      // Every story has one title link, and no story appears twice.
+      const links = [...shown.matchAll(/class="top-story-title"><a [^>]*href="([^"]+)"/g)].map(
+        (match) => match[1],
+      )
+      expect(links.length).toBeGreaterThan(3)
+      expect(new Set(links).size).toBe(links.length)
+
+      // Without the box the middle column carries on with plain news.
+      await save({ tickerEnabled: false })
+      const plain = await top()
+      expect(plain).not.toContain('top-clock-heading')
+      expect(plain).not.toContain(headline)
+      expect(plain).toContain('top-clock-list')
+    } finally {
+      expect((await save(original)).status).toBe(200)
+      await api('/api/globals/breaking-news', {
+        method: 'POST',
+        token: admin.token,
+        body: { items: originalBreaking },
+      })
+    }
+  })
+
   it('applies the على مدار الساعة settings on the homepage', async () => {
     const saved = (await api('/api/globals/homepage?depth=0')).body as Json
     const original = Object.fromEntries(
-      Object.entries(saved).filter(([key]) => key.startsWith('ticker')),
+      Object.entries(saved).filter(([key]) => key.startsWith('ticker') || key === 'topLayout'),
     )
     const originalBreaking = (await api('/api/globals/breaking-news?depth=0')).body
       ?.items as Json[]
@@ -1556,6 +1627,7 @@ describe('manual breaking headlines', () => {
       expect(
         (
           await save({
+            topLayout: 'leadListCards',
             tickerEnabled: true,
             tickerTitle: 'لحظة بلحظة',
             tickerStyle: 'box',
@@ -1602,7 +1674,13 @@ describe('manual breaking headlines', () => {
     const topBar = 'class="news-ticker-bar"'
     const sideBox = 'class="news-ticker news-ticker-rail"'
     try {
-      const on = { topBarEnabled: true, topBarSource: 'both', tickerEnabled: true, tickerSource: 'both' }
+      const on = {
+        topLayout: 'leadListCards',
+        topBarEnabled: true,
+        topBarSource: 'both',
+        tickerEnabled: true,
+        tickerSource: 'both',
+      }
       expect((await save(on)).status).toBe(200)
       const shown = (await html('/')).text
       expect(shown).toContain(topBar)
@@ -1614,9 +1692,10 @@ describe('manual breaking headlines', () => {
       expect(hidden).not.toContain(topBar)
       expect(hidden).toContain(sideBox)
     } finally {
-      const { topBarEnabled, topBarSource, tickerEnabled, tickerSource } = saved
+      const { topLayout, topBarEnabled, topBarSource, tickerEnabled, tickerSource } = saved
       expect(
-        (await save({ topBarEnabled, topBarSource, tickerEnabled, tickerSource })).status,
+        (await save({ topLayout, topBarEnabled, topBarSource, tickerEnabled, tickerSource }))
+          .status,
       ).toBe(200)
     }
   })

@@ -996,7 +996,7 @@ const run = async (): Promise<void> => {
     slug: 'homepage',
     data: {
       showBreaking: true,
-      topLayout: 'leadListCards',
+      topLayout: 'threeColumns',
       showTrending: true,
       trendingStories: pins,
       sections: [

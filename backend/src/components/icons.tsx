@@ -77,6 +77,17 @@ export function CopyIcon({ className }: IconProps) {
   )
 }
 
+export function ShareIcon({ className }: IconProps) {
+  return (
+    <IconSvg className={className}>
+      <circle cx="17.5" cy="5.5" r="2.5" />
+      <circle cx="6" cy="12" r="2.5" />
+      <circle cx="17.5" cy="18.5" r="2.5" />
+      <path d="m8.2 10.8 7.1-4M8.2 13.2l7.1 4" />
+    </IconSvg>
+  )
+}
+
 export function CheckIcon({ className }: IconProps) {
   return (
     <IconSvg className={className}>

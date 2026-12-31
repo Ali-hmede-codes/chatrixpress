@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import { CheckIcon, CopyIcon } from '@/components/icons'
 
-async function copyText(text: string): Promise<boolean> {
+export async function copyText(text: string): Promise<boolean> {
   try {
     if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
       await navigator.clipboard.writeText(text)

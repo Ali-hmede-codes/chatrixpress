@@ -1,4 +1,4 @@
-export const HOMEPAGE_TOP_LAYOUT_KEYS = ['classic', 'leadListCards'] as const
+export const HOMEPAGE_TOP_LAYOUT_KEYS = ['threeColumns', 'leadListCards', 'classic'] as const
 
 export type HomepageTopLayoutKey = (typeof HOMEPAGE_TOP_LAYOUT_KEYS)[number]
 
@@ -7,8 +7,12 @@ export const HOMEPAGE_TOP_LAYOUT_OPTIONS: Array<{
   value: HomepageTopLayoutKey
 }> = [
   {
+    value: 'threeColumns',
+    label: 'ثلاثة أعمدة: الخبر الرئيسي و«على مدار الساعة» في الوسط والأخبار على الجانبين',
+  },
+  {
     value: 'leadListCards',
-    label: 'جديد: الخبر الرئيسي + قائمة أخبار أخرى + بطاقات',
+    label: 'الخبر الرئيسي + قائمة أخبار أخرى + بطاقات',
   },
   {
     value: 'classic',
@@ -16,9 +20,9 @@ export const HOMEPAGE_TOP_LAYOUT_OPTIONS: Array<{
   },
 ]
 
-/** Unknown/legacy values fall back to the reference lead-list design. */
+/** Unknown/legacy values fall back to the three-column design. */
 export function normalizeHomepageTopLayout(value: unknown): HomepageTopLayoutKey {
   return HOMEPAGE_TOP_LAYOUT_KEYS.includes(value as HomepageTopLayoutKey)
     ? (value as HomepageTopLayoutKey)
-    : 'leadListCards'
+    : 'threeColumns'
 }
