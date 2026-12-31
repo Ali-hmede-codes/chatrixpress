@@ -3,16 +3,14 @@ import { notFound, permanentRedirect } from 'next/navigation'
 
 import { ArticleCard } from '@/components/ArticleCard'
 import { Breadcrumbs } from '@/components/Breadcrumbs'
-import { CategoryChips } from '@/components/CategoryChips'
+import { CategorySectionNav } from '@/components/CategorySectionNav'
 import { EmptyState, EmptyStateLinks } from '@/components/EmptyState'
 import { JsonLd } from '@/components/JsonLd'
+import { LeadStory } from '@/components/LeadStory'
 import { Pagination } from '@/components/Pagination'
 import { categoryTrail } from '@/lib/breadcrumbs'
-import {
-  getCategoryAndDescendantIds,
-  parentIdOf,
-  type CategoryNode,
-} from '@/lib/categories'
+import { getCategoryAndDescendantIds, type CategoryNode } from '@/lib/categories'
+import { buildCategorySectionNav } from '@/lib/category-section-nav'
 import { getFeatureFlags } from '@/lib/flags.server'
 import {
   findCategoryBySlugPath,
@@ -33,6 +31,8 @@ import { categoryPagePath, categoryPath } from '@/lib/urls'
 export const dynamic = 'force-dynamic'
 
 const CATEGORY_PAGE_SIZE = 10
+/** Below this, a lead story would leave a nearly empty grid under it. */
+const LEAD_MIN_ARTICLES = 4
 const STRICT_PAGE = /^[1-9]\d*$/
 
 const NOT_FOUND_METADATA: Metadata = {
@@ -159,47 +159,48 @@ export default async function CategoryPage({
     searchEnabled: flags.search,
   })
 
-  const children = all.filter(
-    (node) => String(parentIdOf(node.parent) ?? '') === String(category.id),
-  )
-  const childChips = children
-    .map((child) => ({
-      label:
-        typeof child.title === 'string' && child.title.trim()
-          ? child.title.trim()
-          : child.slug,
-      href: categoryPath(child, all),
-    }))
-    .filter((chip) => Boolean(chip.href))
+  // Page 1 opens with its newest article as a lead story.
+  const lead = page === 1 && res.docs.length >= LEAD_MIN_ARTICLES ? res.docs[0] : null
+  const gridArticles = lead ? res.docs.slice(1) : res.docs
 
   return (
     <>
       <JsonLd graph={graph} />
       <main id="main" tabIndex={-1} className="site-container pt-6 pb-10">
         <Breadcrumbs items={trail.visible} />
-        <h1 className="article-title" dir="auto">
-          {title}
-        </h1>
-        {description ? (
-          <p className="article-excerpt mt-3" dir="auto">
-            {description}
-          </p>
-        ) : null}
-        <CategoryChips items={childChips} />
+        <header className="category-header">
+          <h1 dir="auto">{title}</h1>
+          {description ? <p dir="auto">{description}</p> : null}
+          <CategorySectionNav
+            items={buildCategorySectionNav(category, all)}
+            isFirstPage={page === 1}
+          />
+        </header>
 
         {res.docs.length > 0 ? (
-          <div
-            className={`card-grid article-grid article-grid-count-${Math.min(4, res.docs.length)} mt-6`}
-          >
-            {res.docs.map((article) => (
-              <ArticleCard
-                key={String(article.id)}
-                article={article}
-                variant="grid"
-                allCategories={all}
-              />
-            ))}
-          </div>
+          <>
+            {lead ? (
+              <div className="category-lead">
+                <LeadStory article={lead} allCategories={all} priority />
+              </div>
+            ) : null}
+            <div
+              className={
+                lead
+                  ? 'card-grid category-grid'
+                  : `card-grid article-grid article-grid-count-${Math.min(4, gridArticles.length)}`
+              }
+            >
+              {gridArticles.map((article) => (
+                <ArticleCard
+                  key={String(article.id)}
+                  article={article}
+                  variant="grid"
+                  allCategories={all}
+                />
+              ))}
+            </div>
+          </>
         ) : (
           <EmptyState
             title="لا توجد مقالات منشورة في هذا التصنيف بعد"

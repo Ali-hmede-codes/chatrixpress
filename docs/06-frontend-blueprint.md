@@ -162,7 +162,8 @@ Edge cases:
 - Resolve category by full nested path (slugs from root, each segment decoded/encoded via `lib/urls.ts`). If path does not match a category, check redirects; else 404.
 - Page title (H1) = category title; optional description below.
 - Visible breadcrumb: "الرئيسية" > ancestor categories > current. Current is not a link. The page graph renders matching `BreadcrumbList`, `CollectionPage`, and `ItemList` JSON-LD (see doc 21).
-- Optional child-category chips linking to child category pages (improves internal linking).
+- Subcategories: `CategorySectionNav`, text tabs on the header's bottom rule. **الكل** first, then the subcategories in `navOrder`; the current one is underlined. A subcategory without children shows its parent's tabs, so the bar stays while moving between them. Tabs wrap on desktop and scroll sideways in one row on phones. No bar when there are no subcategories.
+- Page 1 opens with its newest article as `LeadStory` when the page has 4 or more articles; the rest follow in a grid of up to three columns.
 - Article grid: 10 per page, newest published first, including articles in descendant categories. Card: image (lazy, width/height), category label, optional article-type badge, title, excerpt (clamped), date; RTL order; no view/like counts.
 - Pagination:
   - Page 1 URL `/category/{path}`; page N URL `/category/{path}/page/{N}`.
@@ -242,7 +243,7 @@ Presentational components (planned names; match template where possible):
 - `ShareLinks`, `CopyLinkButton`
 - `Breadcrumbs`
 - `Pagination`
-- `CategoryChips`
+- `CategorySectionNav` (tabs built by `lib/category-section-nav.ts`)
 - `RichText` / Lexical renderer (template component adapted for RTL and safe links; renders validated `videoEmbed` blocks with `InlineVideo`)
 - `Media` / `MediaImage` wrapper around `next/image` with size selection, fallback, and optional `cover` crop for fixed-ratio frames
 - `VideoBadge`, `VideoPlayer` (shared click-to-play cover; privacy-enhanced YouTube/Vimeo iframe), `DirectVideoPlayer` (Arabic custom controls for uploaded/direct files: timeline, 10-second skips, volume, speed, picture-in-picture, full screen, keyboard keys), `ArticleVideo` (article hero slot)

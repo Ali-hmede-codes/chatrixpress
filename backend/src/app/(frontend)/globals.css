@@ -6102,6 +6102,126 @@ button.video-big-play:hover {
   }
 }
 
+/* ---------- Category page ---------- */
+
+.category-header {
+  margin-block: 1.25rem 1.75rem;
+  border-block-end: 1px solid var(--color-border);
+}
+
+.category-header h1 {
+  margin: 0;
+  font-size: clamp(2rem, 1.55rem + 1.8vw, 3rem);
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.category-header > p {
+  max-width: 48rem;
+  margin: 0.4rem 0 0;
+  color: var(--color-muted);
+  font-size: 1.05rem;
+  line-height: 1.85;
+}
+
+.category-header > :last-child:not(.category-nav) {
+  padding-block-end: 1.4rem;
+}
+
+/* The tabs sit on the header's rule; the current one thickens it. */
+.category-nav {
+  margin-block: 1rem -1px;
+}
+
+.category-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.category-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  border-block-end: 3px solid transparent;
+  color: var(--color-text);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-decoration: none;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.category-nav a:hover {
+  border-block-end-color: var(--color-border);
+  color: var(--color-primary);
+}
+
+.category-nav a[aria-current] {
+  border-block-end-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+/* Inside, because the scrolling row on phones would cut it off. */
+.category-nav a:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Phones: one row that scrolls sideways to the edge of the screen. */
+@media (max-width: 767px) {
+  .category-nav {
+    margin-inline: -1rem;
+  }
+
+  .category-nav ul {
+    flex-wrap: nowrap;
+    column-gap: 1.5rem;
+    padding-inline: 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .category-nav ul::-webkit-scrollbar {
+    display: none;
+  }
+
+  .category-nav a {
+    white-space: nowrap;
+  }
+
+  .category-nav li:has([aria-current]) {
+    scroll-initial-target: nearest;
+  }
+}
+
+.category-lead {
+  margin-block-end: 2rem;
+  padding-block-end: 2rem;
+  border-block-end: 1px solid var(--color-border);
+}
+
+@media (min-width: 900px) {
+  .category-lead .lead-story:has(> .lead-story-media) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 2rem;
+    align-items: center;
+  }
+
+  .category-lead .lead-story-title {
+    font-size: clamp(1.7rem, 1.1rem + 1.4vw, 2.3rem);
+  }
+}
+
+@media (min-width: 1024px) {
+  .category-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* ---------- Ads ---------- */
 
 /* `data-show` is an ad's index, "net" or "none" (features/ads/lib/slot-element.ts). */
