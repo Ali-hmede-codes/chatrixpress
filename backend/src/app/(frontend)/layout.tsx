@@ -64,7 +64,14 @@ export async function generateViewport(): Promise<Viewport> {
   }
 }
 
-export default async function FrontendLayout({ children }: { children: ReactNode }) {
+export default async function FrontendLayout({
+  children,
+  panel,
+}: {
+  children: ReactNode
+  /** An article opened over the page; see `@panel`. */
+  panel: ReactNode
+}) {
   const [
     design,
     flags,
@@ -133,6 +140,7 @@ export default async function FrontendLayout({ children }: { children: ReactNode
           })}
         />
         {adNetwork ? <AdNetworkScripts {...adNetwork} /> : null}
+        {panel}
       </body>
     </html>
   )

@@ -133,6 +133,8 @@ Top lead selection (server-side, automatic): main = newest published article fro
 
 ### 4.3 Article page
 
+A click on an article inside the site opens the story in a **panel over the current page** ([ADR-0040](adr/0040-article-panel.md)). The full page below is for direct visits, refreshes, search engines and the panel's «فتح صفحة المقال كاملة» button.
+
 One centred 48rem reading column (the owner chose the aljazeera.net article page as the model; code and design are our own). A thin reading progress line stands at the top of the window, and a **topics bar** (the 8 tags used most in the 20 newest articles; only with the `tags` and `tagPages` flags and at least 3 topics) stays in view while reading.
 
 Structure:

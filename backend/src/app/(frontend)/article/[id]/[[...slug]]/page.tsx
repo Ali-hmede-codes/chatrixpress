@@ -2,13 +2,12 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
 
+import { ArticleHero } from '@/components/ArticleHero'
 import { ArticleTypeBadge } from '@/components/ArticleTypeBadge'
-import { ArticleVideo } from '@/components/ArticleVideo'
 import { AuthorAvatar } from '@/components/AuthorAvatar'
 import { AuthorCard } from '@/components/AuthorCard'
 import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { JsonLd } from '@/components/JsonLd'
-import { MediaImage } from '@/components/MediaImage'
 import { PreviewBar } from '@/components/PreviewBar'
 import { ReadingProgress } from '@/components/ReadingProgress'
 import { RichText } from '@/components/RichText'
@@ -55,7 +54,6 @@ import {
   authorPath,
   categoryPath,
 } from '@/lib/urls'
-import { parseUploadedVideo, parseVideoUrl } from '@/lib/video'
 
 export const dynamic = 'force-dynamic'
 
@@ -171,21 +169,6 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
     ctx.baseUrl,
     { searchEnabled: flags.search },
   )
-
-  const cover = relationDoc(article.coverImage)
-  const coverCaption =
-    (typeof article.coverCaption === 'string' && article.coverCaption.trim()) ||
-    (cover && typeof cover.caption === 'string' ? cover.caption.trim() : '')
-  const coverCredit = cover && typeof cover.credit === 'string' ? cover.credit.trim() : ''
-
-  const videoDoc = relationDoc(article.videoFile)
-  const uploadedVideoTitle =
-    videoDoc && typeof videoDoc.title === 'string' ? videoDoc.title.trim() : ''
-  const video = parseUploadedVideo(videoDoc) ?? parseVideoUrl(article.videoUrl)
-  const videoTitle =
-    (typeof article.videoTitle === 'string' && article.videoTitle.trim()) ||
-    uploadedVideoTitle ||
-    ''
 
   const publishedIso = toIsoString(article.publishedAt)
   const updatedIso = toIsoString(article.updatedAt)
@@ -312,38 +295,7 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
                 </div>
               </header>
 
-              {video ? (
-                <ArticleVideo
-                  video={video}
-                  title={videoTitle || title}
-                  heading={videoTitle || null}
-                  posterMedia={cover}
-                  priority
-                />
-              ) : cover ? (
-                <figure className="article-hero-figure">
-                  <div className="article-hero-media">
-                    <MediaImage
-                      media={cover}
-                      preferredSize="hero"
-                      sizes="(max-width: 800px) 100vw, 768px"
-                      priority
-                      alt={
-                        typeof cover.alt === 'string' && cover.alt.trim() ? cover.alt : title
-                      }
-                      cover
-                    />
-                  </div>
-                  {coverCaption || coverCredit ? (
-                    <figcaption dir="auto">
-                      {coverCaption}
-                      {coverCredit ? (
-                        <span className="block text-xs mt-1">مصدر الصورة: {coverCredit}</span>
-                      ) : null}
-                    </figcaption>
-                  ) : null}
-                </figure>
-              ) : null}
+              <ArticleHero article={article} title={title} sizes="(max-width: 800px) 100vw, 768px" />
 
               <AdSlot slots={ads} position="article_before_body" />
 

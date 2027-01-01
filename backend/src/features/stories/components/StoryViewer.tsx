@@ -299,6 +299,7 @@ export function StoryViewer({
                 onLoaded={mark(setLoaded)}
                 onFailed={mark(setFailed)}
                 onEnded={next}
+                onClose={close}
               />
             )
           })}
@@ -354,6 +355,7 @@ function StoryPanel({
   onLoaded,
   onFailed,
   onEnded,
+  onClose,
 }: {
   story: StoryView
   /** 0 is the story on screen; 1 waits on the left and -1 on the right. */
@@ -368,6 +370,7 @@ function StoryPanel({
   onLoaded: (key: string) => void
   onFailed: (key: string) => void
   onEnded: () => void
+  onClose: () => void
 }) {
   const active = offset === 0
   const { author } = story
@@ -462,16 +465,17 @@ function StoryPanel({
               {current.caption}
             </p>
           ) : null}
-          {current.url ? <StoryLink url={current.url} /> : null}
+          {current.url ? <StoryLink url={current.url} onOpen={onClose} /> : null}
         </footer>
       ) : null}
     </article>
   )
 }
 
-function StoryLink({ url }: { url: string }) {
+function StoryLink({ url, onOpen }: { url: string; onOpen: () => void }) {
   return url.startsWith('/') ? (
-    <Link href={url} className="story-link">
+    // An article opens over this page, so the story must not play on behind it.
+    <Link href={url} className="story-link" onNavigate={onOpen}>
       اقرأ المزيد
     </Link>
   ) : (
