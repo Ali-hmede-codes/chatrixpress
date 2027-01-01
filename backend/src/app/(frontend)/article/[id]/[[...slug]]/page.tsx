@@ -8,7 +8,6 @@ import { AuthorAvatar } from '@/components/AuthorAvatar'
 import { AuthorCard } from '@/components/AuthorCard'
 import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { JsonLd } from '@/components/JsonLd'
-import { ListenPlayer } from '@/components/ListenPlayer'
 import { MediaImage } from '@/components/MediaImage'
 import { PreviewBar } from '@/components/PreviewBar'
 import { ReadingProgress } from '@/components/ReadingProgress'
@@ -35,7 +34,6 @@ import { articleTrail } from '@/lib/breadcrumbs'
 import type { CategoryNode } from '@/lib/categories'
 import { formatArticleTime, formatArticleUpdate, toIsoString } from '@/lib/format'
 import { getFeatureFlags } from '@/lib/flags.server'
-import { lexicalToPlainText } from '@/lib/lexical'
 import {
   findPublishedArticles,
   getAllCategories,
@@ -348,12 +346,6 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
               ) : null}
 
               <AdSlot slots={ads} position="article_before_body" />
-
-              <ListenPlayer
-                key={String(article.id)}
-                bodyId="article-body"
-                length={lexicalToPlainText(article.content).length}
-              />
 
               <div className="article-body-wrap" id="article-body">
                 <RichText
