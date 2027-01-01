@@ -8,25 +8,34 @@ import { AuthorAvatar } from '@/components/AuthorAvatar'
 import { AuthorCard } from '@/components/AuthorCard'
 import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { JsonLd } from '@/components/JsonLd'
+import { ListenPlayer } from '@/components/ListenPlayer'
 import { MediaImage } from '@/components/MediaImage'
 import { PreviewBar } from '@/components/PreviewBar'
+import { ReadingProgress } from '@/components/ReadingProgress'
 import { RichText } from '@/components/RichText'
-import { StoryList } from '@/components/StoryList'
+import { SectionHeader } from '@/components/SectionHeader'
+import { StoryRows } from '@/components/StoryRows'
 import { TextSizeControl } from '@/components/TextSizeControl'
 import { VideoBadge } from '@/components/VideoBadge'
 import { AdSlot } from '@/features/ads/components/AdSlot'
 import { bodyAdIndexes } from '@/features/ads/lib/positions'
 import { getAdSlots } from '@/features/ads/lib/server'
 import { RelatedArticles } from '@/features/related-articles/components/RelatedArticles'
+import { SuggestedArticles } from '@/features/related-articles/components/SuggestedArticles'
 import { getRelatedArticles } from '@/features/related-articles/lib/related'
+import { suggestionIndex } from '@/features/related-articles/lib/suggest'
 import { ReadingTime } from '@/features/reading-time/components/ReadingTime'
+import { HeadingLinkButton } from '@/features/share-buttons/components/HeadingLinkButton'
 import { ShareLinks } from '@/features/share-buttons/components/ShareLinks'
 import { TagChips } from '@/features/tags/components/TagChips'
+import { TopicsBar } from '@/features/tags/components/TopicsBar'
+import { commonTopics } from '@/features/tags/lib/topics'
 import { findPublicAuthorById } from '@/lib/authors'
 import { articleTrail } from '@/lib/breadcrumbs'
 import type { CategoryNode } from '@/lib/categories'
 import { formatArticleTime, formatArticleUpdate, toIsoString } from '@/lib/format'
 import { getFeatureFlags } from '@/lib/flags.server'
+import { lexicalToPlainText } from '@/lib/lexical'
 import {
   findPublishedArticles,
   getAllCategories,
@@ -184,67 +193,86 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
   const updatedIso = toIsoString(article.updatedAt)
   const updatedText = formatArticleUpdate(article.publishedAt, article.updatedAt, { timeZone })
 
-  // Latest works by the same author for the reading rail.
-  // Related articles: automatic ranking by category and shared tags.
+  const blocks = article.content?.root?.children
+  const adIndexes = bodyAdIndexes(blocks)
+  const suggestAt = flags.relatedArticles
+    ? suggestionIndex(blocks, [adIndexes.first, adIndexes.second])
+    : null
+
+  // Related articles: automatic ranking by category and shared tags. Long
+  // stories show the first two inside the text and the rest at the end.
   // Latest news uses one query for every article page, so the short read cache
-  // serves it; stories already on this page are left out below.
-  const [latest, related, newest] = await Promise.all([
+  // serves it. No story is offered twice on the page.
+  const [byAuthor, relatedAll, newest] = await Promise.all([
     authorProfile
       ? findPublishedArticles({
           where: { author: { equals: authorProfile.id } },
-          limit: 3,
+          limit: 9,
           excludeIds: [article.id],
           depth: 2,
         })
       : null,
-    flags.relatedArticles ? getRelatedArticles(article, 3) : [],
-    findPublishedArticles({ limit: 12, depth: 2 }),
+    flags.relatedArticles ? getRelatedArticles(article, suggestAt === null ? 3 : 5) : [],
+    findPublishedArticles({ limit: 20, depth: 2 }),
   ])
-  const authorLatest: AnyDoc[] = latest?.docs ?? []
-  const shownIds = new Set([article, ...related, ...authorLatest].map((doc) => String(doc.id)))
-  const latestNews = newest.docs.filter((doc) => !shownIds.has(String(doc.id))).slice(0, 5)
+  const suggested = suggestAt === null ? [] : relatedAll.slice(0, 2)
+  const related = relatedAll.slice(suggested.length)
+  const shownIds = new Set([article, ...relatedAll].map((doc) => String(doc.id)))
+  const takeUnseen = (docs: AnyDoc[], limit: number) => {
+    const list = docs.filter((doc) => doc.title && !shownIds.has(String(doc.id))).slice(0, limit)
+    list.forEach((doc) => shownIds.add(String(doc.id)))
+    return list
+  }
+  const authorLatest = takeUnseen(byAuthor?.docs ?? [], 4)
+  const latestNews = takeUnseen(newest.docs, 6)
+  const topics = flags.tags && flags.tagPages ? commonTopics(newest.docs, 8) : []
 
-  const adIndexes = bodyAdIndexes(article.content?.root?.children)
-  const bodyAds = new Map(
+  const insertions = new Map(
     [
-      [adIndexes.first, 'article_in_body_1'] as const,
-      [adIndexes.second, 'article_in_body_2'] as const,
-    ].flatMap(([index, position]) =>
-      index === null ? [] : [[index, <AdSlot key={position} slots={ads} position={position} />]],
-    ),
+      [adIndexes.first, <AdSlot key="ad-1" slots={ads} position="article_in_body_1" />] as const,
+      [adIndexes.second, <AdSlot key="ad-2" slots={ads} position="article_in_body_2" />] as const,
+      [
+        suggested.length > 0 ? suggestAt : null,
+        <SuggestedArticles key="suggested" articles={suggested} />,
+      ] as const,
+    ].flatMap(([index, element]) => (index === null ? [] : [[index, element] as const])),
   )
+  const canShare = flags.shareButtons && Boolean(seo.canonical)
 
   return (
     <>
       <PreviewBar path={canonicalPath} show={previewing} />
       {previewing ? null : <JsonLd graph={graph} />}
       <main id="main" tabIndex={-1} className="site-container article-page pt-6 pb-10">
+        <ReadingProgress targetId="article-body" />
         <article className="article-shell">
           <AdSlot slots={ads} position="article_top" />
-          <header className="article-header">
-            <Breadcrumbs items={trail.visible} />
-            <div className="article-lead">
-              <div className="article-kicker-row">
-                {categoryNode ? (
-                  <Link href={categoryPath(categoryNode, allCategories)} className="story-category">
-                    <span dir="auto">{categoryTitle}</span>
-                  </Link>
+          <TopicsBar topics={topics} />
+
+          <div className="article-layout">
+            <div className="article-story">
+              <header className="article-header">
+                <Breadcrumbs items={trail.visible} />
+                <div className="article-kicker-row">
+                  {categoryNode ? (
+                    <Link href={categoryPath(categoryNode, allCategories)} className="story-category">
+                      <span dir="auto">{categoryTitle}</span>
+                    </Link>
+                  ) : null}
+                  <ArticleTypeBadge articleType={article.articleType} />
+                  <VideoBadge videoUrl={article.videoUrl} videoFile={article.videoFile} content={article.content} />
+                </div>
+                <h1 className="article-title" dir="auto">
+                  {title}
+                </h1>
+                {excerpt ? (
+                  <p className="article-excerpt" dir="auto">
+                    {excerpt}
+                  </p>
                 ) : null}
-                <ArticleTypeBadge articleType={article.articleType} />
-                <VideoBadge videoUrl={article.videoUrl} videoFile={article.videoFile} content={article.content} />
-              </div>
-              <h1 className="article-title" dir="auto">
-                {title}
-              </h1>
-              {excerpt ? (
-                <p className="article-excerpt" dir="auto">
-                  {excerpt}
-                </p>
-              ) : null}
-              <div className="article-byline-row">
                 {authorProfile ? (
                   <Link href={authorProfile.href} className="article-byline">
-                    <AuthorAvatar author={authorProfile} size="sm" />
+                    <AuthorAvatar author={authorProfile} size="md" />
                     <span className="article-byline-text">
                       <span className="article-byline-name" dir="auto">
                         {authorProfile.name}
@@ -276,20 +304,16 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
                       آخر تحديث: <time dateTime={updatedIso}>{updatedText}</time>
                     </span>
                   ) : null}
-                  {flags.readingTime ? <ReadingTime content={article.content} /> : null}
                 </div>
                 <div className="article-tools">
-                  {flags.shareButtons && seo.canonical ? (
-                    <ShareLinks url={shareUrl} title={title} />
-                  ) : null}
-                  <TextSizeControl />
+                  {canShare ? <ShareLinks url={shareUrl} title={title} /> : null}
+                  <div className="article-tools-reading">
+                    {flags.readingTime ? <ReadingTime content={article.content} /> : null}
+                    <TextSizeControl />
+                  </div>
                 </div>
-              </div>
-            </div>
-          </header>
+              </header>
 
-          <div className="article-layout">
-            <div className="article-main">
               {video ? (
                 <ArticleVideo
                   video={video}
@@ -325,78 +349,68 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
 
               <AdSlot slots={ads} position="article_before_body" />
 
-              <div className="article-body-wrap">
-                <RichText content={article.content} insertAfter={bodyAds} />
+              <ListenPlayer
+                key={String(article.id)}
+                bodyId="article-body"
+                length={lexicalToPlainText(article.content).length}
+              />
+
+              <div className="article-body-wrap" id="article-body">
+                <RichText
+                  content={article.content}
+                  insertAfter={insertions}
+                  headingAction={
+                    canShare ? (id) => <HeadingLinkButton url={shareUrl} id={id} /> : undefined
+                  }
+                />
               </div>
 
               <AdSlot slots={ads} position="article_after_body" />
 
-              {flags.tags ? (
-                <TagChips tags={article.tags} linkPages={flags.tagPages} />
-              ) : null}
+              {flags.tags ? <TagChips tags={article.tags} linkPages={flags.tagPages} /> : null}
 
-              {flags.shareButtons && seo.canonical ? (
-                <ShareLinks url={shareUrl} title={title} placement="end" />
+              {canShare ? <ShareLinks url={shareUrl} title={title} placement="end" /> : null}
+
+              {authorProfile ? (
+                <AuthorCard author={authorProfile} variant="article" headingLevel="h2" />
               ) : null}
             </div>
 
-            {related.length > 0 ? (
-              <RelatedArticles
-                articles={related}
-                allCategories={allCategories}
-                timeZone={timeZone}
-              />
-            ) : null}
-
-            {authorProfile || authorLatest.length > 0 || latestNews.length > 0 || ads.article_rail ? (
-              <aside className="article-rail" aria-label="الكاتب وآخر الأخبار">
+            {/* Only the ad stands beside the story; without one the story is centred. */}
+            {ads.article_rail ? (
+              <aside className="article-rail" aria-label="إعلان جانبي">
                 <AdSlot slots={ads} position="article_rail" />
-                {authorProfile ? (
-                  <AuthorCard
-                    author={authorProfile}
-                    variant="sidebar"
-                    headingLevel="h2"
-                  />
-                ) : null}
-                {authorLatest.length > 0 ? (
-                  <section className="article-rail-card" aria-labelledby="author-latest-heading">
-                    <h2 id="author-latest-heading" className="article-rail-title">
-                      أحدث أعمال الكاتب
-                    </h2>
-                    <StoryList
-                      articles={authorLatest}
-                      allCategories={allCategories}
-                      timeZone={timeZone}
-                      variant="text"
-                      showTime
-                    />
-                    {authorProfile ? (
-                      <Link href={authorProfile.href} className="article-rail-link">
-                        كل مقالات الكاتب
-                      </Link>
-                    ) : null}
-                  </section>
-                ) : null}
-                {latestNews.length > 0 ? (
-                  <section
-                    className="article-rail-card article-rail-latest"
-                    aria-labelledby="latest-news-heading"
-                  >
-                    <h2 id="latest-news-heading" className="article-rail-title">
-                      آخر الأخبار
-                    </h2>
-                    <StoryList
-                      articles={latestNews}
-                      allCategories={allCategories}
-                      timeZone={timeZone}
-                      variant="text"
-                      showTime
-                    />
-                  </section>
-                ) : null}
               </aside>
             ) : null}
           </div>
+
+          {authorProfile && authorLatest.length > 0 ? (
+            <section className="section-block article-more" aria-labelledby="author-latest-heading">
+              <SectionHeader
+                id="author-latest-heading"
+                title="المزيد من مقالات الكاتب"
+                href={authorProfile.href}
+                moreLabel="كل المقالات"
+              />
+              <StoryRows
+                articles={authorLatest}
+                allCategories={allCategories}
+                timeZone={timeZone}
+                showExcerpt
+              />
+            </section>
+          ) : null}
+
+          {related.length > 0 ? (
+            <RelatedArticles articles={related} allCategories={allCategories} timeZone={timeZone} />
+          ) : null}
+
+          {latestNews.length > 0 ? (
+            <section className="section-block article-more" aria-labelledby="latest-news-heading">
+              <SectionHeader id="latest-news-heading" title="آخر الأخبار" />
+              <StoryRows articles={latestNews} allCategories={allCategories} timeZone={timeZone} />
+            </section>
+          ) : null}
 
           <AdSlot slots={ads} position="article_bottom" />
 

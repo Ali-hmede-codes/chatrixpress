@@ -13,6 +13,7 @@ import { articleCopy } from '@/features/homepage-sections/components/ArticleVisu
 import { formatSectionWhen } from '@/features/homepage-sections/format'
 import type { QuickNewsItem } from '@/features/quick-news/lib'
 import type { TickerEntry } from '@/features/quick-news/ticker'
+import { formatReadingTime } from '@/features/reading-time/lib/readingTime'
 import { ShareButton } from '@/features/share-buttons/components/ShareButton'
 import { toIsoString } from '@/lib/format'
 import { relationDoc, type AnyDoc } from '@/lib/public'
@@ -24,9 +25,9 @@ import { isLargeSideStory, largeMiddleIndex } from './columns'
 type ShareBase = string | null
 
 const SIDE_LARGE_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 48vw, 290px'
-const SIDE_ROW_SIZES = '130px'
+const ROW_SIZES = '(max-width: 699px) 50vw, 130px'
+const PREVIEW_SIZES = '320px'
 const MIDDLE_LARGE_SIZES = '(max-width: 1023px) 100vw, 520px'
-const MIDDLE_ROW_SIZES = '130px'
 
 function StoryPicture({
   article,
@@ -103,18 +104,19 @@ function OpinionByline({ article }: { article: AnyDoc }) {
 }
 
 /**
- * Larger card beside a side story while the mouse is over it. It repeats the
- * story, so keyboards and screen readers skip it.
+ * Larger card beside a story while the mouse is over it. It repeats the story,
+ * so keyboards and screen readers skip it. It is not displayed until then, so
+ * its picture is only downloaded when it is needed.
  */
 function StoryPreview({
   article,
-  large,
   shareBase,
+  showReadingTime,
   timeZone,
 }: {
   article: AnyDoc
-  large: boolean
   shareBase: ShareBase
+  showReadingTime: boolean
   timeZone?: string
 }) {
   const { title, excerpt, href, cover } = articleCopy(article)
@@ -126,10 +128,9 @@ function StoryPreview({
     <div className="top-preview" aria-hidden="true">
       <div className="top-preview-card">
         <Link href={href} tabIndex={-1} className="top-preview-link">
-          {large && cover ? (
+          {cover ? (
             <span className="top-preview-media">
-              {/* Same size as the story's own picture, so nothing extra is downloaded. */}
-              <MediaImage media={cover} preferredSize="medium" sizes={SIDE_LARGE_SIZES} cover />
+              <MediaImage media={cover} preferredSize="medium" sizes={PREVIEW_SIZES} cover />
             </span>
           ) : null}
           {label ? <span className="top-preview-label">{label}</span> : null}
@@ -144,6 +145,9 @@ function StoryPreview({
         </Link>
         <div className="top-story-meta">
           <When value={article.publishedAt} timeZone={timeZone} />
+          {showReadingTime && article.readingMinutes ? (
+            <span>{formatReadingTime(article.readingMinutes)}</span>
+          ) : null}
           <Share article={article} base={shareBase} tabIndex={-1} />
         </div>
       </div>
@@ -155,11 +159,13 @@ function SideColumn({
   articles,
   side,
   shareBase,
+  showReadingTime,
   timeZone,
 }: {
   articles: AnyDoc[]
   side: 'first' | 'second'
   shareBase: ShareBase
+  showReadingTime: boolean
   timeZone?: string
 }) {
   if (articles.length === 0) return null
@@ -176,7 +182,7 @@ function SideColumn({
           >
             <StoryPicture
               article={article}
-              sizes={large ? SIDE_LARGE_SIZES : SIDE_ROW_SIZES}
+              sizes={large ? SIDE_LARGE_SIZES : ROW_SIZES}
               preferredSize={large ? 'medium' : 'small'}
             />
             <div className="top-story-copy">
@@ -189,8 +195,8 @@ function SideColumn({
             </div>
             <StoryPreview
               article={article}
-              large={large}
               shareBase={shareBase}
+              showReadingTime={showReadingTime}
               timeZone={timeZone}
             />
           </article>
@@ -258,6 +264,7 @@ function MiddleArticle({
   highlighted,
   showTime,
   shareBase,
+  showReadingTime,
   timeZone,
 }: {
   article: AnyDoc
@@ -266,6 +273,7 @@ function MiddleArticle({
   highlighted: boolean
   showTime: boolean
   shareBase: ShareBase
+  showReadingTime: boolean
   timeZone?: string
 }) {
   const { title, href } = articleCopy(article)
@@ -278,7 +286,7 @@ function MiddleArticle({
     >
       <StoryPicture
         article={article}
-        sizes={large ? MIDDLE_LARGE_SIZES : MIDDLE_ROW_SIZES}
+        sizes={large ? MIDDLE_LARGE_SIZES : ROW_SIZES}
         preferredSize={large ? 'large' : 'small'}
       />
       <div className="top-story-copy">
@@ -295,6 +303,12 @@ function MiddleArticle({
           </div>
         ) : null}
       </div>
+      <StoryPreview
+        article={article}
+        shareBase={shareBase}
+        showReadingTime={showReadingTime}
+        timeZone={timeZone}
+      />
     </article>
   )
 }
@@ -313,6 +327,7 @@ export function HomepageTopThreeColumns({
   first,
   second,
   shareBase,
+  showReadingTime,
   timeZone,
 }: {
   main: AnyDoc
@@ -326,6 +341,7 @@ export function HomepageTopThreeColumns({
   /** Left column. */
   second: AnyDoc[]
   shareBase: ShareBase
+  showReadingTime: boolean
   timeZone?: string
 }) {
   const lead = articleCopy(main)
@@ -353,6 +369,7 @@ export function HomepageTopThreeColumns({
         highlighted={index === highlightIndex}
         showTime={showTime}
         shareBase={shareBase}
+        showReadingTime={showReadingTime}
         timeZone={timeZone}
       />
     ),
@@ -393,8 +410,16 @@ export function HomepageTopThreeColumns({
           )
         ) : null}
       </div>
-      <SideColumn articles={first} side="first" shareBase={shareBase} timeZone={timeZone} />
-      <SideColumn articles={second} side="second" shareBase={shareBase} timeZone={timeZone} />
+      {(['first', 'second'] as const).map((side) => (
+        <SideColumn
+          key={side}
+          articles={side === 'first' ? first : second}
+          side={side}
+          shareBase={shareBase}
+          showReadingTime={showReadingTime}
+          timeZone={timeZone}
+        />
+      ))}
     </section>
   )
 }

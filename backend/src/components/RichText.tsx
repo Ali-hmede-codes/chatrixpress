@@ -36,6 +36,12 @@ type LexicalNode = {
   [key: string]: unknown
 }
 
+type RenderContext = {
+  headingIndex: number
+  /** Extra element inside main headings, for example a copy-link button. */
+  headingAction?: (id: string) => ReactNode
+}
+
 const TEXT_FORMAT = {
   bold: 1,
   italic: 2,
@@ -80,7 +86,7 @@ function isExternal(href: string): boolean {
   return /^https?:\/\//i.test(href) || /^mailto:/i.test(href)
 }
 
-function renderNode(node: LexicalNode, key: string, ctx: { headingIndex: number }): ReactNode {
+function renderNode(node: LexicalNode, key: string, ctx: RenderContext): ReactNode {
   if (!node || typeof node !== 'object') return null
   const type = node.type
 
@@ -102,12 +108,13 @@ function renderNode(node: LexicalNode, key: string, ctx: { headingIndex: number 
       const className = lexicalBlockClasses(node)
       const firstText = collectText(node).trim()
       const id = headingId(firstText, `heading-${(ctx.headingIndex += 1)}`)
-      if (tag === 'h1') return <h2 className={className} key={key} id={id}>{children}</h2>
-      if (tag === 'h3') return <h3 className={className} key={key} id={id}>{children}</h3>
+      const action = firstText ? ctx.headingAction?.(id) : null
+      if (tag === 'h1') return <h2 className={className} key={key} id={id}>{children}{action}</h2>
+      if (tag === 'h3') return <h3 className={className} key={key} id={id}>{children}{action}</h3>
       if (tag === 'h4') return <h4 className={className} key={key} id={id}>{children}</h4>
       if (tag === 'h5') return <h5 className={className} key={key} id={id}>{children}</h5>
       if (tag === 'h6') return <h6 className={className} key={key} id={id}>{children}</h6>
-      return <h2 className={className} key={key} id={id}>{children}</h2>
+      return <h2 className={className} key={key} id={id}>{children}{action}</h2>
     }
     case 'list': {
       const ordered = node.listType === 'number' || node.tag === 'ol'
@@ -196,7 +203,7 @@ function collectText(node: LexicalNode): string {
 function renderChildren(
   node: LexicalNode,
   key: string,
-  ctx: { headingIndex: number },
+  ctx: RenderContext,
 ): ReactNode[] {
   if (!Array.isArray(node.children)) return []
   return node.children.map((child, index) => renderNode(child, `${key}-${index}`, ctx))
@@ -206,18 +213,20 @@ export function RichText({
   content,
   className,
   insertAfter,
+  headingAction,
 }: {
   content: unknown
   className?: string
   /** Extra elements to place after a top-level block, by the block's index. */
   insertAfter?: ReadonlyMap<number, ReactNode>
+  headingAction?: (id: string) => ReactNode
 }) {
   if (!content || typeof content !== 'object') return null
   const record = content as LexicalNode
   const root: LexicalNode =
     record.root && typeof record.root === 'object' ? (record.root as LexicalNode) : record
   if (!Array.isArray(root.children)) return null
-  const ctx = { headingIndex: 0 }
+  const ctx: RenderContext = { headingIndex: 0, headingAction }
   const children = root.children.flatMap((child, index) => {
     const block = renderNode(child, `n${index}`, ctx)
     const extra = insertAfter?.get(index)

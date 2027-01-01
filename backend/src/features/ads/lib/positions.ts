@@ -171,10 +171,10 @@ export const AD_PAGE_MAPS: Record<AdPage, { main: AdMapRow[]; side?: AdMapRow[] 
       { slot: 'article_in_body_2' },
       { block: 'نص المقال' },
       { slot: 'article_after_body' },
-      { block: 'مقالات ذات صلة' },
+      { block: 'الكاتب ومقالات أخرى' },
       { slot: 'article_bottom' },
     ],
-    side: [{ slot: 'article_rail' }, { block: 'الكاتب وآخر الأخبار', tall: true }],
+    side: [{ slot: 'article_rail' }],
   },
 }
 

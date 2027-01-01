@@ -5,6 +5,7 @@
  * (docs/04, docs/05, docs/11). Never use overrideAccess: true on public paths.
  */
 
+import { calculateReadingTime } from '@/features/reading-time/lib/readingTime'
 import config from '@payload-config'
 import { getPayload, type Payload } from 'payload'
 import { cache } from 'react'
@@ -137,6 +138,7 @@ async function queryPublishedArticles(options: FindArticlesOptions): Promise<Pub
     docs: (result.docs as unknown as AnyDoc[]).map((doc) => ({
       ...doc,
       content: findInlineVideoBlock(doc.content),
+      readingMinutes: calculateReadingTime(doc.content),
     })),
     totalDocs: result.totalDocs,
     totalPages: Math.max(1, result.totalPages || 0),

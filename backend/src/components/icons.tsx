@@ -88,6 +88,24 @@ export function ShareIcon({ className }: IconProps) {
   )
 }
 
+export function LinkIcon({ className }: IconProps) {
+  return (
+    <IconSvg className={className}>
+      <path d="M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L12 6.3" />
+      <path d="M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7l1.1-1.1" />
+    </IconSvg>
+  )
+}
+
+export function TrendIcon({ className }: IconProps) {
+  return (
+    <IconSvg className={className}>
+      <path d="m3 17 6-6 4 4 8-8" />
+      <path d="M15 7h6v6" />
+    </IconSvg>
+  )
+}
+
 export function CheckIcon({ className }: IconProps) {
   return (
     <IconSvg className={className}>

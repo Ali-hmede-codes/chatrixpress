@@ -1,9 +1,10 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 
-import { PlayIcon } from '@/components/icons'
+import { ArrowLeftIcon, PlayIcon } from '@/components/icons'
 import type { ResolvedMediaImage } from '@/components/MediaImage'
 import type { StoryView } from '../lib/view'
 import { StoryViewer } from './StoryViewer'
@@ -60,9 +61,12 @@ function StoryCover({
 export function StoryList({
   stories,
   layout,
+  moreHref,
 }: {
   stories: StoryView[]
   layout: 'rail' | 'grid'
+  /** Page with all stories: a last circle, and a button after the last story. */
+  moreHref?: string
 }) {
   const [open, setOpen] = useState<number | null>(null)
   const { seen, markSeen } = useSeenStories()
@@ -101,11 +105,24 @@ export function StoryList({
             </li>
           )
         })}
+        {moreHref ? (
+          <li>
+            <Link href={moreHref} className="story-ring story-ring-more">
+              <span className="story-cover" aria-hidden="true">
+                <ArrowLeftIcon />
+              </span>
+              <span className="story-label">
+                عرض الكل<span className="sr-only"> من القصص</span>
+              </span>
+            </Link>
+          </li>
+        ) : null}
       </ul>
       {open !== null ? (
         <StoryViewer
           stories={stories}
           startIndex={open}
+          moreHref={moreHref}
           onSeen={markSeen}
           onClose={() => setOpen(null)}
         />

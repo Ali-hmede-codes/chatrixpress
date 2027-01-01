@@ -7,7 +7,7 @@ import { ArrowLeftIcon } from './icons'
 
 /**
  * Reusable public author card used on the homepage, the /authors directory,
- * and the article sidebar. Only public profile fields are rendered.
+ * and the end of an article. Only public profile fields are rendered.
  */
 export function AuthorCard({
   author,
@@ -15,7 +15,7 @@ export function AuthorCard({
   headingLevel = 'h3',
 }: {
   author: PublicAuthor
-  variant?: 'grid' | 'sidebar'
+  variant?: 'grid' | 'article'
   headingLevel?: 'h2' | 'h3'
 }) {
   const Heading = headingLevel
@@ -27,7 +27,7 @@ export function AuthorCard({
         tabIndex={-1}
         aria-hidden="true"
       >
-        <AuthorAvatar author={author} size={variant === 'sidebar' ? 'md' : 'lg'} />
+        <AuthorAvatar author={author} size={variant === 'article' ? 'md' : 'lg'} />
       </Link>
       <div className="author-card-body">
         <Heading className="author-card-name">

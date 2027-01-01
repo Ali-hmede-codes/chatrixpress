@@ -608,6 +608,7 @@ export default async function HomePage() {
               first={columns.first}
               second={columns.second}
               shareBase={flags.shareButtons ? ctx.baseUrl : null}
+              showReadingTime={flags.readingTime}
               timeZone={timeZone}
             />
           ) : topLayout === 'leadListCards' ? (

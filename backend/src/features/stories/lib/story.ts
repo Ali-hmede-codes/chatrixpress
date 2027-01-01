@@ -2,7 +2,8 @@
 
 export const STORIES_TITLE = 'القصص'
 export const STORIES_INTRO = 'أخبار بالصور والفيديو. اضغط على قصة لمشاهدتها، واسحب للانتقال بين القصص.'
-export const STORIES_HOME_LIMIT = 20
+/** Fills one desktop row together with the «عرض الكل» circle. */
+export const STORIES_HOME_LIMIT = 10
 export const STORIES_PAGE_SIZE = 24
 export const STORY_MAX_SLIDES = 10
 export const STORY_TITLE_MAX = 60

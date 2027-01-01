@@ -8,11 +8,11 @@ const MIDDLE_LARGE_AFTER = 4
 
 /** Usual heights on a desktop, in pixels; they only balance the columns. */
 const HEIGHT = {
-  leadAndTitle: 550,
-  middleRow: 118,
-  middleLarge: 480,
-  sideRow: 135,
-  sideLarge: 265,
+  leadAndTitle: 494,
+  middleRow: 127,
+  middleLarge: 490,
+  sideRow: 137,
+  sideLarge: 292,
 }
 
 /** A side column opens with a large story, then repeats: 2 rows, large, 4 rows, large. */

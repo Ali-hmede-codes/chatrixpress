@@ -75,7 +75,10 @@ describe('stories', () => {
     const doc = await create(authorA, { publishedAt: '2020-01-01T00:00:00.000Z', homeUntil: null })
     expect(Date.now() - Date.parse(doc.publishedAt)).toBeLessThan(60_000)
     expect(Date.parse(doc.homeUntil) - Date.parse(doc.publishedAt)).toBe(24 * 3600_000)
-    expect(await page('/')).toContain(RUN)
+    const home = await page('/')
+    expect(home).toContain(RUN)
+    // The row ends with a circle that opens all stories.
+    expect(home).toMatch(/<a class="story-ring story-ring-more" href="\/stories"/)
     expect(await page('/stories')).toContain(RUN)
     expect((await api(`/stories/${doc.id}`)).status).toBe(200)
   })

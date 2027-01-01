@@ -40,15 +40,18 @@ const slideKey = (story: StoryView, slide: StorySlide) => `${story.id}/${slide.i
  * Full-screen stories, right to left like the page: a tap on the left or a
  * swipe to the right goes forward. A press pauses and a swipe down closes.
  * The stories on both sides are already in place, so they follow the finger.
+ * With `moreHref`, the last story ends on a button to all stories.
  */
 export function StoryViewer({
   stories,
   startIndex,
+  moreHref,
   onSeen,
   onClose,
 }: {
   stories: StoryView[]
   startIndex: number
+  moreHref?: string
   onSeen: (story: StoryView) => void
   onClose: () => void
 }) {
@@ -56,6 +59,7 @@ export function StoryViewer({
   const trackRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const barRef = useRef<HTMLSpanElement>(null)
+  const endLinkRef = useRef<HTMLAnchorElement>(null)
   const elapsed = useRef(0)
   const gesture = useRef<Gesture | null>(null)
   const moveTimer = useRef<number | undefined>(undefined)
@@ -65,6 +69,8 @@ export function StoryViewer({
   const [held, setHeld] = useState(false)
   const [moving, setMoving] = useState(false)
   const [hidden, setHidden] = useState(false)
+  /** The last story is over and the button to all stories is showing. */
+  const [ended, setEnded] = useState(false)
   const [muted, setMuted] = useState(true)
   const [loaded, setLoaded] = useState<ReadonlySet<string>>(new Set())
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set())
@@ -74,7 +80,7 @@ export function StoryViewer({
   const key = slideKey(story, slide)
   const playsVideo = slide.video !== null && !failed.has(key)
   const isLast = position.slide === story.slides.length - 1
-  const stopped = paused || held || moving || hidden
+  const stopped = paused || held || moving || hidden || ended
   const running = !stopped && (playsVideo || loaded.has(key) || failed.has(key))
 
   useEffect(() => {
@@ -95,6 +101,10 @@ export function StoryViewer({
   useEffect(() => {
     if (isLast) onSeen(story)
   }, [isLast, onSeen, story])
+
+  useEffect(() => {
+    if (ended) endLinkRef.current?.focus()
+  }, [ended])
 
   function restart() {
     elapsed.current = 0
@@ -156,16 +166,28 @@ export function StoryViewer({
     }, SWIPE_MS)
   }
 
+  /** After the last story: the button to all stories, or the end. */
+  function finish() {
+    if (moreHref && !ended) setEnded(true)
+    else close()
+  }
+
   function next() {
-    if (moving) return
+    // On the end screen a quick extra tap must not close the button unseen.
+    if (moving || ended) return
     if (!isLast) setPosition({ ...position, slide: position.slide + 1 })
     else if (position.story < stories.length - 1) goToStory(1)
-    else close()
+    else finish()
   }
 
   function previous() {
     if (moving) return
-    if (position.slide > 0) setPosition({ ...position, slide: position.slide - 1 })
+    if (ended) {
+      setEnded(false)
+      // The focused button goes away; the arrow keys need the focus in here.
+      dialogRef.current?.focus()
+      restart()
+    } else if (position.slide > 0) setPosition({ ...position, slide: position.slide - 1 })
     else if (position.story > 0) goToStory(-1)
     else restart()
   }
@@ -216,8 +238,9 @@ export function StoryViewer({
     const swiped = Math.abs(x) > box.width * 0.25 || (Math.abs(x) > 30 && Math.abs(x) / time > 0.5)
     if (!cancelled && current.axis === 'x' && swiped) {
       if (x > 0 && position.story < stories.length - 1) return goToStory(1)
-      if (x < 0 && position.story > 0) return goToStory(-1)
-      if (x > 0) return close()
+      if (x < 0 && position.story > 0 && !ended) return goToStory(-1)
+      if (x > 0) finish()
+      else if (ended) previous()
     }
     moveTrack('none', true)
   }
@@ -268,6 +291,7 @@ export function StoryViewer({
                 story={item}
                 offset={offset}
                 slideIndex={offset === 0 ? position.slide : 0}
+                covered={ended}
                 muted={muted}
                 failed={failed}
                 videoRef={videoRef}
@@ -279,8 +303,16 @@ export function StoryViewer({
             )
           })}
         </div>
+        {ended && moreHref ? (
+          <div className="story-end">
+            <p>شاهدت آخر القصص</p>
+            <Link href={moreHref} className="story-link" ref={endLinkRef}>
+              عرض كل القصص
+            </Link>
+          </div>
+        ) : null}
         <div className="story-controls">
-          {playsVideo ? (
+          {playsVideo && !ended ? (
             <button
               type="button"
               aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
@@ -289,19 +321,21 @@ export function StoryViewer({
               <VolumeIcon muted={muted} />
             </button>
           ) : null}
-          <button
-            type="button"
-            aria-label={paused ? 'متابعة' : 'إيقاف مؤقت'}
-            onClick={() => setPaused(!paused)}
-          >
-            {paused ? <PlayIcon /> : <PauseIcon />}
-          </button>
+          {ended ? null : (
+            <button
+              type="button"
+              aria-label={paused ? 'متابعة' : 'إيقاف مؤقت'}
+              onClick={() => setPaused(!paused)}
+            >
+              {paused ? <PlayIcon /> : <PauseIcon />}
+            </button>
+          )}
           <button type="button" aria-label="إغلاق" onClick={close}>
             <CloseIcon />
           </button>
         </div>
       </div>
-      <button type="button" className="story-arrow" aria-label="التالي" onClick={next}>
+      <button type="button" className="story-arrow" aria-label="التالي" onClick={next} disabled={ended}>
         <ArrowLeftIcon />
       </button>
     </dialog>
@@ -312,6 +346,7 @@ function StoryPanel({
   story,
   offset,
   slideIndex,
+  covered,
   muted,
   failed,
   videoRef,
@@ -324,6 +359,8 @@ function StoryPanel({
   /** 0 is the story on screen; 1 waits on the left and -1 on the right. */
   offset: number
   slideIndex: number
+  /** The end screen is over the story. */
+  covered: boolean
   muted: boolean
   failed: ReadonlySet<string>
   videoRef: RefObject<HTMLVideoElement | null>
@@ -339,7 +376,7 @@ function StoryPanel({
     <article
       className="story-panel"
       style={{ transform: `translateX(${offset * -100}%)` }}
-      inert={!active}
+      inert={!active || covered}
     >
       {/* The next slide is loaded behind the current one, so it shows at once. */}
       {story.slides.slice(slideIndex, slideIndex + (active ? 2 : 1)).map((slide, index) => {

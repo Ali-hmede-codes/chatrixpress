@@ -23,6 +23,7 @@ import {
   getSiteContext,
   listPublishedPages,
 } from '@/lib/public'
+import { LOADING_EFFECT_SCRIPT } from '@/lib/loading-effect'
 import { READER_SIZE_SCRIPT } from '@/lib/reader-size'
 import { resolveSiteIcons, SITE_MANIFEST_PATH } from '@/lib/site-icons'
 
@@ -100,11 +101,12 @@ export default async function FrontendLayout({ children }: { children: ReactNode
       dir="rtl"
       style={cssVariables}
       {...dataAttributes}
-      // The script below may add data-reader-size before React starts.
+      // The scripts below may add data-reader-size and data-opening before React starts.
       suppressHydrationWarning
     >
       <body>
         <script dangerouslySetInnerHTML={{ __html: READER_SIZE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: LOADING_EFFECT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: AD_SLOT_SCRIPT }} />
         <a href="#main" className="skip-link">
           تجاوز إلى المحتوى
