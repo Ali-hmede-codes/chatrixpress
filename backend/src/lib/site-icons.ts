@@ -3,7 +3,8 @@ import type { Metadata, MetadataRoute } from 'next'
 /**
  * One icon set for every ChatrixPress surface (public pages and Payload admin).
  * The files in `public/` are the default. An admin can override the browser and
- * home-screen icon by selecting a square PNG in Site Settings → Favicon.
+ * home-screen icon by selecting a square PNG in Site Settings → Favicon; the
+ * same paths then serve that upload (see `app/site-icon/[file]/route.ts`).
  * The mark is the hamza-alef from the uploaded أثر LINE logo, white on the
  * logo's brand red, with a simplified single glyph so it stays legible at 16px.
  */
@@ -20,6 +21,21 @@ export const SITE_ICON_PATHS = {
   maskable512: '/icon-maskable-512x512.png',
   apple: '/apple-touch-icon.png',
 } as const
+
+/** Internal route that answers every path above. */
+export const SITE_ICON_ROUTE = '/site-icon'
+
+const SITE_ICON_FILES = new Set<string>(Object.values(SITE_ICON_PATHS).map((url) => url.slice(1)))
+
+export function isSiteIconFile(file: string): boolean {
+  return SITE_ICON_FILES.has(file)
+}
+
+/** `beforeFiles` rewrites: they must win over the same files in `public/`. */
+export const siteIconRewrites = Object.values(SITE_ICON_PATHS).map((source) => ({
+  source,
+  destination: `${SITE_ICON_ROUTE}${source}`,
+}))
 
 export const siteIcons = {
   icon: [
@@ -65,53 +81,61 @@ export const siteManifestIcons = [
   },
 ] satisfies NonNullable<MetadataRoute.Manifest['icons']>
 
-function asFaviconMedia(value: unknown): FaviconMediaLike | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-  const record = value as Record<string, unknown>
-  const url = typeof record.url === 'string' ? record.url.trim() : ''
-  if (!url) return null
-  return {
-    url,
-    mimeType: typeof record.mimeType === 'string' ? record.mimeType : null,
-    width: typeof record.width === 'number' ? record.width : null,
-    height: typeof record.height === 'number' ? record.height : null,
-  }
-}
-
-function iconSize(width: number | null | undefined, height: number | null | undefined): string | undefined {
-  if (!Number.isFinite(width) || !Number.isFinite(height) || !width || !height) return undefined
-  return `${Math.round(width)}x${Math.round(height)}`
+function hasUploadedFavicon(value: unknown): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const { url } = value as { url?: unknown }
+  return typeof url === 'string' && url.trim() !== ''
 }
 
 /**
- * Return the admin-selected favicon when present and valid, otherwise the
- * default brand set. Keeping this pure lets public metadata and admin metadata
- * resolve the same result from their separately loaded site settings.
+ * Changes only when another icon is chosen or its file is replaced. Browsers
+ * keep icons for a long time, so a new icon needs a new address, while Google
+ * wants an address that otherwise stays the same.
+ */
+export function faviconVersion(favicon: unknown): string {
+  if (!favicon || typeof favicon !== 'object') return ''
+  const { id, filesize } = favicon as { id?: unknown; filesize?: unknown }
+  return [id, filesize]
+    .filter((part) => typeof part === 'string' || typeof part === 'number')
+    .join('-')
+}
+
+function versioned(path: string, favicon: unknown): string {
+  const version = faviconVersion(favicon)
+  return version ? `${path}?v=${encodeURIComponent(version)}` : path
+}
+
+/**
+ * Return the admin-selected favicon when present, otherwise the default brand
+ * set. Keeping this pure lets public metadata and admin metadata resolve the
+ * same result from their separately loaded site settings.
  */
 export function resolveSiteIcons(favicon: unknown): NonNullable<Metadata['icons']> {
-  const media = asFaviconMedia(favicon)
-  if (!media?.url) return siteIcons
-  const entry: { url: string; type?: string; sizes?: string } = { url: media.url }
-  if (media.mimeType) entry.type = media.mimeType
-  const sizes = iconSize(media.width, media.height)
-  if (sizes) entry.sizes = sizes
-  return { icon: [entry], apple: [entry] }
+  if (!hasUploadedFavicon(favicon)) return siteIcons
+  const png = (path: string, size: number) => ({
+    url: versioned(path, favicon),
+    type: FAVICON_MIME_TYPE,
+    sizes: `${size}x${size}`,
+  })
+  return {
+    icon: [
+      { url: versioned(SITE_ICON_PATHS.ico, favicon), sizes: '16x16 32x32 48x48' },
+      png(SITE_ICON_PATHS.png48, 48),
+      png(SITE_ICON_PATHS.png192, 192),
+    ],
+    apple: [png(SITE_ICON_PATHS.apple, 180)],
+  }
 }
 
 /** The install manifest uses the uploaded file when set, or the default set. */
 export function resolveManifestIcons(
   favicon: unknown,
 ): NonNullable<MetadataRoute.Manifest['icons']> {
-  const media = asFaviconMedia(favicon)
-  if (!media?.url) return siteManifestIcons
-  return [
-    {
-      src: media.url,
-      type: media.mimeType || FAVICON_MIME_TYPE,
-      sizes: iconSize(media.width, media.height) ?? 'any',
-      purpose: 'any',
-    },
-  ]
+  if (!hasUploadedFavicon(favicon)) return siteManifestIcons
+  // No maskable entry: an upload may not have the safe margin Android crops.
+  return siteManifestIcons
+    .filter((icon) => icon.purpose === 'any')
+    .map((icon) => ({ ...icon, src: versioned(icon.src, favicon) }))
 }
 
 /** Server-side validation for the media chosen in Site Settings → Favicon. */

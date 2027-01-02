@@ -2,16 +2,20 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 
 import {
   faviconValidationError,
+  isSiteIconFile,
   resolveManifestIcons,
   resolveSiteIcons,
   SITE_ICON_PATHS,
+  siteIconRewrites,
   siteIcons,
   siteManifestIcons,
 } from '../../src/lib/site-icons'
+import { renderIcon } from '../../src/lib/site-icons.server'
 
 const testDir = path.dirname(fileURLToPath(import.meta.url))
 const publicDir = path.resolve(testDir, '../../public')
@@ -60,37 +64,70 @@ describe('site icons and install manifest assets', () => {
 
 describe('admin-selected favicon', () => {
   const uploadedPng = {
+    id: 7,
+    filesize: 1234,
     url: '/api/media/file/custom-favicon.png',
     mimeType: 'image/png',
     width: 512,
     height: 512,
   }
 
-  it('uses an uploaded PNG for metadata and the install manifest', () => {
+  it('points metadata and the install manifest at sized, versioned icons', () => {
     expect(resolveSiteIcons(uploadedPng)).toEqual({
       icon: [
-        {
-          url: uploadedPng.url,
-          type: 'image/png',
-          sizes: '512x512',
-        },
+        { url: '/favicon.ico?v=7-1234', sizes: '16x16 32x32 48x48' },
+        { url: '/favicon-48x48.png?v=7-1234', type: 'image/png', sizes: '48x48' },
+        { url: '/icon-192x192.png?v=7-1234', type: 'image/png', sizes: '192x192' },
       ],
-      apple: [
-        {
-          url: uploadedPng.url,
-          type: 'image/png',
-          sizes: '512x512',
-        },
-      ],
+      apple: [{ url: '/apple-touch-icon.png?v=7-1234', type: 'image/png', sizes: '180x180' }],
     })
     expect(resolveManifestIcons(uploadedPng)).toEqual([
-      {
-        src: uploadedPng.url,
-        type: 'image/png',
-        sizes: '512x512',
-        purpose: 'any',
-      },
+      { src: '/icon-192x192.png?v=7-1234', type: 'image/png', sizes: '192x192', purpose: 'any' },
+      { src: '/icon-512x512.png?v=7-1234', type: 'image/png', sizes: '512x512', purpose: 'any' },
     ])
+  })
+
+  it('changes the icon address when another image is chosen or replaced', () => {
+    const first = JSON.stringify(resolveSiteIcons(uploadedPng))
+    expect(JSON.stringify(resolveSiteIcons({ ...uploadedPng, id: 8 }))).not.toBe(first)
+    expect(JSON.stringify(resolveSiteIcons({ ...uploadedPng, filesize: 99 }))).not.toBe(first)
+    expect(JSON.stringify(resolveSiteIcons({ ...uploadedPng, alt: 'new' }))).toBe(first)
+  })
+
+  it('sends every fixed icon path, including /favicon.ico, to the icon route', () => {
+    expect(siteIconRewrites).toContainEqual({
+      source: '/favicon.ico',
+      destination: '/site-icon/favicon.ico',
+    })
+    expect(siteIconRewrites).toHaveLength(Object.keys(SITE_ICON_PATHS).length)
+    expect(isSiteIconFile('favicon.ico')).toBe(true)
+    expect(isSiteIconFile('../.env')).toBe(false)
+  })
+
+  it('renders the upload into a valid .ico and square PNGs', async () => {
+    const source = await sharp({
+      create: { width: 600, height: 600, channels: 4, background: '#0055ff' },
+    })
+      .png()
+      .toBuffer()
+
+    const ico = (await renderIcon(source, 'favicon.ico'))!
+    expect([ico.readUInt16LE(0), ico.readUInt16LE(2), ico.readUInt16LE(4)]).toEqual([0, 1, 3])
+    for (const [index, size] of [16, 32, 48].entries()) {
+      const entry = 6 + index * 16
+      expect(ico.readUInt8(entry)).toBe(size)
+      const start = ico.readUInt32LE(entry + 12)
+      const frame = ico.subarray(start, start + ico.readUInt32LE(entry + 8))
+      const { data, info } = await sharp(frame).raw().toBuffer({ resolveWithObject: true })
+      expect([info.width, info.height]).toEqual([size, size])
+      expect([data[0], data[1], data[2]]).toEqual([0, 85, 255])
+    }
+
+    for (const [file, size] of [['apple-touch-icon.png', 180], ['icon-512x512.png', 512]] as const) {
+      const meta = await sharp((await renderIcon(source, file))!).metadata()
+      expect([meta.format, meta.width, meta.height]).toEqual(['png', size, size])
+    }
+    expect(await renderIcon(source, 'favicon.svg')).toBeNull()
   })
 
   it('falls back to the shipped brand icons when no uploaded icon is selected', () => {

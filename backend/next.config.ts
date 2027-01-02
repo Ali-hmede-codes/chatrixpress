@@ -1,6 +1,8 @@
 import { withPayload } from '@payloadcms/next/withPayload'
 import type { NextConfig } from 'next'
 
+import { siteIconRewrites } from './src/lib/site-icons'
+
 const nextConfig: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
@@ -12,6 +14,12 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 2592000,
     qualities: [75],
   },
+  // /favicon.ico and the other icon paths follow the icon chosen in the admin.
+  rewrites: async () => ({
+    beforeFiles: siteIconRewrites,
+    afterFiles: [],
+    fallback: [],
+  }),
   typescript: {
     ignoreBuildErrors: false,
   },

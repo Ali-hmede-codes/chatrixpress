@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 
+import { isSiteIconFile } from './lib/site-icons'
+
 /**
  * Public response headers (docs/09 section 2). This proxy never queries the
  * database: it sets caching / X-Robots-Tag headers for public paths and
@@ -153,6 +155,11 @@ export async function proxy(request: NextRequest) {
   // Sitemaps set their own headers: a header set here would win over the route
   // and let the edge keep a temporary 503 for Google. They never vary by visitor.
   if (pathname === '/sitemap.xml' || pathname === '/news-sitemap.xml') {
+    return NextResponse.next()
+  }
+
+  // Icons set their own headers too: a visitor's or staff cookie never changes them.
+  if (isSiteIconFile(pathname.slice(1))) {
     return NextResponse.next()
   }
 
