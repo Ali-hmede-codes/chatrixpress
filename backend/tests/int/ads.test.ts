@@ -201,6 +201,31 @@ describe('ads', () => {
     await clear()
   })
 
+  it('shows own ads in the article panel, but never network ads', async () => {
+    await configure({
+      adsEnabled: true,
+      network: 'adsense',
+      adsenseClient: 'ca-pub-1234567890123456',
+      adsenseSlot: '1234567890',
+      networkPositions: ['article_top', 'article_after_body'],
+    })
+    await create({ positions: ['article_in_body_1', 'article_after_body', 'article_rail'] })
+    // What the browser asks for when an article link is clicked on the homepage.
+    const response = await fetch(`${BASE}${articlePath}`, { headers: { RSC: '1', 'Next-Url': '/' } })
+    const panel = await response.text()
+    const shown = (text: string) =>
+      [...text.matchAll(/"data-position":"(\w+)"/g)].map((match) => match[1]).sort()
+    expect(response.status).toBe(200)
+    expect(panel).not.toContain('article-shell')
+    expect(shown(panel)).toEqual(['article_after_body', 'article_in_body_1'])
+    expect(panel).not.toContain('"data-net":"1"')
+    // The full page still has the network.
+    expect(slot(await page(articlePath), 'article_top')).toContain('data-show="net"')
+
+    await configure({ network: 'none', adsenseClient: null, adsenseSlot: null, networkPositions: [] })
+    await clear()
+  })
+
   it('sends an ad that starts soon hidden, with its dates', async () => {
     const start = inMinutes(10)
     await create({ startAt: start })

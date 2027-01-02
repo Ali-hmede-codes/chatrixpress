@@ -124,7 +124,7 @@ export default async function ArticlePage({ params }: { params: Promise<ArticleR
     getSiteContext(),
     getAllCategories(),
     authorId !== null ? findPublicAuthorById(authorId) : Promise.resolve(null),
-    getAdSlots({ preview: previewing }),
+    getAdSlots({ ownOnly: previewing }),
   ])
 
   const site = ctx.site

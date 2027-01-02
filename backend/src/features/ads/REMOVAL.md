@@ -9,7 +9,7 @@ ads, pictures and network codes stay saved. `/ads.txt` keeps working.
 ## Hard removal
 - Remove `Campaigns`, `CampaignImages` and `Monetization` from
   `payload.config.ts`, and delete `src/globals/Monetization.ts`.
-- Remove the `AdSlot` places from the homepage and article page, `insertAfter`
+- Remove the `AdSlot` places from the homepage, the article page and the article panel, `insertAfter`
   from `components/RichText.tsx` if nothing else uses it, and
   `AD_SLOT_SCRIPT` and `AdNetworkScripts` from the public layout.
 - Delete `src/app/(frontend)/ads.txt/`.

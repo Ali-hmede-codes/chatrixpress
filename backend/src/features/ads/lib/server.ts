@@ -39,15 +39,15 @@ async function getCampaigns(): Promise<AnyDoc[]> {
 }
 
 /**
- * Ads for every position. Staff previews show the site's own ads only: views
- * by the site's staff must not count as network impressions.
+ * Ads for every position. `ownOnly` leaves the network out: staff previews must
+ * not count as network impressions, and the article panel may not hold its ads.
  */
-export async function getAdSlots(options: { preview?: boolean } = {}): Promise<AdSlots> {
+export async function getAdSlots(options: { ownOnly?: boolean } = {}): Promise<AdSlots> {
   const [settings, campaigns] = await Promise.all([getAdSettings(), getCampaigns()])
   // Never show ads when it is unknown whether they are switched off.
   if (!settings) return {}
   return buildAdSlots(
-    options.preview ? { ...settings, network: 'none' } : settings,
+    options.ownOnly ? { ...settings, network: 'none' } : settings,
     campaigns,
     Date.now(),
   )

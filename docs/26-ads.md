@@ -32,6 +32,10 @@ For phones use 320×100 or 300×250. Other sizes work too: the picture is always
 
 **داخل النص 1** needs at least two paragraphs and **داخل النص 2** at least seven, so an ad never ends the story.
 
+**The article panel** (the article opened over the page) shows your own ads too, in the same places: أعلى المقال، قبل النص، داخل النص 1، داخل النص 2 and بعد النص. You do not choose anything extra; the map marks these places. العمود الجانبي and آخر صفحة المقال show on the full page only.
+
+The panel never shows AdSense ads. Google's [program policies](https://support.google.com/adsense/answer/48182) forbid ads in a "floating box script" and in pop-ups, and do not say whether a panel like ours counts (checked 2 Jan 2027). With optAd360 the panel does not open: links load the full page.
+
 ## 3. What a place shows
 
 | Your ad is running | A network is on for this place | Visitors see |
@@ -92,6 +96,7 @@ Update the **سياسة الخصوصية** page. The ready text says the site ha
 - Saving an ad, a picture or the settings clears the whole public cache.
 - Pictures are stored in `campaigns` inside the media folder, so the media backup includes them.
 - Tests: `tests/unit/ads.test.ts`, `tests/unit/ads-slot-element.test.ts`, `tests/int/ads.test.ts`.
+- `inPanel` in `AD_POSITIONS` only drives the note on the admin map; the panel's places are in `@panel/(.)article/.../page.tsx`.
 - To add a place: a key in `AD_POSITIONS`, a row in `AD_PAGE_MAPS`, an `<AdSlot>` in the page and a migration.
 
 ## 7. Official sources (checked 29 Dec 2026)

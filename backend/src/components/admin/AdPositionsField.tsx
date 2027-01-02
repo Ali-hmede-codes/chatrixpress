@@ -11,6 +11,7 @@ import {
   isAdPositionKey,
   type AdMapRow,
   type AdPage,
+  type AdPosition,
   type AdPositionKey,
 } from '@/features/ads/lib/positions'
 import { takenPositions } from '@/features/ads/lib/slots'
@@ -80,7 +81,7 @@ export function AdPositionsField({ field, path, readOnly }: AdPositionsFieldProp
         </span>
       )
     }
-    const position = AD_POSITIONS[item.slot]
+    const position: AdPosition = AD_POSITIONS[item.slot]
     const isSelected = selected.includes(item.slot)
     const holder = taken[item.slot]
     return (
@@ -98,6 +99,7 @@ export function AdPositionsField({ field, path, readOnly }: AdPositionsFieldProp
           <strong>{position.label}</strong>
           <small>{position.hint}</small>
           {isOwnAd ? <small>المقاس المناسب: {position.bestSize}</small> : null}
+          {isOwnAd && position.inPanel ? <small>يظهر أيضًا في نافذة المقال السريعة</small> : null}
           {holder ? (
             <small className="cp-ad-map__holder">
               محجوز لإعلان «<bdi>{holder.name}</bdi>» حتى{' '}

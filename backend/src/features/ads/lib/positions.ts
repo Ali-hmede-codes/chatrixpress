@@ -16,6 +16,8 @@ export type AdPosition = {
   height: { desktop: number; mobile: number }
   /** `sizes` of the ad image: the widest it can be drawn. */
   imageSizes: string
+  /** Own ads here also show in the article panel (`@panel`), never network ads. */
+  inPanel?: true
 }
 
 /** Keeps "970×90" in that order inside Arabic text. */
@@ -69,6 +71,7 @@ export const AD_POSITIONS = {
     page: 'article',
     label: 'أعلى المقال',
     hint: 'قبل العنوان',
+    inPanel: true,
     bestSize: ltr('970×90'),
     height: { desktop: 90, mobile: 100 },
     imageSizes: WIDE,
@@ -77,6 +80,7 @@ export const AD_POSITIONS = {
     page: 'article',
     label: 'قبل النص',
     hint: 'بين الصورة ونص المقال',
+    inPanel: true,
     bestSize: ltr('728×90'),
     height: { desktop: 90, mobile: 100 },
     imageSizes: STORY,
@@ -85,6 +89,7 @@ export const AD_POSITIONS = {
     page: 'article',
     label: 'داخل النص 1',
     hint: 'بعد الفقرة الثالثة تقريبًا',
+    inPanel: true,
     bestSize: ltr('728×250'),
     height: { desktop: 280, mobile: 280 },
     imageSizes: STORY,
@@ -93,6 +98,7 @@ export const AD_POSITIONS = {
     page: 'article',
     label: 'داخل النص 2',
     hint: 'بعد الفقرة الثامنة، في المقالات الطويلة فقط',
+    inPanel: true,
     bestSize: ltr('728×250'),
     height: { desktop: 280, mobile: 280 },
     imageSizes: STORY,
@@ -101,6 +107,7 @@ export const AD_POSITIONS = {
     page: 'article',
     label: 'بعد النص',
     hint: 'مباشرة تحت نهاية المقال',
+    inPanel: true,
     bestSize: ltr('728×250'),
     height: { desktop: 280, mobile: 280 },
     imageSizes: STORY,
