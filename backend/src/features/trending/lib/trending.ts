@@ -15,9 +15,9 @@ export const TRENDING_AUTO_MIN = TRENDING_HOME_LIMIT + 8
 
 /** The first option is the default for new and existing sites. */
 export const TRENDING_MODE_OPTIONS = [
-  { value: 'mixed', label: 'يدوي ثم تلقائي: اختياراتك أولًا والباقي يكتمل وحده' },
-  { value: 'auto', label: 'تلقائي فقط: الموقع يختار وحده' },
-  { value: 'manual', label: 'يدوي فقط: اختياراتك وحدها' },
+  { value: 'mixed', label: 'اختياراتك أولًا والباقي تلقائي' },
+  { value: 'auto', label: 'تلقائي فقط' },
+  { value: 'manual', label: 'اختياراتك فقط' },
 ] as const
 
 export type TrendingMode = (typeof TRENDING_MODE_OPTIONS)[number]['value']

@@ -24,7 +24,7 @@ export const breakingFields: Field[] = [
     admin: {
       condition: adminOnlyCondition,
       description:
-        'إبراز الخبر بوسم «عاجل» في الرئيسية خلال نافذة العاجل.',
+        'يظهر عليه وسم «عاجل» في الصفحة الرئيسية لفترة محدودة بعد نشره.',
     },
   },
 ]

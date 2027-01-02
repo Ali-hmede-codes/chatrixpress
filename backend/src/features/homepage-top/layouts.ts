@@ -8,15 +8,15 @@ export const HOMEPAGE_TOP_LAYOUT_OPTIONS: Array<{
 }> = [
   {
     value: 'threeColumns',
-    label: 'ثلاثة أعمدة: الخبر الرئيسي و«على مدار الساعة» في الوسط والأخبار على الجانبين',
+    label: 'ثلاثة أعمدة',
   },
   {
     value: 'leadListCards',
-    label: 'الخبر الرئيسي + قائمة أخبار أخرى + بطاقات',
+    label: 'خبر رئيسي وبطاقات',
   },
   {
     value: 'classic',
-    label: 'الكلاسيكي: الخبر الرئيسي + شريط على مدار الساعة + أخبار أخرى',
+    label: 'كلاسيكي',
   },
 ]
 

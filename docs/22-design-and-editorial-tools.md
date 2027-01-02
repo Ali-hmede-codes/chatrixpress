@@ -45,7 +45,7 @@ The owner can pick custom primary and secondary colors (optional `#RRGGBB` overr
 - Header logo display: `header.logo` can be shown alone by disabling `header.showSiteName` (the site name remains the fallback when no logo exists). `header.logoAspectRatio` supports `original`, `1:1`, `4:3`, and `16:9`; the logo container uses that frame ratio, and the image uses `object-fit: contain` so the complete logo is visible without cropping or distortion (ADR-0029).
 - Header automatic categories: top-level categories appear from the Categories collection (maximum 8, remainder in **المزيد**), with recursive parent/child dropdowns on desktop and nested accordions on mobile. Header `showCategories`/`categoriesPosition` control the category group and each category's `navOrder` controls its position; manual links that duplicate category paths are hidden while automatic categories are enabled (ADR-0025).
 - Card style: CSS variables/surface treatment in `ArticleCard`; no per-preset component forks. `flat` is the default and now uses the borderless editorial treatment: no outer card box/border, 3:2 media with larger smooth corners, clamped titles/excerpts, and metadata anchored at the bottom. `bordered` and `elevated` remain available for boxed treatments.
-- Admin panel: separate from the public design presets. It is fixed to light mode (`admin.theme: 'light'`) with its own small token set in `src/app/(payload)/admin-theme.css`, branded logo/icon, a plain default login form with only the site-name wordmark, a site-name nav brand, and dashboard quick links. Admin branding follows `site-settings.siteName`; the API tab is hidden on every collection/global. Change admin styling in those files, not in public preset tokens.
+- Admin panel: separate from the public design presets. It is fixed to light mode (`admin.theme: 'light'`) with its own small token set in `src/app/(payload)/admin-theme.css`, branded logo/icon, a plain default login form with only the site-name wordmark, a site-name nav brand, and a dashboard that starts with buttons for adding content. Its structure is described in [ADR-0041](adr/0041-easy-admin.md). Admin branding follows `site-settings.siteName`; the API tab is hidden on every collection/global. Change admin styling in those files, not in public preset tokens.
 
 ### Fonts
 
@@ -167,17 +167,18 @@ The owner asked to bring back "على مدار الساعة", create breaking he
 
 ### 2.8 Automatic news brief (31 Dec 2026 owner request)
 
-**موجز الأخبار** gathers «عاجل» headlines by itself and shows them in a homepage timeline that readers swipe ([ADR-0038](adr/0038-automatic-news-brief.md)). Admin path: **الموقع → موجز الأخبار**. It is off until an admin turns it on.
+**موجز الأخبار** gathers «عاجل» headlines by itself and shows them in a homepage timeline that readers swipe ([ADR-0038](adr/0038-automatic-news-brief.md)). Admin path: **كل الإعدادات → موجز الأخبار**. It is off until an admin turns it on.
 
 | Setting | Meaning |
 | --- | --- |
-| تفعيل موجز الأخبار | Off: the section is hidden and no brief is built or sent. On: the first brief is built within minutes |
+| تفعيل موجز الأخبار | Off: the section is hidden and no brief is built or sent. On: the first brief is built at the next clock time |
 | كلمات الموجز | Words or phrases, up to 50. A headline needs one of them. Empty means every «عاجل» headline |
 | متى يُعدّ موجز جديد؟ | Every 1, 2, 3, 4 (default), 6, 8 or 12 hours, at fixed times counted from midnight in `SITE_TIMEZONE` |
 | أكبر عدد أخبار في الموجز | 1 to 20, default 10. Newest first; the rest move to the next brief |
 | مكان القسم | Top of the page, after the top stories (default), after trending, after a chosen category section, or after all sections |
 | إرسال إلى الربط الخارجي | Sends each new brief to the webhooks ([`25-webhooks.md`](25-webhooks.md)) |
 
+- **Saving the settings never builds or sends a brief.** New settings apply from the next clock time. A save in the few minutes between a clock time and its brief skips that brief, and its headlines move to the next one.
 - **تحديث الموجز الآن** builds a brief at once from headlines not used before. If there are none, nothing changes and nothing is sent.
 - **أخبار الموجز الحالي** lists the current headlines with **حذف من الموجز**. Editing or deleting a headline on the breaking news page does not change a brief that already has it.
 - Up to four headlines fit on a desktop screen. With more, or on a phone, part of the next one shows and arrow buttons appear.
@@ -186,7 +187,7 @@ The owner asked to bring back "على مدار الساعة", create breaking he
 
 ### 2.9 Stories (1 Jan 2027 owner request)
 
-**القصص** shows pictures with captions, or videos, like Instagram stories ([ADR-0039](adr/0039-stories.md)). Admin path: **القصص → إنشاء جديد**, for admins and authors.
+**القصص** shows pictures with captions, or videos, like Instagram stories ([ADR-0039](adr/0039-stories.md)). Admin path: **القصص → إضافة**, for admins and authors.
 
 | Field | Meaning |
 | --- | --- |

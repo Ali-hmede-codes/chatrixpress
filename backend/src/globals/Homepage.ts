@@ -1,6 +1,7 @@
-import type { GlobalAfterChangeHook, GlobalConfig } from 'payload'
+import type { Field, GlobalAfterChangeHook, GlobalConfig } from 'payload'
 
 import { adminOnly, anyone, hiddenFromAuthors } from '../access'
+import { choiceButtons, pictureChoices } from '../components/admin/field-components'
 import { purgeUrls } from '../lib/cloudflare'
 import { homepageTrendingFields } from '../features/trending/fields'
 import { HOMEPAGE_TOP_LAYOUT_OPTIONS } from '../features/homepage-top/layouts'
@@ -39,6 +40,198 @@ export const purgeHomepageAfterChange: GlobalAfterChangeHook = async ({
   return doc
 }
 
+const layoutIs =
+  (layout: string) =>
+  (_data: unknown, siblingData: unknown): boolean =>
+    normalizeHomepageSectionLayout((siblingData as { layout?: unknown } | undefined)?.layout) ===
+    layout
+
+const topFields: Field[] = [
+  {
+    name: 'topLayout',
+    type: 'select',
+    label: 'شكل أعلى الصفحة',
+    required: true,
+    defaultValue: 'threeColumns',
+    options: HOMEPAGE_TOP_LAYOUT_OPTIONS,
+    admin: {
+      components: { Field: pictureChoices('topLayout') },
+      description: 'الأخبار تُختار تلقائيًا من الأحدث.',
+    },
+  },
+  {
+    name: 'showStories',
+    type: 'checkbox',
+    label: 'إظهار القصص',
+    defaultValue: true,
+    admin: {
+      description: 'دوائر القصص أعلى الصفحة. تختفي وحدها إن لم توجد قصة حالية.',
+    },
+  },
+]
+
+const sectionFields: Field[] = [
+  {
+    name: 'category',
+    type: 'relationship',
+    relationTo: 'categories',
+    required: true,
+    label: 'التصنيف',
+    admin: { allowCreate: false, allowEdit: false },
+  },
+  {
+    name: 'visible',
+    type: 'checkbox',
+    label: 'إظهار القسم للقرّاء',
+    defaultValue: true,
+    // The eye button in the row's title changes it.
+    admin: { hidden: true },
+  },
+  {
+    name: 'layout',
+    type: 'select',
+    label: 'شكل القسم',
+    required: true,
+    defaultValue: 'cards',
+    options: HOMEPAGE_SECTION_LAYOUT_OPTIONS,
+    admin: {
+      components: { Field: pictureChoices('sectionLayout') },
+    },
+  },
+  {
+    name: 'limit',
+    type: 'number',
+    label: 'عدد المقالات',
+    required: true,
+    defaultValue: 4,
+    min: 2,
+    max: 8,
+    admin: {
+      condition: layoutIs('cards'),
+      description: 'من 2 إلى 8.',
+    },
+  },
+  {
+    name: 'showSubcategories',
+    type: 'checkbox',
+    label: 'إظهار التصنيفات الفرعية',
+    defaultValue: true,
+    admin: {
+      description: 'أزرار تحت عنوان القسم، تعرض مقالات كل تصنيف فرعي في مكانها.',
+    },
+  },
+  {
+    name: 'sideCategoryOne',
+    type: 'relationship',
+    relationTo: 'categories',
+    label: 'القسم الجانبي الأول (اختياري)',
+    admin: {
+      condition: layoutIs('pressPanels'),
+      allowCreate: false,
+      allowEdit: false,
+      description: 'اتركه فارغًا ليُختار تلقائيًا.',
+    },
+  },
+  {
+    name: 'sideCategoryTwo',
+    type: 'relationship',
+    relationTo: 'categories',
+    label: 'القسم الجانبي الثاني (اختياري)',
+    admin: {
+      condition: layoutIs('pressPanels'),
+      allowCreate: false,
+      allowEdit: false,
+      description: 'اتركه فارغًا ليُختار تلقائيًا.',
+    },
+  },
+]
+
+const categoryFields: Field[] = [
+  {
+    name: 'sections',
+    type: 'array',
+    label: 'الأقسام بترتيب ظهورها',
+    labels: {
+      singular: 'قسم',
+      plural: 'أقسام',
+    },
+    admin: {
+      initCollapsed: true,
+      components: {
+        Field: {
+          path: '@/components/admin/HomepageSections',
+          exportName: 'HomepageSectionsField',
+        },
+        RowLabel: {
+          path: '@/components/admin/HomepageSections',
+          exportName: 'HomepageSectionRowLabel',
+        },
+      },
+    },
+    fields: sectionFields,
+  },
+  {
+    name: 'autoAddSections',
+    type: 'checkbox',
+    label: 'إضافة التصنيفات الجديدة تلقائيًا',
+    defaultValue: true,
+    admin: {
+      description: 'كل تصنيف رئيسي جديد يصبح قسمًا هنا. القسم الذي تحذفه لا يعود وحده.',
+    },
+  },
+  {
+    // Kept by the server when a section is removed or added back.
+    name: 'excludedSectionCategories',
+    type: 'relationship',
+    relationTo: 'categories',
+    hasMany: true,
+    label: 'تصنيفات محذوفة من الصفحة الرئيسية',
+    admin: { hidden: true },
+  },
+]
+
+const barFields: Field[] = [
+  {
+    name: 'showBreaking',
+    type: 'checkbox',
+    label: 'إظهار الأخبار العاجلة في الشريطين',
+    defaultValue: true,
+    admin: {
+      description: 'مع وسم «عاجل».',
+    },
+  },
+  {
+    type: 'collapsible',
+    label: 'الشريط المتحرك «آخر الأخبار»',
+    fields: [
+      {
+        name: 'topBarEnabled',
+        type: 'checkbox',
+        label: 'إظهار الشريط',
+        defaultValue: true,
+      },
+      {
+        name: 'topBarSource',
+        type: 'select',
+        label: 'ماذا يعرض؟',
+        required: true,
+        defaultValue: 'both',
+        options: HOMEPAGE_TICKER_SOURCE_OPTIONS,
+        admin: {
+          condition: (data) => data?.topBarEnabled !== false,
+          components: { Field: choiceButtons },
+        },
+      },
+    ],
+  },
+  {
+    type: 'collapsible',
+    label: 'قائمة «على مدار الساعة»',
+    fields: tickerSettingsFields,
+  },
+]
+
+/** The page from top to bottom, one tab per part (ADR-0041). */
 export const Homepage: GlobalConfig = {
   slug: 'homepage',
   label: 'الصفحة الرئيسية',
@@ -46,8 +239,6 @@ export const Homepage: GlobalConfig = {
     hideAPIURL: true,
     hidden: hiddenFromAuthors,
     group: 'المحتوى',
-    description:
-      'اختر تصميم أعلى الصفحة وأقسام التصنيفات. تُضاف التصنيفات الرئيسية تلقائيًا ويمكنك تعديل تصميمها وترتيبها أو حذفها.',
   },
   access: {
     read: anyone,
@@ -60,192 +251,13 @@ export const Homepage: GlobalConfig = {
   },
   fields: [
     {
-      name: 'showBreaking',
-      type: 'checkbox',
-      label: 'تفعيل الأخبار العاجلة ووسم «عاجل» في الشريطين',
-      defaultValue: true,
-      admin: {
-        description:
-          'يُظهر الأخبار العاجلة ووسم «عاجل» في شريطي آخر الأخبار وعلى مدار الساعة حسب مصدر كل شريط.',
-      },
-    },
-    {
-      name: 'showStories',
-      type: 'checkbox',
-      label: 'إظهار القصص أعلى الصفحة',
-      defaultValue: true,
-      admin: {
-        description: 'دوائر القصص. تختفي وحدها إن لم توجد قصة حالية، وتبقى صفحة القصص متاحة.',
-      },
-    },
-    {
-      type: 'collapsible',
-      label: 'شريط «آخر الأخبار» العلوي',
-      fields: [
-        {
-          name: 'topBarEnabled',
-          type: 'checkbox',
-          label: 'إظهار الشريط في الصفحة الرئيسية',
-          defaultValue: true,
-          admin: {
-            description: 'أوقفه لإخفاء الشريط المتحرك أعلى الصفحة. لا يؤثر على شريط «على مدار الساعة».',
-          },
-        },
-        {
-          name: 'topBarSource',
-          type: 'select',
-          label: 'مصدر الأخبار',
-          required: true,
-          defaultValue: 'both',
-          options: HOMEPAGE_TICKER_SOURCE_OPTIONS,
-          admin: {
-            condition: (data) => data?.topBarEnabled !== false,
-            description:
-              'اختر ما يظهر في الشريط: الأخبار العاجلة من تبويب الأخبار العاجلة، أو آخر المقالات المنشورة، أو الاثنين معًا.',
-          },
-        },
+      type: 'tabs',
+      tabs: [
+        { label: 'الأقسام', fields: categoryFields },
+        { label: 'أعلى الصفحة', fields: topFields },
+        { label: 'شريط الأخبار', fields: barFields },
+        { label: 'رائج الآن', fields: homepageTrendingFields },
       ],
-    },
-    {
-      type: 'collapsible',
-      label: 'شريط «على مدار الساعة»',
-      fields: tickerSettingsFields,
-    },
-    {
-      name: 'topLayout',
-      type: 'select',
-      label: 'تصميم أعلى الصفحة',
-      required: true,
-      defaultValue: 'threeColumns',
-      options: HOMEPAGE_TOP_LAYOUT_OPTIONS,
-      admin: {
-        description: 'اختر شكل أعلى الصفحة. الخبر الرئيسي والأخبار الجانبية تلقائية دائمًا.',
-      },
-    },
-    {
-      type: 'collapsible',
-      label: 'رائج الآن',
-      admin: {
-        initCollapsed: true,
-        description: 'اختر بين التعبئة التلقائية والاختيار اليدوي، وثبّت المقالات التي تريدها أولًا.',
-      },
-      fields: homepageTrendingFields,
-    },
-    {
-      name: 'autoAddSections',
-      type: 'checkbox',
-      label: 'إضافة أقسام التصنيفات تلقائيًا',
-      defaultValue: true,
-      admin: {
-        description:
-          'عند التفعيل تُضاف التصنيفات الرئيسية تلقائيًا (حتى 8) بترتيبها في الترويسة. احذف أي صف لاستبعاد قسمه، ويمكنك إعادته من القائمة أدناه.',
-      },
-    },
-    {
-      name: 'sections',
-      type: 'array',
-      label: 'أقسام التصنيفات',
-      labels: {
-        singular: 'قسم',
-        plural: 'أقسام',
-      },
-      admin: {
-        initCollapsed: true,
-        description:
-          'حتى 8 أقسام. الترتيب هنا هو ترتيب الظهور. التصنيفات الرئيسية تُضاف تلقائيًا، ويمكنك تغيير تصميم أي قسم أو ترتيبه أو حذفه.',
-        components: {
-          RowLabel: {
-            path: '@/components/admin/AdminRowLabels',
-            exportName: 'HomepageSectionRowLabel',
-          },
-        },
-      },
-      fields: [
-        {
-          name: 'category',
-          type: 'relationship',
-          relationTo: 'categories',
-          required: true,
-          label: 'التصنيف',
-          admin: {
-            description: 'اختر تصنيف القسم. يمكن اختيار تصنيف رئيسي أو فرعي.',
-          },
-        },
-        {
-          name: 'layout',
-          type: 'select',
-          label: 'تصميم القسم',
-          required: true,
-          defaultValue: 'cards',
-          options: HOMEPAGE_SECTION_LAYOUT_OPTIONS,
-          admin: {
-            description: 'اختر شكل القسم. عدد المقالات يتحدد تلقائيًا حسب التصميم.',
-          },
-        },
-        {
-          name: 'limit',
-          type: 'number',
-          label: 'عدد المقالات',
-          required: true,
-          defaultValue: 4,
-          min: 2,
-          max: 8,
-          admin: {
-            condition: (_data, siblingData) =>
-              normalizeHomepageSectionLayout(
-                (siblingData as { layout?: unknown } | undefined)?.layout,
-              ) === 'cards',
-            description: 'عدد المقالات في تصميم البطاقات (من 2 إلى 8).',
-          },
-        },
-        {
-          name: 'showSubcategories',
-          type: 'checkbox',
-          label: 'إظهار التصنيفات الفرعية',
-          defaultValue: true,
-          admin: {
-            description: 'إظهار أزرار التصنيفات الفرعية تحت عنوان القسم. الضغط على أحدها يعرض مقالاته في مكانه دون مغادرة الصفحة الرئيسية.',
-          },
-        },
-        {
-          name: 'sideCategoryOne',
-          type: 'relationship',
-          relationTo: 'categories',
-          label: 'القسم الجانبي الأول (يمين)',
-          admin: {
-            condition: (_data, siblingData) =>
-              normalizeHomepageSectionLayout(
-                (siblingData as { layout?: unknown } | undefined)?.layout,
-              ) === 'pressPanels',
-            description: 'اختياري للتصميم 3. اتركه فارغًا للاختيار التلقائي.',
-          },
-        },
-        {
-          name: 'sideCategoryTwo',
-          type: 'relationship',
-          relationTo: 'categories',
-          label: 'القسم الجانبي الثاني (يسار)',
-          admin: {
-            condition: (_data, siblingData) =>
-              normalizeHomepageSectionLayout(
-                (siblingData as { layout?: unknown } | undefined)?.layout,
-              ) === 'pressPanels',
-            description: 'اختياري للتصميم 3. اتركه فارغًا للاختيار التلقائي.',
-          },
-        },
-      ],
-    },
-    {
-      name: 'excludedSectionCategories',
-      type: 'relationship',
-      relationTo: 'categories',
-      hasMany: true,
-      label: 'تصنيفات مستبعدة من الصفحة الرئيسية',
-      admin: {
-        condition: (data) => data?.autoAddSections !== false,
-        description:
-          'تتحدث تلقائيًا عند حذف صف قسم. احذف تصنيفًا من هنا لإعادته إلى الصفحة الرئيسية، أو أضفه هنا لإخفائه منها.',
-      },
     },
   ],
 }

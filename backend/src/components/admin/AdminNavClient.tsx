@@ -18,6 +18,8 @@ import { usePathname } from 'next/navigation'
 import { useNav } from '@payloadcms/ui'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 
+import { isSettingsPath, SETTINGS_HREF } from './settings-links'
+
 export type AdminNavRole = 'admin' | 'author'
 
 export type AdminNavLink = {
@@ -84,7 +86,8 @@ function isActivePath(pathname: string, href: string): boolean {
  * Admin navigation for every screen size (see admin-shell.css):
  * - 1024px and up: a sidebar that is always visible and can shrink to icons;
  * - below 1024px: the same menu as a drawer;
- * - below 768px: plus a bottom tab bar with the daily destinations.
+ * - below 768px: a sheet of large buttons, plus a bottom tab bar with the daily
+ *   destinations.
  */
 export function AdminNavClient({
   brandName,
@@ -131,6 +134,14 @@ export function AdminNavClient({
   const closeDrawer = () => {
     if (window.matchMedia('(max-width: 1023px)').matches) setNavOpen(false)
   }
+
+  // A settings screen with no entry of its own lights up «كل الإعدادات».
+  const hasOwnEntry = groups.some((group) =>
+    group.links.some((link) => link.href !== '/admin' && isActivePath(pathname, link.href)),
+  )
+  const isCurrent = (href: string) =>
+    isActivePath(pathname, href) ||
+    (href === SETTINGS_HREF && !hasOwnEntry && isSettingsPath(pathname))
 
   const isCreating = isActivePath(pathname, CREATE_HREF)
   const tabs =
@@ -197,7 +208,7 @@ export function AdminNavClient({
             <div className="cp-nav__group" key={`${group.label || 'main'}-${groupIndex}`}>
               {group.label ? <p className="cp-nav__group-label">{group.label}</p> : null}
               {group.links.map((link) => {
-                const active = isActivePath(pathname, link.href)
+                const active = isCurrent(link.href)
                 return (
                   <Link
                     key={link.href}

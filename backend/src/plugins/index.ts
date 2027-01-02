@@ -3,7 +3,7 @@ import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
 import { redirectsPlugin } from '@payloadcms/plugin-redirects'
 import { searchPlugin } from '@payloadcms/plugin-search'
 import { seoPlugin } from '@payloadcms/plugin-seo'
-import type { Field } from 'payload'
+import type { Field, Plugin } from 'payload'
 
 import { adminOnly, anyone, hiddenFromAuthors, isAdminUser, redirectsRead } from '../access'
 import {
@@ -18,6 +18,21 @@ import {
   validateRedirect,
 } from '../hooks/redirects'
 import { absoluteUrl, articlePath, getServerUrl, pagePath } from '../lib/urls'
+
+const SEO_TAB_LABEL = 'في Google'
+
+/** The SEO plugin always calls its tab «SEO»; give it a name editors know. */
+const nameSeoTab: Plugin = (config) => ({
+  ...config,
+  collections: config.collections?.map((collection) => {
+    const [first, ...rest] = collection.fields
+    if (first?.type !== 'tabs' || !first.tabs.some((tab) => tab.label === 'SEO')) return collection
+    const tabs = first.tabs.map((tab) =>
+      tab.label === 'SEO' ? { ...tab, label: SEO_TAB_LABEL } : tab,
+    )
+    return { ...collection, fields: [{ ...first, tabs }, ...rest] }
+  }),
+})
 
 /** Arabic labels/help for the Payload SEO plugin's `meta` group fields. */
 function localizeSeoFields({ defaultFields }: { defaultFields: Field[] }): Field[] {
@@ -444,4 +459,5 @@ export const plugins = [
       return absoluteUrl(path, base)
     },
   }),
+  nameSeoTab,
 ]

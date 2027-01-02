@@ -8,6 +8,8 @@ import {
   articlesUpdate,
   staffOnly,
 } from '../access'
+import { ARTICLE_STEPS } from '../components/admin/article-steps'
+import { choiceButtons } from '../components/admin/field-components'
 import { breakingFields } from '../features/breaking/fields'
 import { articleTagsField } from '../features/tags/fields/articleTags'
 import { trendingFields } from '../features/trending/fields'
@@ -55,12 +57,22 @@ const textLimit = (name: LimitedArticleField) => ({
   ],
 })
 
-/**
- * The fields an editor actually needs. Everything else (slug, dates, editorial
- * flags, SEO) lives in the collapsed-by-tab sections or is automatic. This is
- * the owner-requested simplified article form (ADR-0010).
+/** A piece of the editor that stores nothing. */
+const editorPart = (name: string, file: string, exportName: string): Field => ({
+  name,
+  type: 'ui',
+  admin: {
+    components: { Field: { path: `@/components/admin/${file}`, exportName } },
+    disableBulkEdit: true,
+    disableListColumn: true,
+  },
+})
+
+/*
+ * The form is four short steps (ADR-0041): write, picture, category, publish.
+ * They are unnamed tabs, so field paths and the database stay as they were.
  */
-const articleContentFields: Field[] = [
+const writeStepFields: Field[] = [
   {
     name: 'title',
     type: 'text',
@@ -78,133 +90,95 @@ const articleContentFields: Field[] = [
     },
     admin: {
       components: textLimit('title'),
-      description: 'عنوان الخبر الرئيسي. يمكن حفظ المسودة بدونه.',
-    },
-  },
-  {
-    name: 'excerpt',
-    type: 'textarea',
-    label: 'الملخص',
-    admin: {
-      components: textLimit('excerpt'),
-      description:
-        'اختياري: يظهر في البطاقات ووصفًا لمحركات البحث. إن تُرك فارغًا يُكتب تلقائيًا من أول نص المقال.',
+      placeholder: 'اكتب عنوان الخبر',
     },
   },
   {
     name: 'content',
     type: 'richText',
     label: 'نص المقال',
-    admin: {
-      description:
-        'نص المقال. استخدم الشريط العلوي أو اكتب / لإدراج عناوين وصور وفيديو. مطلوب عند النشر.',
-    },
   },
+  editorPart('editorStats', 'ArticleEditorStats', 'ArticleEditorStats'),
   {
-    name: 'editorStats',
-    type: 'ui',
+    name: 'excerpt',
+    type: 'textarea',
+    label: 'الملخص (اختياري)',
     admin: {
-      components: {
-        Field: {
-          path: '@/components/admin/ArticleEditorStats',
-          exportName: 'ArticleEditorStats',
-        },
-      },
-      disableBulkEdit: true,
-      disableListColumn: true,
+      components: textLimit('excerpt'),
+      description: 'يظهر تحت العنوان في البطاقات. إن تركته فارغًا نكتبه من أول المقال.',
     },
   },
 ]
 
-/**
- * What an article needs before publishing, shown beside the text (below it on
- * phones). `position: 'sidebar'` only works for top-level fields, and moving
- * them out of the unnamed tab changes neither their data path nor the schema.
- */
-const articleSidebarFields: Field[] = [
+const mediaStepFields: Field[] = [
   {
     name: 'coverImage',
     type: 'upload',
     relationTo: 'media',
     label: 'صورة الغلاف',
+    // Required by validateArticlePublish. `required: true` would also refuse drafts.
     admin: {
-      position: 'sidebar',
-      description: 'الصورة الرئيسية للمقال. مطلوبة قبل النشر؛ يمكن رفعها مباشرة من هنا.',
-    },
-  },
-  {
-    name: 'category',
-    type: 'relationship',
-    relationTo: 'categories',
-    label: 'التصنيف الرئيسي',
-    index: true,
-    admin: {
-      position: 'sidebar',
-      description: 'تصنيف واحد رئيسي للمقال. مطلوب عند النشر.',
-    },
-  },
-  {
-    ...articleTagsField,
-    admin: { ...articleTagsField.admin, position: 'sidebar' },
-  } as Field,
-  {
-    name: 'videoFile',
-    type: 'upload',
-    relationTo: 'videos',
-    label: 'فيديو (رفع مباشر)',
-    admin: {
-      position: 'sidebar',
-      description: `اختياري: ارفع فيديو MP4 أو WebM أو Ogg حتى ${VIDEO_MAX_UPLOAD_MB} ميغابايت ليظهر مشغّله في أعلى المقال.`,
-    },
-  },
-]
-
-/** Options most editors rarely change, kept out of the main writing flow. */
-const articleAdvancedFields: Field[] = [
-  {
-    name: 'slug',
-    type: 'text',
-    label: 'الرابط المختصر (slug)',
-    index: true,
-    hooks: {
-      // Emptying the copied slug lets validateArticleSlug regenerate it from
-      // the duplicated title (beforeValidate on create).
-      beforeDuplicate: [() => ''],
-    },
-    admin: {
-      components: textLimit('slug'),
-      description:
-        'يُنشأ تلقائيًا من العنوان عند تركه فارغًا. الرابط النهائي /article/{id}/{slug}.',
+      components: {
+        Field: { path: '@/components/admin/CoverImageField', exportName: 'CoverImageField' },
+      },
+      description: 'صورة JPG أو PNG أو WebP أو AVIF، وليست فيديو. لا يُنشر المقال بدونها.',
     },
   },
   {
     name: 'coverCaption',
     type: 'text',
-    label: 'تعليق صورة الغلاف',
-    admin: {
-      components: textLimit('coverCaption'),
-      description: 'اختياري: يظهر أسفل صورة الغلاف.',
-    },
+    label: 'تعليق تحت الصورة (اختياري)',
+    admin: { components: textLimit('coverCaption') },
   },
   {
-    name: 'videoUrl',
-    type: 'text',
-    label: 'رابط الفيديو',
-    admin: {
-      components: textLimit('videoUrl'),
-      description:
-        'اختياري: رابط HTTPS من YouTube أو Vimeo أو ملف MP4/WebM/Ogg مباشر. يُستخدم إن لم يُرفع فيديو.',
-    },
+    type: 'collapsible',
+    label: 'إضافة فيديو (اختياري)',
+    admin: { initCollapsed: true },
+    fields: [
+      {
+        name: 'videoFile',
+        type: 'upload',
+        relationTo: 'videos',
+        label: 'ملف فيديو من جهازك',
+        admin: {
+          description: `MP4 أو WebM أو Ogg حتى ${VIDEO_MAX_UPLOAD_MB} ميغابايت. يظهر في أعلى المقال.`,
+        },
+      },
+      {
+        name: 'videoUrl',
+        type: 'text',
+        label: 'أو رابط فيديو',
+        admin: {
+          components: textLimit('videoUrl'),
+          description:
+            'رابط HTTPS من YouTube أو Vimeo أو ملف MP4/WebM/Ogg مباشر. يُستخدم إن لم ترفع ملفًا.',
+        },
+      },
+      {
+        name: 'videoTitle',
+        type: 'text',
+        label: 'عنوان الفيديو (اختياري)',
+        admin: { components: textLimit('videoTitle') },
+      },
+    ],
   },
+]
+
+const categoryStepFields: Field[] = [
   {
-    name: 'videoTitle',
-    type: 'text',
-    label: 'عنوان الفيديو',
+    name: 'category',
+    type: 'relationship',
+    relationTo: 'categories',
+    label: 'التصنيف',
+    index: true,
     admin: {
-      components: textLimit('videoTitle'),
-      description: 'اختياري: يظهر كعنوان للمشغّل.',
+      components: {
+        Field: { path: '@/components/admin/CategoryPicker', exportName: 'CategoryPicker' },
+      },
+      description: 'اضغط على القسم الذي يظهر فيه المقال. لا يُنشر المقال بدونه.',
     },
   },
+  articleTagsField as Field,
   {
     name: 'articleType',
     type: 'select',
@@ -217,31 +191,20 @@ const articleAdvancedFields: Field[] = [
       { label: 'مقابلة', value: 'interview' },
     ],
     admin: {
-      description: 'نوع تحريري يحدد شارة النوع ونوع البيانات المنظمة. الافتراضي خبر.',
+      components: { Field: choiceButtons },
+      description: 'التحليل والرأي والمقابلة تظهر عليها شارة بنوعها.',
     },
   },
-  {
-    name: 'publishedAt',
-    type: 'date',
-    label: 'تاريخ النشر',
-    index: true,
-    access: adminWriteAccess,
-    hooks: {
-      // Duplicate-as-draft must not inherit the original publication date.
-      beforeDuplicate: [() => null],
-    },
-    admin: {
-      date: {
-        pickerAppearance: 'dayAndTime',
-      },
-      condition: adminOnlyCondition,
-      description: 'يُضبط تلقائيًا عند أول نشر. عدّله لتأريخ خبر قديم.',
-    },
-  },
+]
+
+/** Publishing, where the article is promoted, and the options few editors touch. */
+const publishStepFields: Field[] = [
+  editorPart('review', 'ArticleSteps', 'ArticleReview'),
+  ...(breakingFields as Field[]),
   {
     name: 'featured',
     type: 'checkbox',
-    label: 'مميز',
+    label: 'خبر مميز',
     defaultValue: false,
     index: true,
     access: adminWriteAccess,
@@ -251,11 +214,50 @@ const articleAdvancedFields: Field[] = [
     },
     admin: {
       condition: adminOnlyCondition,
-      description: 'اختيار تحريري: يرشّح المقال للخبر الرئيسي في الرئيسية.',
+      description: 'يعطيه أولوية في البحث وفي «رائج الآن».',
     },
   },
-  ...(breakingFields as Field[]),
   ...(trendingFields as Field[]),
+  {
+    type: 'collapsible',
+    label: 'الرابط وتاريخ النشر',
+    admin: { initCollapsed: true },
+    fields: [
+      {
+        name: 'slug',
+        type: 'text',
+        label: 'الرابط المختصر',
+        index: true,
+        hooks: {
+          // Emptying the copied slug lets validateArticleSlug regenerate it from
+          // the duplicated title (beforeValidate on create).
+          beforeDuplicate: [() => ''],
+        },
+        admin: {
+          components: textLimit('slug'),
+          description: 'يُكتب تلقائيًا من العنوان إن تركته فارغًا.',
+        },
+      },
+      {
+        name: 'publishedAt',
+        type: 'date',
+        label: 'تاريخ النشر',
+        index: true,
+        access: adminWriteAccess,
+        hooks: {
+          // Duplicate-as-draft must not inherit the original publication date.
+          beforeDuplicate: [() => null],
+        },
+        admin: {
+          date: {
+            pickerAppearance: 'dayAndTime',
+          },
+          condition: adminOnlyCondition,
+          description: 'يُسجَّل تلقائيًا عند أول نشر. غيّره فقط لخبر قديم.',
+        },
+      },
+    ],
+  },
 ]
 
 /**
@@ -299,15 +301,15 @@ const articleHiddenFields: Field[] = [
   ...(relatedArticlesFields as Field[]),
 ]
 
+const stepFields = [writeStepFields, mediaStepFields, categoryStepFields, publishStepFields]
+
 const articleFields: Field[] = [
+  // Must stay first: ARTICLE_TABS_PATH points here, and the SEO plugin adds its tab to it.
   {
     type: 'tabs',
-    tabs: [
-      { label: 'المقال', fields: articleContentFields },
-      { label: 'خيارات متقدمة', fields: articleAdvancedFields },
-    ],
+    tabs: stepFields.map((fields, index) => ({ label: ARTICLE_STEPS[index], fields })),
   },
-  ...articleSidebarFields,
+  editorPart('stepBar', 'ArticleSteps', 'ArticleStepBar'),
   ...articleHiddenFields,
 ]
 
@@ -329,6 +331,10 @@ export const Articles: CollectionConfig = {
           path: '@/components/admin/ArticleStatusTabs',
           exportName: 'ArticleStatusTabs',
         },
+        {
+          path: '@/components/admin/ArticleGallery',
+          exportName: 'ArticleGallery',
+        },
       ],
     },
     preview: (doc) => {
@@ -341,8 +347,6 @@ export const Articles: CollectionConfig = {
         }),
       )
     },
-    description:
-      'اكتب العنوان والنص، ثم أضف صورة الغلاف والتصنيف. الرابط والكاتب والتاريخ وSEO تُضبط تلقائيًا.',
   },
   access: {
     read: articlesRead,

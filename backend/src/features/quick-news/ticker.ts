@@ -9,14 +9,14 @@ export const TICKER_LIMIT_MAX = 12
 export const TICKER_LIMIT_DEFAULT = 8
 
 export const TICKER_STYLE_OPTIONS = [
-  { value: 'timeline', label: 'خط زمني: نقاط على خط بجانب الأخبار' },
-  { value: 'box', label: 'صندوق: إطار وعنوان بخلفية ملوّنة' },
-  { value: 'simple', label: 'بسيط: قائمة بفواصل خفيفة' },
+  { value: 'timeline', label: 'خط زمني' },
+  { value: 'box', label: 'صندوق ملوّن' },
+  { value: 'simple', label: 'قائمة بسيطة' },
 ] as const
 
 export const TICKER_ORDER_OPTIONS = [
-  { value: 'breakingFirst', label: 'الأخبار العاجلة أولًا، ثم الباقي' },
-  { value: 'newestFirst', label: 'الأحدث أولًا حسب الوقت' },
+  { value: 'breakingFirst', label: 'العاجلة أولًا' },
+  { value: 'newestFirst', label: 'الأحدث أولًا' },
 ] as const
 
 export type TickerStyle = (typeof TICKER_STYLE_OPTIONS)[number]['value']

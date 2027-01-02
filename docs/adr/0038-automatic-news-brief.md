@@ -15,7 +15,7 @@ Headlines are deleted 24 hours after they are added, and editors can change or d
 1. **A brief is a saved copy.** Settings are the `news-brief` global. Each brief is a row in the server-written `news-briefs` collection with its own copy of the headlines, so it never changes when a headline is edited, deleted or expires.
 2. **Only «عاجل» rows** of the breaking news page. Normal headlines and articles never enter.
 3. **Words:** one match is enough, and an empty list means every «عاجل» headline. Matching ignores hamza, ة/ه and diacritics and compares whole words, allowing joined letters (و، ف، ب، ك، ل، ال) and, for words of 4 or more letters, common endings. «لبنان» finds «ولبنان» and «اللبنانية».
-4. **Fixed clock times** in the site time zone: every 4 hours means 00:00, 04:00 and so on. The choices are 1, 2, 3, 4, 6, 8 and 12 hours.
+4. **Fixed clock times** in the site time zone: every 4 hours means 00:00, 04:00 and so on. The choices are 1, 2, 3, 4, 6, 8 and 12 hours. Saving the settings uses up the current period, so a save never builds or sends a brief (owner request, 2 Jan 2027). Before this, a new interval made the last brief look old and one was sent within minutes of the save.
 5. **"New" means not used in an earlier brief**, tracked by headline id and not by time. Headlines over the item limit move to the next brief, and one switched to «عاجل» later is still found.
 6. **Nothing new:** the last brief stays on the site and nothing is sent.
 7. **Refresh now** follows the same rules. It counts as the brief of the current period, so the next automatic one comes at the next clock time.
@@ -36,6 +36,7 @@ Headlines are deleted 24 hours after they are added, and editors can change or d
 
 - Migration `20261231_113448_add_news_brief` adds the settings and brief tables, one webhook switch, one webhook event and one job type. Existing data is unchanged.
 - The job runs every 5 minutes, so a brief appears up to about 5 minutes after its clock time. After downtime it is built on the next run.
+- A save between a clock time and its brief (up to about 5 minutes) skips that brief. Its headlines move to the next one.
 - Editing or deleting a headline does not correct a brief that already has it. Use **حذف من الموجز**. A webhook message already sent cannot be recalled.
 - Word matching is a rule, not language understanding. Unusual forms need their own word in the list.
 - Rows older than 30 days are deleted, except the brief on the site.

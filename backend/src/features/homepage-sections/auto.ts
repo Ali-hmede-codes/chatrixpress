@@ -6,8 +6,10 @@ import type {
 
 import { parentIdOf, type CategoryNode } from '../../lib/categories'
 import { sortCategoriesForNav } from '../../lib/header-nav'
+import { MAX_HOMEPAGE_SECTIONS } from './limits'
 
-export const MAX_HOMEPAGE_SECTIONS = 8
+export { MAX_HOMEPAGE_SECTIONS }
+
 export const AUTO_HOMEPAGE_SECTION_ID_PREFIX = 'auto-homepage-section-'
 
 type UnknownRecord = Record<string, unknown>
@@ -60,6 +62,7 @@ export function createAutoHomepageSection(category: CategoryNode): UnknownRecord
   return {
     id: `${AUTO_HOMEPAGE_SECTION_ID_PREFIX}${String(category.id)}`,
     category: category.id,
+    visible: true,
     layout: 'cards',
     limit: 4,
     showSubcategories: true,

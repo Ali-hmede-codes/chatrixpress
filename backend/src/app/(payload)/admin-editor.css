@@ -75,6 +75,12 @@
     --btn-padding-inline-start: 12px;
     --btn-padding-inline-end: 12px;
   }
+
+  /* Settings have one button: make it easy to hit. */
+  [class*="global-edit--"] .doc-controls__controls > .form-submit:only-child,
+  [class*="global-edit--"] .doc-controls__controls > .form-submit:only-child .btn {
+    width: 100%;
+  }
 }
 
 @media (max-width: 374px) {
@@ -88,6 +94,11 @@
     --btn-padding-inline-end: 8px;
     font-size: 13px;
   }
+}
+
+/* A new item has no name yet; the breadcrumb says what is being added. */
+.template-default__wrap:has(.collection-edit:not(.collection-edit--is-editing)) .doc-header {
+  display: none;
 }
 
 /* A lone "edit" tab leads nowhere. */
@@ -217,6 +228,7 @@
   border: 1px solid var(--admin-line);
   border-radius: var(--admin-radius-l);
   background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-card);
 }
 
 .document-fields__fields:empty {
@@ -311,6 +323,578 @@
 .tabs-field__tab-button--active::after {
   background: var(--admin-primary);
   opacity: 1;
+}
+
+@media (max-width: 768px) {
+  /* Settings tabs scroll sideways as one row of pills. */
+  .tabs-field:not(:has(~ .cp-stepbar)) > .tabs-field__tabs-wrap {
+    margin: -4px -16px 18px;
+    border: 0;
+    scrollbar-width: none;
+  }
+
+  .tabs-field:not(:has(~ .cp-stepbar)) > .tabs-field__tabs-wrap .tabs-field__tabs {
+    gap: 8px;
+    padding: 0 16px;
+  }
+
+  .tabs-field:not(:has(~ .cp-stepbar)) > .tabs-field__tabs-wrap .tabs-field__tab-button {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: var(--color-base-100);
+  }
+
+  .tabs-field:not(:has(~ .cp-stepbar)) > .tabs-field__tabs-wrap .tabs-field__tab-button::after {
+    display: none;
+  }
+
+  .tabs-field:not(:has(~ .cp-stepbar)) > .tabs-field__tabs-wrap .tabs-field__tab-button--active {
+    background: var(--admin-primary);
+    color: #fff;
+  }
+}
+
+/* ---------- Article steps ---------- */
+
+/* An article's tabs are the ones followed by its step bar. */
+
+.tabs-field:has(~ .cp-stepbar) {
+  scroll-margin-top: calc(var(--doc-controls-height) + 24px);
+}
+
+.tabs-field:has(~ .cp-stepbar) > .tabs-field__tabs-wrap {
+  margin: 0 0 24px;
+  border: 0;
+}
+
+.tabs-field:has(~ .cp-stepbar) > .tabs-field__tabs-wrap .tabs-field__tabs {
+  display: flex;
+  gap: 0;
+  counter-reset: cp-step;
+}
+
+.tabs-field:has(~ .cp-stepbar) > .tabs-field__tabs-wrap .tabs-field__tab-button {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0 0;
+  font-size: 14px;
+  counter-increment: cp-step;
+}
+
+.tabs-field:has(~ .cp-stepbar) > .tabs-field__tabs-wrap .tabs-field__tab-button::before {
+  content: counter(cp-step);
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 2px solid var(--admin-line-strong);
+  border-radius: 50%;
+  background: var(--admin-surface);
+  color: var(--admin-muted);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* The line joining a step to the one before it. */
+.tabs-field:has(~ .cp-stepbar) > .tabs-field__tabs-wrap .tabs-field__tab-button::after {
+  inset: 18px 50% auto auto;
+  width: 100%;
+  height: 2px;
+  border-radius: 0;
+  background: var(--admin-line);
+  opacity: 1;
+  transform: none;
+}
+
+[dir="rtl"] .tabs-field:has(~ .cp-stepbar) > .tabs-field__tabs-wrap .tabs-field__tab-button::after {
+  inset: 18px 50% auto auto;
+}
+
+.tabs-field:has(~ .cp-stepbar) > .tabs-field__tabs-wrap .tabs-field__tab-button:is(:nth-child(4), :last-child)::after {
+  display: none;
+}
+
+/* Search settings are extra, not a step. */
+.tabs-field:has(~ .cp-stepbar) > .tabs-field__tabs-wrap .tabs-field__tab-button:nth-child(5)::before {
+  content: "+";
+  border-style: dashed;
+}
+
+.tabs-field:has(~ .cp-stepbar) > .tabs-field__tabs-wrap .tabs-field__tab-button--active::before {
+  border-style: solid;
+  border-color: var(--admin-primary);
+  background: var(--admin-primary);
+  color: #fff;
+}
+
+.cp-stepbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--admin-line);
+}
+
+.cp-stepbar .cp-button--primary {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 768px) {
+  /* The breadcrumb already names the article. */
+  .template-default__wrap:has(.cp-stepbar) .doc-header {
+    display: none;
+  }
+
+  .tabs-field:has(~ .cp-stepbar) > .tabs-field__tabs-wrap {
+    margin-bottom: 18px;
+  }
+
+  .tabs-field:has(~ .cp-stepbar) > .tabs-field__tabs-wrap .tabs-field__tab-button {
+    font-size: 12.5px;
+  }
+
+  .cp-stepbar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    margin: 0;
+    padding: 9px 16px calc(9px + env(safe-area-inset-bottom, 0px));
+    background: var(--admin-surface);
+    box-shadow: 0 -4px 18px rgb(16 30 40 / 0.06);
+  }
+
+  .cp-stepbar .cp-button--primary {
+    flex: 1;
+  }
+}
+
+/* ---------- Ready to publish? ---------- */
+
+.cp-review {
+  margin-bottom: 28px;
+  padding: 18px;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius-l);
+  background: var(--color-base-50);
+}
+
+.cp-review[data-ready="true"] {
+  border-color: transparent;
+  background: var(--admin-success-soft);
+}
+
+.cp-review h3 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.cp-review__list {
+  overflow: hidden;
+  margin: 0 0 16px;
+  padding: 0;
+  border-radius: var(--admin-radius-m);
+  background: var(--admin-surface);
+  list-style: none;
+}
+
+.cp-review__list > li + li {
+  border-top: 1px solid var(--admin-line);
+}
+
+.cp-review__item {
+  display: flex;
+  width: 100%;
+  min-height: 50px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--admin-ink);
+  font-size: 15px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.cp-review__item:hover {
+  background: var(--color-base-50);
+}
+
+.cp-review__item:focus-visible {
+  outline-offset: -3px;
+}
+
+.cp-review__mark {
+  display: grid;
+  width: 26px;
+  flex-shrink: 0;
+  place-items: center;
+  color: var(--admin-warning);
+}
+
+.cp-review__item[data-done="true"] .cp-review__mark {
+  color: var(--admin-success);
+}
+
+.cp-review__go {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  color: var(--admin-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cp-review__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cp-review__actions .cp-button {
+  min-height: 50px;
+}
+
+@media (max-width: 768px) {
+  .cp-review {
+    padding: 14px;
+  }
+
+  .cp-review__actions .cp-button {
+    flex: 1 1 100%;
+  }
+}
+
+/* ---------- Chips: category picker and "add section" ---------- */
+
+.cp-picker {
+  margin-bottom: var(--spacing-field);
+}
+
+.cp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cp-chips + .cp-chips {
+  margin-top: 12px;
+  padding: 12px 14px 14px;
+  border-radius: var(--admin-radius-m);
+  background: var(--color-base-50);
+}
+
+.cp-chips__title {
+  width: 100%;
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cp-chip {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px;
+  border: 1.5px solid var(--admin-line-strong);
+  border-radius: 999px;
+  background: var(--admin-surface);
+  color: var(--admin-ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cp-chip:hover:not(:disabled) {
+  border-color: var(--admin-primary);
+}
+
+.cp-chip[aria-pressed="true"] {
+  border-color: var(--admin-primary);
+  background: var(--admin-primary);
+  color: #fff;
+}
+
+.cp-chip--add {
+  border-style: dashed;
+  color: var(--admin-primary-strong);
+}
+
+.cp-chip:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cp-picker.error .cp-chip:not([aria-pressed="true"]) {
+  border-color: var(--theme-error-500);
+}
+
+/* ---------- Choices shown as buttons or small drawings ---------- */
+
+.cp-choice {
+  margin-bottom: var(--spacing-field);
+}
+
+.cp-choice > .field-label {
+  display: block;
+  padding-bottom: 8px;
+  color: var(--admin-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cp-choice__options {
+  display: grid;
+  gap: 10px;
+}
+
+.cp-choice__options--picture {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+}
+
+.cp-choice__options--text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cp-choice__option {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  flex-direction: column;
+  border: 1.5px solid var(--admin-line-strong);
+  border-radius: var(--admin-radius-m);
+  background: var(--admin-surface);
+  color: var(--admin-ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cp-choice__option:hover {
+  border-color: var(--admin-primary);
+}
+
+.cp-choice__option:has(input:checked) {
+  border-color: var(--admin-primary);
+  background: var(--admin-primary-soft);
+  box-shadow: 0 0 0 1px var(--admin-primary);
+  color: var(--admin-primary-strong);
+}
+
+.cp-choice__option:has(input:focus-visible) {
+  outline: var(--accessibility-outline);
+  outline-offset: 3px;
+}
+
+.cp-choice__option:has(input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cp-choice__option input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.cp-choice__label {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.cp-choice__label svg {
+  flex-shrink: 0;
+}
+
+.cp-choice__options--picture .cp-choice__label {
+  flex: 1;
+  padding-inline: 8px;
+}
+
+.cp-sketch {
+  display: block;
+  width: 100%;
+  aspect-ratio: 96 / 64;
+  background: var(--color-base-50);
+}
+
+.cp-sketch__main {
+  fill: var(--admin-primary);
+}
+
+.cp-sketch__image {
+  fill: var(--color-base-250);
+}
+
+.cp-sketch__line {
+  fill: var(--color-base-350);
+}
+
+.cp-sketch__play {
+  fill: var(--admin-dark);
+}
+
+.cp-sketch__accent {
+  fill: #e3a29b;
+}
+
+.cp-sketch__outline {
+  fill: #fff;
+  stroke: var(--color-base-300);
+}
+
+.cp-sketch__raised {
+  fill: #fff;
+  filter: drop-shadow(0 2px 3px rgb(16 30 40 / 0.28));
+}
+
+.cp-sketch--font {
+  display: grid;
+  aspect-ratio: auto;
+  min-height: 84px;
+  place-items: center;
+  font-family: var(--font-body);
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.cp-sketch--font[data-font="kufiHeadings"] {
+  font-family: "Noto Kufi Arabic Variable", var(--font-body);
+}
+
+/* ---------- Homepage sections ---------- */
+
+/* The category buttons below the list replace Payload's empty-row button. */
+.cp-sections .array-field__add-row {
+  display: none;
+}
+
+.cp-sections__add {
+  margin-top: 22px;
+}
+
+.cp-sections__add h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.cp-section-row {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+}
+
+.cp-section-row .cp-sketch {
+  width: 60px;
+  flex-shrink: 0;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius-s);
+}
+
+.cp-section-row__copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  line-height: 1.5;
+}
+
+.cp-section-row__copy :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp-section-row__copy strong {
+  font-size: 15px;
+}
+
+.cp-section-row__copy small {
+  color: var(--admin-muted);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.cp-section-row[data-hidden="true"] :is(.cp-sketch, .cp-section-row__copy) {
+  opacity: 0.5;
+}
+
+/* Payload lets clicks on a row's heading fall through to open it. */
+.cp-section-row__actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  pointer-events: all;
+}
+
+.cp-section-row__actions button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: var(--admin-radius-s);
+  background: transparent;
+  color: var(--admin-muted);
+  cursor: pointer;
+}
+
+.cp-section-row__actions button:hover:not(:disabled) {
+  background: var(--admin-primary-soft);
+  color: var(--admin-primary-strong);
+}
+
+.cp-section-row__actions button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.cp-section-row__actions button[aria-pressed="true"] {
+  color: var(--admin-accent);
+}
+
+@media (max-width: 600px) {
+  /* The arrows do the moving; dragging fights with scrolling on a phone. */
+  .cp-sections :is(.collapsible__drag, .array-field__header-actions),
+  .cp-section-row .cp-sketch {
+    display: none;
+  }
+
+  .cp-sections .collapsible__header-wrap {
+    padding-inline-start: 14px;
+  }
 }
 
 /* ---------- Groups, collapsibles and rows ---------- */
@@ -512,6 +1096,26 @@ input#field-title {
 
 .field-type__wrap:has(> .cp-limit--over) :is(input, textarea) {
   border-color: var(--theme-error-500);
+}
+
+/* ---------- Cover photo ---------- */
+
+.cp-cover {
+  margin-bottom: var(--spacing-field);
+}
+
+.cp-cover:has(.cp-cover__error:not(:empty)) .dropzone {
+  border-color: var(--theme-error-500);
+}
+
+.cp-cover__error {
+  margin: 6px 0 12px;
+  color: var(--theme-error-600);
+  font-weight: 600;
+}
+
+.cp-cover__error:empty {
+  display: none;
 }
 
 /* ---------- Hashtags ---------- */

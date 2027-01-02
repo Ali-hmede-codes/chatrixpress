@@ -7,8 +7,8 @@ export const HOMEPAGE_TICKER_SOURCE_KEYS = [
 export type HomepageTickerSource = (typeof HOMEPAGE_TICKER_SOURCE_KEYS)[number]
 
 export const HOMEPAGE_TICKER_SOURCE_OPTIONS = [
-  { value: 'both', label: 'الأخبار العاجلة + آخر المقالات' },
-  { value: 'breakingOnly', label: 'الأخبار العاجلة فقط' },
+  { value: 'both', label: 'العاجلة وآخر المقالات' },
+  { value: 'breakingOnly', label: 'العاجلة فقط' },
   { value: 'latestOnly', label: 'آخر المقالات فقط' },
 ] satisfies Array<{ value: HomepageTickerSource; label: string }>
 

@@ -1,4 +1,14 @@
-import { ChevronLeft, House, ImageOff, Megaphone, Palette, Plus, Radio, Settings2 } from 'lucide-react'
+import {
+  ChevronLeft,
+  CirclePlay,
+  FilePenLine,
+  Image as ImageIcon,
+  ImageOff,
+  Mail,
+  Palette,
+  Plus,
+  Radio,
+} from 'lucide-react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import type { AdminViewServerProps } from 'payload'
@@ -6,7 +16,18 @@ import type { AdminViewServerProps } from 'payload'
 import { getUserRole } from '@/access'
 import { formatDateTime } from '@/lib/format'
 import { articleListHref } from './article-links'
+import { SETTINGS_HREF } from './settings-links'
 import { getAdminSiteBrand } from './site-brand.server'
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+
+/** The things people open the admin to add. */
+const CREATE_LINKS = [
+  { href: '/admin/collections/articles/create', label: 'مقال جديد', icon: Plus, primary: true },
+  { href: '/admin/globals/breaking-news', label: 'خبر عاجل', icon: Radio },
+  { href: '/admin/collections/stories/create', label: 'قصة', icon: CirclePlay },
+  { href: '/admin/collections/media/create', label: 'صورة', icon: ImageIcon },
+]
 
 type ArticleSummary = {
   id?: unknown
@@ -42,8 +63,7 @@ export async function AdminHome({ payload, user, initPageResult }: AdminViewServ
   const brand = await getAdminSiteBrand(payload)
   const name = textValue(user?.name) || 'مدير التحرير'
 
-  const [allCount, publishedCount, draftCount, mediaCount, recentResult] = await Promise.all([
-    payload.count({ collection: 'articles', overrideAccess: true, req }),
+  const [published, drafts, messages, recentResult] = await Promise.all([
     payload.count({
       collection: 'articles',
       where: { _status: { equals: 'published' } },
@@ -56,7 +76,12 @@ export async function AdminHome({ payload, user, initPageResult }: AdminViewServ
       overrideAccess: true,
       req,
     }),
-    payload.count({ collection: 'media', overrideAccess: true, req }),
+    payload.count({
+      collection: 'form-submissions',
+      where: { createdAt: { greater_than: new Date(Date.now() - WEEK_MS).toISOString() } },
+      overrideAccess: true,
+      req,
+    }),
     payload.find({
       collection: 'articles',
       sort: '-updatedAt',
@@ -70,63 +95,49 @@ export async function AdminHome({ payload, user, initPageResult }: AdminViewServ
   const recentArticles = (recentResult.docs as ArticleSummary[]).filter(
     (article) => typeof article.id === 'string' || typeof article.id === 'number',
   )
-  const stats = [
-    { label: 'كل المقالات', value: allCount.totalDocs, href: articleListHref() },
-    { label: 'منشورة', value: publishedCount.totalDocs, href: articleListHref('published') },
-    { label: 'مسودات', value: draftCount.totalDocs, href: articleListHref('draft') },
-    { label: 'الصور', value: mediaCount.totalDocs, href: '/admin/collections/media' },
+  const overview = [
+    {
+      href: articleListHref('draft'),
+      label: 'مسودات لم تُنشر',
+      value: drafts.totalDocs,
+      icon: FilePenLine,
+    },
+    {
+      href: '/admin/collections/form-submissions',
+      label: 'رسائل هذا الأسبوع',
+      value: messages.totalDocs,
+      icon: Mail,
+    },
   ]
   const shortcuts = [
-    {
-      href: '/admin/globals/breaking-news',
-      label: 'الأخبار العاجلة',
-      description: 'أضف عنوانًا عاجلًا يختفي بعد 24 ساعة',
-      icon: Radio,
-    },
-    {
-      href: '/admin/globals/homepage',
-      label: 'الصفحة الرئيسية',
-      description: 'ترتيب الأقسام وتصميمها',
-      icon: House,
-    },
-    {
-      href: '/admin/collections/campaigns',
-      label: 'الإعلانات',
-      description: 'أضف إعلانًا بصورة ورابط وتاريخ انتهاء',
-      icon: Megaphone,
-    },
-    {
-      href: '/admin/globals/design-settings',
-      label: 'إعدادات التصميم',
-      description: 'الألوان والخطوط وشكل الموقع',
-      icon: Palette,
-    },
-    {
-      href: '/admin/globals/site-settings',
-      label: 'إعدادات الموقع',
-      description: 'الاسم والشعار ومعلومات التواصل',
-      icon: Settings2,
-    },
+    { href: '/admin/globals/homepage', label: 'رتّب الصفحة الرئيسية' },
+    { href: '/admin/globals/design-settings', label: 'غيّر الألوان والخطوط' },
+    { href: '/admin/collections/campaigns', label: 'أضف إعلانًا' },
+    { href: '/admin/collections/users', label: 'أضف كاتبًا إلى الفريق' },
+    { href: SETTINGS_HREF, label: 'كل الإعدادات' },
   ]
 
   return (
     <main className="cp-dashboard">
       <header className="cp-dashboard__header">
-        <div>
-          <h1>أهلًا، {name}</h1>
-          <p>هذا ملخص {brand.name} اليوم.</p>
-        </div>
-        <Link href="/admin/collections/articles/create" className="cp-button cp-button--primary">
-          <Plus size={18} strokeWidth={2.2} aria-hidden="true" />
-          <span>مقال جديد</span>
-        </Link>
+        <h1>أهلًا، {name}</h1>
+        <p>
+          {published.totalDocs > 0
+            ? `المقالات المنشورة في ${brand.name}: ${published.totalDocs}`
+            : `لم يُنشر أي مقال في ${brand.name} بعد.`}
+        </p>
       </header>
 
-      <nav className="cp-stats" aria-label="ملخص المحتوى">
-        {stats.map((stat) => (
-          <Link className="cp-stat" href={stat.href} key={stat.label} prefetch={false}>
-            <strong>{stat.value}</strong>
-            <span>{stat.label}</span>
+      <nav className="cp-create" aria-label="إضافة محتوى">
+        {CREATE_LINKS.map(({ href, label, icon: Icon, primary }) => (
+          <Link
+            key={href}
+            href={href}
+            className={`cp-create__tile${primary ? ' cp-create__tile--primary' : ''}`}
+            prefetch={false}
+          >
+            <Icon size={24} strokeWidth={1.9} aria-hidden="true" />
+            <span>{label}</span>
           </Link>
         ))}
       </nav>
@@ -143,36 +154,38 @@ export async function AdminHome({ payload, user, initPageResult }: AdminViewServ
           {recentArticles.length > 0 ? (
             <ul className="cp-recent">
               {recentArticles.map((article) => {
-                const published = article._status === 'published'
-                const category = categoryTitle(article.category)
+                const isPublished = article._status === 'published'
                 const cover = coverThumbnail(article.coverImage)
-                const meta = [category, article.updatedAt ? formatDateTime(article.updatedAt) : '']
+                const meta = [
+                  categoryTitle(article.category),
+                  article.updatedAt ? formatDateTime(article.updatedAt) : '',
+                ]
                   .filter(Boolean)
                   .join(' · ')
                 return (
                   <li key={String(article.id)}>
                     <Link
                       href={`/admin/collections/articles/${article.id}`}
-                      className="cp-recent__row"
+                      className="cp-article"
                       prefetch={false}
                     >
-                      <span className="cp-recent__thumb" aria-hidden="true">
+                      <span className="cp-article__photo" aria-hidden="true">
                         {cover ? (
                           <img src={cover} alt="" loading="lazy" decoding="async" />
                         ) : (
-                          <ImageOff size={17} strokeWidth={1.8} />
+                          <ImageOff size={20} strokeWidth={1.7} />
                         )}
                       </span>
-                      <span className="cp-recent__copy">
-                        <strong>{textValue(article.title) || 'بدون عنوان'}</strong>
-                        {meta ? <small>{meta}</small> : null}
-                      </span>
-                      <span
-                        className={`cp-badge ${
-                          published ? 'cp-badge--success' : 'cp-badge--warning'
-                        }`}
-                      >
-                        {published ? 'منشور' : 'مسودة'}
+                      <span className="cp-article__copy">
+                        <strong>{textValue(article.title) || 'مقال بلا عنوان'}</strong>
+                        <span className="cp-article__meta">
+                          <span
+                            className={`cp-badge cp-badge--${isPublished ? 'success' : 'warning'}`}
+                          >
+                            {isPublished ? 'منشور' : 'مسودة'}
+                          </span>
+                          <span>{meta}</span>
+                        </span>
                       </span>
                     </Link>
                   </li>
@@ -184,28 +197,34 @@ export async function AdminHome({ payload, user, initPageResult }: AdminViewServ
           )}
         </section>
 
-        <section className="cp-panel" aria-labelledby="cp-shortcuts-title">
-          <header className="cp-panel__header">
-            <h2 id="cp-shortcuts-title">اختصارات</h2>
-          </header>
-          <ul className="cp-shortcuts">
-            {shortcuts.map((shortcut) => {
-              const Icon = shortcut.icon
-              return (
+        <div className="cp-dashboard__side">
+          <nav className="cp-overview" aria-label="بانتظارك">
+            {overview.map(({ href, label, value, icon: Icon }) => (
+              <Link key={href} href={href} className="cp-overview__card" prefetch={false}>
+                <Icon size={20} strokeWidth={1.9} aria-hidden="true" />
+                <strong>{value}</strong>
+                <span>{label}</span>
+              </Link>
+            ))}
+          </nav>
+
+          <section className="cp-panel" aria-labelledby="cp-shortcuts-title">
+            <header className="cp-panel__header">
+              <h2 id="cp-shortcuts-title">ماذا تريد أن تفعل؟</h2>
+              <Palette size={18} strokeWidth={1.9} aria-hidden="true" />
+            </header>
+            <ul className="cp-shortcuts">
+              {shortcuts.map((shortcut) => (
                 <li key={shortcut.href}>
                   <Link href={shortcut.href} className="cp-shortcut" prefetch={false}>
-                    <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
-                    <span className="cp-shortcut__copy">
-                      <strong>{shortcut.label}</strong>
-                      <small>{shortcut.description}</small>
-                    </span>
-                    <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+                    <span>{shortcut.label}</span>
+                    <ChevronLeft size={18} strokeWidth={2} aria-hidden="true" />
                   </Link>
                 </li>
-              )
-            })}
-          </ul>
-        </section>
+              ))}
+            </ul>
+          </section>
+        </div>
       </div>
     </main>
   )

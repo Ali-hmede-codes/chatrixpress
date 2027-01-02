@@ -70,7 +70,7 @@ export const Users: CollectionConfig = {
     },
     group: 'الإدارة',
     description:
-      'حسابات فريق التحرير. مسؤول: صلاحيات كاملة. كاتب: يحرر مقالاته وقصصه، ويدير الأخبار العاجلة، ويعدّل ملفه الشخصي.',
+      'أضف من يعمل معك. المسؤول يدير كل شيء، والكاتب يكتب المقالات والقصص والأخبار العاجلة.',
   },
   access: {
     admin: ({ req }) => isStaffUser(req.user),
@@ -118,7 +118,7 @@ export const Users: CollectionConfig = {
         update: roleFieldUpdate,
       },
       admin: {
-        description: 'المسؤول ينشر ويعدّل الإعدادات. الكاتب ينشئ مقالات ومسودات فقط.',
+        description: 'المسؤول يدير كل شيء. الكاتب يكتب فقط.',
       },
     },
     {
@@ -149,7 +149,7 @@ export const Users: CollectionConfig = {
     },
     {
       name: 'avatar',
-      type: 'relationship',
+      type: 'upload',
       relationTo: 'media',
       label: 'الصورة الشخصية',
       access: {
@@ -157,7 +157,7 @@ export const Users: CollectionConfig = {
         update: selfOrAdminField,
       },
       admin: {
-        description: 'صورة مربعة اختيارية لصفحة الكاتب.',
+        description: 'صورة مربعة تظهر في صفحة الكاتب.',
       },
     },
   ]),

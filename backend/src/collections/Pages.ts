@@ -62,7 +62,7 @@ const mediaBlock: Block = {
       label: 'التعليق',
       maxLength: 300,
       admin: {
-        description: 'نص اختياري يظهر أسفل الوسائط ويُستخدم كوصف بديل في بيانات SEO.',
+        description: 'اختياري. يظهر تحت الصورة أو الفيديو.',
       },
     },
   ],
@@ -83,7 +83,7 @@ const formBlock: Block = {
       required: true,
       admin: {
         description:
-          'اختر نموذجًا من «النماذج». لا يظهر النموذج في الصفحة العامة إلا إذا كانت ميزة نموذج التواصل مفعّلة.',
+          'يظهر النموذج إذا كان «نموذج التواصل» مشغّلًا في «تشغيل المزايا».',
       },
     },
   ],
@@ -116,7 +116,7 @@ export const Pages: CollectionConfig = {
       return buildPreviewUrl(pagePath(slug))
     },
     description:
-      'الصفحات الثابتة (من نحن، اتصل بنا، سياسة الخصوصية...). يظهر منها المنشور فقط على الرابط /{slug}. الروابط المحجوزة مثل article و search و tag غير مسموحة.',
+      'صفحات مثل «من نحن» و«اتصل بنا» و«سياسة الخصوصية».',
   },
   access: {
     read: pagesRead,
@@ -144,13 +144,13 @@ export const Pages: CollectionConfig = {
       required: true,
       maxLength: 160,
       admin: {
-        description: 'يظهر كعنوان رئيسي (H1) ويُستخدم احتياطيًا في عنوان SEO.',
+        description: 'يظهر أعلى الصفحة.',
       },
     },
     {
       name: 'slug',
       type: 'text',
-      label: 'الرابط المختصر (slug)',
+      label: 'الرابط المختصر',
       required: true,
       unique: true,
       index: true,
@@ -158,7 +158,7 @@ export const Pages: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description:
-          'الرابط النهائي /{slug}. يُنشأ تلقائيًا من العنوان عند تركه فارغًا. حروف عربية/لاتينية وأرقام وشرطات فقط. الكلمات المحجوزة (article، category، tag، search، admin، api...) غير مسموحة.',
+          'اتركه فارغًا ليُكتب وحده من العنوان.',
       },
     },
     {
@@ -173,7 +173,7 @@ export const Pages: CollectionConfig = {
       blocks: [contentBlock, mediaBlock, formBlock],
       admin: {
         description:
-          'رتّب مكوّنات الصفحة: محتوى نصي، وسائط، أو نموذج. كتلة النموذج لا تُعرض إلا عند تفعيل ميزة نموذج التواصل.',
+          'أضف ما تريده في الصفحة: نص أو صورة أو فيديو أو نموذج تواصل.',
       },
     },
   ],

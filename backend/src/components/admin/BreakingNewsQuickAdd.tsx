@@ -170,15 +170,14 @@ export function BreakingNewsQuickAdd() {
   return (
     <section className="cp-breaking cp-breaking-quick-add" aria-labelledby="cp-breaking-quick-add-title">
       <div className="cp-breaking__head">
-        <h2 id="cp-breaking-quick-add-title">إدارة الأخبار العاجلة</h2>
+        <h2 id="cp-breaking-quick-add-title">أضف خبرًا</h2>
         <p>
-          اختر «عاجل» أو «خبر عادي»، واكتب النص، وأضف صورة أو فيديو إن أردت. يظهر الخبر في
-          الشريطين حسب إعدادات الصفحة الرئيسية، ويُحذف تلقائيًا بعد 24 ساعة.
+          يظهر في الصفحة الرئيسية فورًا، ويُحذف وحده بعد 24 ساعة.
         </p>
         {user?.role === 'admin' ? (
           <p>
             <a href={`${adminRoute}/globals/homepage`}>
-              إعدادات شريط «على مدار الساعة»: الشكل والترتيب وعدد الأخبار
+              غيّر شكل القائمة وعدد الأخبار
             </a>
           </p>
         ) : null}

@@ -28,12 +28,12 @@
   --admin-muted: #586470;
   --admin-line: #e0e5ea;
   --admin-line-strong: #c3ccd4;
-  --admin-nav: #10262e;
-  --admin-nav-ink: #c3d2d8;
-  --admin-radius-s: 6px;
-  --admin-radius-m: 8px;
-  --admin-radius-l: 12px;
-  --admin-control: 44px;
+  --admin-dark: #10262e;
+  --admin-radius-s: 8px;
+  --admin-radius-m: 12px;
+  --admin-radius-l: 18px;
+  --admin-control: 46px;
+  --admin-shadow-card: 0 1px 2px rgb(16 30 40 / 0.05), 0 4px 14px rgb(16 30 40 / 0.04);
   --admin-shadow-pop: 0 12px 32px rgb(16 30 40 / 0.16), 0 2px 6px rgb(16 30 40 / 0.08);
   --admin-font-display: "Noto Kufi Arabic Variable", "Noto Sans Arabic Variable", Tahoma, sans-serif;
 
@@ -164,7 +164,7 @@ h3 {
 
 .cp-segmented {
   display: inline-flex;
-  padding: 3px;
+  padding: 4px;
   border-radius: var(--admin-radius-m);
   background: var(--color-base-150);
 }
@@ -178,7 +178,7 @@ h3 {
   min-height: 34px;
   padding: 0 14px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 9px;
   background: transparent;
   color: var(--admin-muted);
   font-size: 13px;
@@ -235,6 +235,29 @@ h3 {
   color: #fff;
 }
 
+.cp-button:disabled,
+.cp-button:disabled:hover {
+  border-color: var(--admin-line);
+  background: var(--color-base-100);
+  color: var(--color-base-450);
+  cursor: not-allowed;
+}
+
+.cp-muted {
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 14px;
+}
+
+/* Self-hosted icon drawn in the text colour; the file is set inline. */
+.cp-icon {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  background-color: currentColor;
+}
+
 .btn {
   font-size: 14px;
 }
@@ -288,7 +311,7 @@ h3 {
 }
 
 .btn--size-small {
-  min-height: 34px;
+  min-height: 38px;
   --btn-padding-inline-start: 12px;
   --btn-padding-inline-end: 12px;
 }

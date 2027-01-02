@@ -37,17 +37,21 @@ export function briefPeriodKey(date: Date, intervalHours: number, timeZone: stri
   return `${calendarDayKey(date, timeZone)}/${Math.floor(hour / intervalHours)}`
 }
 
-/** A period gets one check. The first check ever runs at once. */
+/**
+ * A period gets one check. Saving the settings also uses up the current period:
+ * otherwise a new interval would make the last brief look old, and every save
+ * of it would build and send a brief within minutes.
+ */
 export function isBriefDue(
   lastRunAt: Date | null,
+  settingsSavedAt: Date | null,
   now: Date,
   intervalHours: number,
   timeZone: string,
 ): boolean {
-  if (!lastRunAt) return true
-  return (
-    briefPeriodKey(lastRunAt, intervalHours, timeZone) !==
-    briefPeriodKey(now, intervalHours, timeZone)
+  const current = briefPeriodKey(now, intervalHours, timeZone)
+  return [lastRunAt, settingsSavedAt].every(
+    (date) => !date || briefPeriodKey(date, intervalHours, timeZone) !== current,
   )
 }
 

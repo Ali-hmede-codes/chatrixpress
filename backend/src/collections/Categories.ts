@@ -34,7 +34,7 @@ export const Categories: CollectionConfig = {
     },
     group: 'المحتوى',
     description:
-      'تصنيفات هرمية (رئيسية وفرعية). تغيير الرابط أو الأصل يغيّر روابط الصفحات؛ أضف تحويلات للمسارات القديمة عند الحاجة.',
+      'أقسام الموقع، مثل «سياسة» و«رياضة». يمكن وضع قسم داخل قسم.',
   },
   access: {
     read: anyone,
@@ -60,14 +60,14 @@ export const Categories: CollectionConfig = {
     {
       name: 'slug',
       type: 'text',
-      label: 'الرابط المختصر (slug)',
+      label: 'الرابط المختصر',
       required: true,
       unique: true,
       index: true,
       admin: {
         position: 'sidebar',
         description:
-          'يُنشأ تلقائيًا من الاسم عند تركه فارغًا. حروف عربية وأرقام وشرطات فقط. الكلمة page محجوزة.',
+          'اتركه فارغًا ليُكتب وحده. تغييره يغيّر رابط الصفحة.',
       },
     },
     {
@@ -76,17 +76,17 @@ export const Categories: CollectionConfig = {
       label: 'الوصف',
       maxLength: 300,
       admin: {
-        description: 'وصف اختياري يظهر في صفحة التصنيف وبيانات البحث.',
+        description: 'اختياري. يظهر في صفحة التصنيف.',
       },
     },
     {
       name: 'navOrder',
       type: 'number',
-      label: 'ترتيب الظهور في الترويسة',
+      label: 'الترتيب في قائمة الموقع',
       admin: {
         position: 'sidebar',
         description:
-          'الأصغر يظهر أولًا في قائمة التصنيفات والترويسة. اتركه فارغًا للترتيب التلقائي حسب تاريخ الإنشاء. يُستخدم أيضًا لترتيب التصنيفات الفرعية داخل القائمة المنسدلة.',
+          'الرقم الأصغر يظهر أولًا. اتركه فارغًا للترتيب التلقائي.',
       },
     },
     // Nested Docs plugin detects these by name and populates breadcrumbs on save.
@@ -94,7 +94,7 @@ export const Categories: CollectionConfig = {
       label: 'التصنيف الأب',
       admin: {
         position: 'sidebar',
-        description: 'اتركه فارغًا لتصنيف رئيسي (المستوى الأول). يحدد المسار /category/الأب/الابن.',
+        description: 'اتركه فارغًا إذا كان تصنيفًا رئيسيًا.',
       },
     }) as unknown as import('payload').Field,
     createBreadcrumbsField('categories', {

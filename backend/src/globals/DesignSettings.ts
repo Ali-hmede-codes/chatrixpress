@@ -1,6 +1,7 @@
 import type { Field, GlobalAfterChangeHook, GlobalConfig } from 'payload'
 
 import { adminOnly, anyone, hiddenFromAuthors } from '../access'
+import { pictureChoices } from '../components/admin/field-components'
 import { purgeEverything } from '../lib/cloudflare'
 import {
   CARD_STYLE_KEYS,
@@ -22,43 +23,29 @@ export const purgeDesignAfterChange: GlobalAfterChangeHook = async ({ doc }) => 
   return doc
 }
 
-const ADVANCED_DESIGN_FIELDS = new Set([
-  'fontPairing',
-  'density',
-  'headerStyle',
-  'cardStyle',
-])
+const COLOR_FIELDS = new Set(['preset', 'primaryColor', 'secondaryColor'])
 
-function withAdvancedDesignFields(fields: Field[]): Field[] {
-  const primary = fields.filter(
-    (field) => !('name' in field) || !ADVANCED_DESIGN_FIELDS.has(String(field.name)),
-  )
-  const advanced = fields.filter(
-    (field) => 'name' in field && ADVANCED_DESIGN_FIELDS.has(String(field.name)),
-  )
+/** Unnamed tabs, so every field keeps its path. */
+function inTabs(fields: Field[]): Field[] {
+  const isColor = (field: Field) => 'name' in field && COLOR_FIELDS.has(String(field.name))
   return [
-    ...primary,
     {
-      type: 'collapsible',
-      label: 'خيارات إضافية',
-      admin: {
-        initCollapsed: true,
-        description: 'تنسيقات أقل استخدامًا للموقع. يمكنك تجاهلها واستخدام الإعداد الافتراضي.',
-      },
-      fields: advanced,
+      type: 'tabs',
+      tabs: [
+        { label: 'الألوان', fields: fields.filter(isColor) },
+        { label: 'الخط والشكل', fields: fields.filter((field) => !isColor(field)) },
+      ],
     },
   ]
 }
 
 export const DesignSettings: GlobalConfig = {
   slug: 'design-settings',
-  label: 'إعدادات التصميم',
+  label: 'الألوان والخطوط',
   admin: {
     hideAPIURL: true,
     hidden: hiddenFromAuthors,
     group: 'الإعدادات',
-    description:
-      'اختر نمطًا لونيًا جاهزًا، ويمكنك تخصيص اللون الأساسي والثانوي بألوانك مع الحفاظ على تباين مناسب. لا يوجد محرر CSS أو HTML مخصص. الحفظ يطبّق التصميم على كل الصفحات بعد مسح الكاش.',
   },
   access: {
     read: anyone,
@@ -67,11 +54,11 @@ export const DesignSettings: GlobalConfig = {
   hooks: {
     afterChange: [purgeDesignAfterChange],
   },
-  fields: withAdvancedDesignFields([
+  fields: inTabs([
     {
       name: 'preset',
       type: 'select',
-      label: 'النمط اللوني',
+      label: 'ألوان جاهزة',
       required: true,
       defaultValue: DESIGN_DEFAULTS.preset,
       options: [
@@ -80,16 +67,16 @@ export const DesignSettings: GlobalConfig = {
         { label: 'جريء', value: PRESET_KEYS[2] },
       ],
       admin: {
-        description: 'كلاسيكي: صحيفة هادئة. عصري: بطاقات مستديرة وروابط زرقاء. جريء: عناوين داكنة وورق دافئ ولمسة حمراء.',
+        components: { Field: pictureChoices('preset') },
       },
     },
     {
       name: 'primaryColor',
       type: 'text',
-      label: 'اللون الأساسي المخصص',
+      label: 'لونك الأساسي (اختياري)',
       admin: {
         description:
-          'لون الروابط والأزرار والعناصر الأساسية. اتركه فارغًا لاستخدام لون النمط. استخدم منتقي اللون أو اكتب لونًا بصيغة #RRGGBB؛ يجب أن يحقق تباينًا كافيًا مع خلفية الموقع.',
+          'للروابط والأزرار. اختر لونًا غامقًا ليبقى النص واضحًا.',
         components: {
           Field: {
             path: '@/features/design/components/ColorField',
@@ -106,10 +93,10 @@ export const DesignSettings: GlobalConfig = {
     {
       name: 'secondaryColor',
       type: 'text',
-      label: 'اللون الثانوي المخصص',
+      label: 'لون التمييز (اختياري)',
       admin: {
         description:
-          'لون التمييز: شرائح التصنيف النشطة ووسوم العاجل والعناصر الثانوية. اتركه فارغًا لاستخدام لون النمط. استخدم منتقي اللون أو اكتب لونًا بصيغة #RRGGBB؛ يجب أن يحقق تباينًا كافيًا مع خلفية الموقع.',
+          'لوسم «عاجل» والتصنيف المفتوح. اختر لونًا غامقًا أيضًا.',
         components: {
           Field: {
             path: '@/features/design/components/ColorField',
@@ -126,40 +113,43 @@ export const DesignSettings: GlobalConfig = {
     {
       name: 'fontPairing',
       type: 'select',
-      label: 'اقتران الخطوط',
+      label: 'خط العناوين',
       required: true,
       defaultValue: DESIGN_DEFAULTS.fontPairing,
       options: [
-        { label: 'خط واحد (Noto Sans Arabic)', value: FONT_PAIRING_KEYS[0] },
-        { label: 'عناوين كوفية (Noto Kufi Arabic + Noto Sans Arabic)', value: FONT_PAIRING_KEYS[1] },
+        { label: 'عادي', value: FONT_PAIRING_KEYS[0] },
+        { label: 'كوفي', value: FONT_PAIRING_KEYS[1] },
       ],
+      admin: { components: { Field: pictureChoices('font') } },
     },
     {
       name: 'density',
       type: 'select',
-      label: 'كثافة الصفحة',
+      label: 'المسافات',
       required: true,
       defaultValue: DESIGN_DEFAULTS.density,
       options: [
         { label: 'مريح', value: DENSITY_KEYS[0] },
         { label: 'مضغوط', value: DENSITY_KEYS[1] },
       ],
+      admin: { components: { Field: pictureChoices('density') } },
     },
     {
       name: 'headerStyle',
       type: 'select',
-      label: 'نمط الترويسة',
+      label: 'مكان الشعار',
       required: true,
       defaultValue: DESIGN_DEFAULTS.headerStyle,
       options: [
-        { label: 'قياسي', value: HEADER_STYLE_KEYS[0] },
-        { label: 'موسّط', value: HEADER_STYLE_KEYS[1] },
+        { label: 'على اليمين', value: HEADER_STYLE_KEYS[0] },
+        { label: 'في الوسط', value: HEADER_STYLE_KEYS[1] },
       ],
+      admin: { components: { Field: pictureChoices('headerStyle') } },
     },
     {
       name: 'cardStyle',
       type: 'select',
-      label: 'نمط البطاقات',
+      label: 'شكل البطاقات',
       required: true,
       defaultValue: DESIGN_DEFAULTS.cardStyle,
       options: [
@@ -167,6 +157,7 @@ export const DesignSettings: GlobalConfig = {
         { label: 'بظل', value: CARD_STYLE_KEYS[1] },
         { label: 'مسطّح', value: CARD_STYLE_KEYS[2] },
       ],
+      admin: { components: { Field: pictureChoices('cardStyle') } },
     },
   ]),
 }

@@ -328,6 +328,7 @@ export default async function HomePage() {
   const rawSections: AnyDoc[] = Array.isArray(homepage?.sections) ? homepage.sections : []
   const sectionDefs: HomepageSectionDef[] = []
   for (const raw of rawSections.slice(0, MAX_SECTIONS)) {
+    if (raw?.visible === false) continue
     const populated = relationDoc(raw?.category)
     const id = relationId(raw?.category)
     const node =

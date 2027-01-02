@@ -90,17 +90,30 @@ describe('news brief schedule', () => {
   })
 
   it('is due once in each period of the day', () => {
-    expect(isBriefDue(null, at('13:10'), 4, zone)).toBe(true)
-    expect(isBriefDue(at('12:00'), at('15:59'), 4, zone)).toBe(false)
-    expect(isBriefDue(at('12:00'), at('16:00'), 4, zone)).toBe(true)
+    expect(isBriefDue(null, null, at('13:10'), 4, zone)).toBe(true)
+    expect(isBriefDue(at('12:00'), null, at('15:59'), 4, zone)).toBe(false)
+    expect(isBriefDue(at('12:00'), null, at('16:00'), 4, zone)).toBe(true)
     // A manual brief at 15:50 does not move the 16:00 one.
-    expect(isBriefDue(at('15:50'), at('16:00'), 4, zone)).toBe(true)
+    expect(isBriefDue(at('15:50'), null, at('16:00'), 4, zone)).toBe(true)
     // The same period of the next day is another period.
-    expect(isBriefDue(at('12:00'), new Date('2027-01-01T12:00:00+02:00'), 4, zone)).toBe(true)
+    expect(isBriefDue(at('12:00'), null, new Date('2027-01-01T12:00:00+02:00'), 4, zone)).toBe(true)
+  })
+
+  it('waits for the next fixed time after the settings are saved', () => {
+    // 4 hours changed to 1 hour at 14:30: nothing until 15:00.
+    expect(isBriefDue(at('12:00'), at('14:30'), at('14:35'), 1, zone)).toBe(false)
+    expect(isBriefDue(at('12:00'), at('14:30'), at('15:00'), 1, zone)).toBe(true)
+    // Turned on for the first time, or again after a day off.
+    expect(isBriefDue(null, at('13:10'), at('13:15'), 4, zone)).toBe(false)
+    expect(isBriefDue(new Date('2026-12-30T12:00:00+02:00'), at('13:10'), at('13:15'), 4, zone)).toBe(false)
+    expect(isBriefDue(null, at('13:10'), at('16:00'), 4, zone)).toBe(true)
+    // An older save changes nothing, and a save does not allow a second brief.
+    expect(isBriefDue(at('12:00'), at('09:00'), at('15:59'), 4, zone)).toBe(false)
+    expect(isBriefDue(at('12:00'), at('09:00'), at('16:00'), 4, zone)).toBe(true)
   })
 
   it('catches up after the server was down', () => {
-    expect(isBriefDue(at('04:00'), at('13:27'), 4, zone)).toBe(true)
+    expect(isBriefDue(at('04:00'), null, at('13:27'), 4, zone)).toBe(true)
   })
 
   it('finds the next fixed time in the site time zone', () => {

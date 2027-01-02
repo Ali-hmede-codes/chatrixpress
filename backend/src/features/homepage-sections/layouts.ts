@@ -31,45 +31,45 @@ export const HOMEPAGE_SECTION_LAYOUTS: Record<
 > = {
   cards: {
     key: 'cards',
-    labelAr: 'بطاقات (الافتراضي)',
+    labelAr: 'بطاقات',
     descriptionAr: 'شبكة بطاقات متجاوبة كما هي الآن (من 2 إلى 8 مقالات).',
     autoItems: null,
   },
   featureListCards: {
     key: 'featureListCards',
-    labelAr: 'تصميم 1: خبر رئيسي + قائمة + بطاقات',
+    labelAr: 'خبر رئيسي وقائمة',
     descriptionAr: 'خبر رئيسي كبير، و3 أخبار جانبية، و4 بطاقات أسفل. يعرض 8 مقالات تلقائيًا.',
     autoItems: 8,
   },
   mixedMedia: {
     key: 'mixedMedia',
-    labelAr: 'تصميم 2: واجهة مختلطة (بطاقات + قائمة + فيديو)',
+    labelAr: 'منوّع مع فيديو',
     descriptionAr: 'بطاقتان كبيرتان، و4 أخبار جانبية، وبطاقتا فيديو. يعرض 8 مقالات تلقائيًا.',
     autoItems: 8,
   },
   pressPanels: {
     key: 'pressPanels',
-    labelAr: 'تصميم 3: صحافة مترجمة + قسمان جانبيان',
+    labelAr: 'صحافة وقسمان جانبيان',
     descriptionAr:
       'شبكة 3×2 للصحافة، ثم قسمان جانبيان ببطاقتين لكل قسم. يعرض 6 مقالات تلقائيًا + تصنيفين جانبيين اختياريين.',
     autoItems: 6,
   },
   videoMosaic: {
     key: 'videoMosaic',
-    labelAr: 'تصميم 4: الفيديو (شبكة كبيرة/صغيرة)',
+    labelAr: 'شبكة فيديو',
     descriptionAr:
       'بطاقة فيديو كبيرة و4 بطاقات صغيرة، مع شرائح للتصنيفات الفرعية. يعرض 5 مقالات تلقائيًا.',
     autoItems: 5,
   },
   documentary: {
     key: 'documentary',
-    labelAr: 'تصميم 5: وثائقيات (فيديو كبير + قائمة)',
+    labelAr: 'وثائقيات',
     descriptionAr: 'فيديو رئيسي كبير و3 عناصر جانبية بها صور ومقتطفات. يعرض 4 مقالات تلقائيًا.',
     autoItems: 4,
   },
   podcastCarousel: {
     key: 'podcastCarousel',
-    labelAr: 'تصميم 6: بودكاست (شريط أفقي)',
+    labelAr: 'بودكاست',
     descriptionAr:
       'شريط بودكاست دائري ثلاثي الأبعاد ببطاقة مركزية مضيئة وبطاقات جانبية مائلة باهتة وأسهم مربعة للتنقّل. يعرض 5 مقالات تلقائيًا من التصنيف وتصنيفاته الفرعية؛ لظهور ثلاث بطاقات يلزم 3 مقالات منشورة على الأقل.',
     autoItems: 5,

@@ -52,7 +52,7 @@ export const Media: CollectionConfig = {
     },
     group: 'المحتوى',
     description:
-      'الصور المرفوعة محليًا. لتغيير صورة منشورة، ارفع صورة جديدة واستبدل المرجع بدل استبدال الملف نفسه.',
+      'كل الصور التي رفعتها.',
   },
   access: {
     read: anyone,
@@ -113,13 +113,24 @@ export const Media: CollectionConfig = {
   },
   fields: [
     {
+      name: 'imageOnly',
+      type: 'ui',
+      admin: {
+        components: {
+          Field: { path: '@/components/admin/ImageOnlyNotice', exportName: 'ImageOnlyNotice' },
+        },
+        disableBulkEdit: true,
+        disableListColumn: true,
+      },
+    },
+    {
       name: 'alt',
       type: 'text',
-      label: 'النص البديل (alt)',
+      label: 'وصف الصورة',
       required: true,
       maxLength: 200,
       admin: {
-        description: 'وصف عربي موجز للصورة لأجل الوصول ومحركات البحث. مطلوب.',
+        description: 'جملة قصيرة تصف الصورة، مثل: «رئيس الوزراء في مؤتمر صحفي». يقرؤها محرك البحث وبرامج المكفوفين.',
       },
     },
     {

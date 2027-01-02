@@ -42,14 +42,20 @@ export type BuildResult =
   | { status: 'created'; id: string; count: number; sent: boolean }
 
 /** Saved settings, with «off» also when breaking news is off for the whole site. */
-export async function loadBriefSettings(req: PayloadRequest): Promise<BriefSettings> {
+export async function loadBriefSettings(
+  req: PayloadRequest,
+): Promise<BriefSettings & { savedAt: Date | null }> {
   const payload = loosePayload(req)
   const [doc, flags] = await Promise.all([
     payload.findGlobal({ slug: 'news-brief', depth: 0, req }),
     payload.findGlobal({ slug: 'feature-flags', depth: 0, req }),
   ])
   const settings = readBriefSettings(doc)
-  return { ...settings, enabled: settings.enabled && resolveFeatureFlags(flags).breaking }
+  return {
+    ...settings,
+    enabled: settings.enabled && resolveFeatureFlags(flags).breaking,
+    savedAt: doc?.updatedAt ? new Date(String(doc.updatedAt)) : null,
+  }
 }
 
 /** The newest check, or with `withItems` the newest brief that readers can see. */
@@ -81,7 +87,7 @@ async function build(
   if (trigger === 'auto') {
     const last = await latestBrief(req)
     const lastRunAt = last ? new Date(String(last.createdAt)) : null
-    if (!isBriefDue(lastRunAt, now, settings.intervalHours, resolveTimeZone())) {
+    if (!isBriefDue(lastRunAt, settings.savedAt, now, settings.intervalHours, resolveTimeZone())) {
       return { status: 'notDue' }
     }
   }

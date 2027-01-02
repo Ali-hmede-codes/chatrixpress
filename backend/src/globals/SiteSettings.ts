@@ -53,45 +53,46 @@ const validateSiteSettings: GlobalBeforeValidateHook = async ({ data, req }) => 
   return data
 }
 
-const ADVANCED_SITE_FIELDS = new Set([
-  'organizationName',
-  'organizationSameAs',
-  'contactEmail',
-  'publishingPrinciplesUrl',
-  'correctionsPolicyUrl',
-  'mastheadUrl',
-])
+const TABS: Array<{ label: string; description?: string; names: string[] }> = [
+  { label: 'الاسم والصور', names: ['siteName', 'siteDescription', 'logo', 'favicon', 'defaultOgImage'] },
+  { label: 'الكتّاب', names: ['authorsCanPublish'] },
+  {
+    label: 'بيانات المؤسسة',
+    description: 'كلها اختيارية، وتقرؤها محركات البحث.',
+    names: [
+      'organizationName',
+      'contactEmail',
+      'organizationSameAs',
+      'publishingPrinciplesUrl',
+      'correctionsPolicyUrl',
+      'mastheadUrl',
+    ],
+  },
+]
 
-function withAdvancedSiteFields(fields: Field[]): Field[] {
-  const primary = fields.filter(
-    (field) => !('name' in field) || !ADVANCED_SITE_FIELDS.has(String(field.name)),
-  )
-  const advanced = fields.filter(
-    (field) => 'name' in field && ADVANCED_SITE_FIELDS.has(String(field.name)),
-  )
+/** Unnamed tabs, so every field keeps its path. */
+function inTabs(fields: Field[]): Field[] {
   return [
-    ...primary,
     {
-      type: 'collapsible',
-      label: 'بيانات المؤسسة والسياسات',
-      admin: {
-        initCollapsed: true,
-        description: 'اختيارية: تستخدم في بيانات البحث والسياسات العامة.',
-      },
-      fields: advanced,
+      type: 'tabs',
+      tabs: TABS.map(({ label, description, names }) => ({
+        label,
+        description,
+        fields: names.flatMap((name) =>
+          fields.filter((field) => 'name' in field && field.name === name),
+        ),
+      })),
     },
   ]
 }
 
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
-  label: 'إعدادات الموقع',
+  label: 'معلومات الموقع',
   admin: {
     hideAPIURL: true,
     hidden: hiddenFromAuthors,
     group: 'الإعدادات',
-    description:
-      'الأساسيات: اسم الموقع ووصفه وشعاره وأيقونة المتصفح وصورة المشاركة. الحقول الاختيارية الإضافية داخل «بيانات المؤسسة والسياسات».',
   },
   access: {
     read: anyone,
@@ -101,7 +102,7 @@ export const SiteSettings: GlobalConfig = {
     beforeValidate: [validateSiteSettings],
     afterChange: [purgeEverythingAfterSave('site-settings')],
   },
-  fields: withAdvancedSiteFields([
+  fields: inTabs([
     {
       name: 'siteName',
       type: 'text',
@@ -109,7 +110,7 @@ export const SiteSettings: GlobalConfig = {
       required: true,
       maxLength: 120,
       admin: {
-        description: 'يظهر في عناوين الصفحات، وفي بيانات Organization/WebSite، وفي خريطة أخبار Google.',
+        description: 'يظهر في الموقع ولوحة التحكم ونتائج Google.',
       },
     },
     {
@@ -119,55 +120,55 @@ export const SiteSettings: GlobalConfig = {
       required: true,
       maxLength: 300,
       admin: {
-        description: 'الوصف الافتراضي لمحركات البحث ووصف المؤسسة في JSON-LD.',
+        description: 'جملة أو جملتان تظهران تحت اسم موقعك في نتائج البحث.',
       },
     },
     {
       name: 'logo',
-      type: 'relationship',
+      type: 'upload',
       relationTo: 'media',
-      label: 'شعار الموقع',
+      label: 'الشعار لمحركات البحث',
       admin: {
         description:
-          'يُستخدم في Organization/WebSite JSON-LD وفي الترويسة احتياطيًا. يُستحسن رفعه قبل الإطلاق (مقاس مربع 512×512).',
+          'صورة مربعة 512×512. تظهر أعلى الموقع أيضًا إن لم تضع شعارًا هناك.',
       },
     },
     {
       name: 'favicon',
-      type: 'relationship',
+      type: 'upload',
       relationTo: 'media',
-      label: 'أيقونة المتصفح (Favicon)',
+      label: 'أيقونة المتصفح',
       admin: {
         description:
-          'اختياري. لاستخدام أيقونة خاصة: ارفع صورة PNG مربعة 512×512 من «الوسائط» أولًا، ثم اخترها هنا. تظهر على كل الصفحات ولوحة التحكم. إن تركته فارغًا تبقى أيقونة أثر LINE الافتراضية.',
+          'الصورة الصغيرة بجانب اسم الصفحة في المتصفح. PNG مربعة 512×512. إن تركتها فارغة تبقى الأيقونة الافتراضية.',
       },
     },
     {
       name: 'defaultOgImage',
-      type: 'relationship',
+      type: 'upload',
       relationTo: 'media',
-      label: 'صورة المشاركة الافتراضية (OG)',
+      label: 'صورة المشاركة',
       admin: {
-        description: 'تُستخدم عند غياب صورة غلاف أو صورة OG مخصصة للمقال أو الصفحة. المقاس المثالي 1200×630.',
+        description: 'تظهر عند مشاركة رابط ليس له صورة على واتساب وفيسبوك. الأفضل 1200×630.',
       },
     },
     {
       name: 'authorsCanPublish',
       type: 'checkbox',
-      label: 'السماح للكتّاب بنشر مقالاتهم مباشرة',
+      label: 'الكتّاب ينشرون دون مراجعة',
       defaultValue: false,
       admin: {
         description:
-          'عند التفعيل ينشر الكاتب مقالاته ويعدّلها ويجدولها ويلغي نشرها دون مراجعة، ولا يستطيع حذفها أو تعديل مقالات غيره. عند الإيقاف تُحفظ كتاباته كمسودات حتى ينشرها المسؤول.',
+          'إذا أوقفته تُحفظ مقالات الكتّاب كمسودات حتى تنشرها أنت. وفي الحالتين لا يحذف الكاتب مقالًا ولا يعدّل مقالات غيره.',
       },
     },
     {
       name: 'organizationName',
       type: 'text',
-      label: 'الاسم القانوني / المؤسسي',
+      label: 'الاسم الرسمي للمؤسسة',
       maxLength: 160,
       admin: {
-        description: 'اختياري. إن تركته فارغًا يُستخدم اسم الموقع.',
+        description: 'إن تركته فارغًا يُستخدم اسم الموقع.',
       },
     },
     {
@@ -178,7 +179,7 @@ export const SiteSettings: GlobalConfig = {
       validate: (value: unknown) =>
         !Array.isArray(value) || value.length <= 10 ? true : 'يمكن إضافة 10 روابط كحد أقصى.',
       admin: {
-        description: 'روابط https لحسابات الموقع الرسمية الموثقة فقط (تُستخدم في sameAs). لا تكتب روابط غير مؤكدة.',
+        description: 'روابط https لحسابات الموقع الرسمية فقط، حتى 10.',
       },
     },
     {
@@ -187,7 +188,7 @@ export const SiteSettings: GlobalConfig = {
       label: 'بريد التواصل التحريري',
       maxLength: 254,
       admin: {
-        description: 'اختياري. يظهر علنًا في JSON-LD (ContactPoint) وفي صفحة التواصل إن أردت. اتركه فارغًا لإخفائه.',
+        description: 'يراه الجميع. اتركه فارغًا لإخفائه.',
       },
     },
     {
@@ -197,7 +198,7 @@ export const SiteSettings: GlobalConfig = {
       maxLength: 300,
       validate: validateHttpsUrl,
       admin: {
-        description: 'اختياري. رابط https لصفحة مبادئ النشر (publishingPrinciples).',
+        description: 'رابط https كامل.',
       },
     },
     {
@@ -207,7 +208,7 @@ export const SiteSettings: GlobalConfig = {
       maxLength: 300,
       validate: validateHttpsUrl,
       admin: {
-        description: 'اختياري. رابط https لصفحة سياسة التصحيحات (correctionsPolicy).',
+        description: 'رابط https كامل.',
       },
     },
     {
@@ -217,7 +218,7 @@ export const SiteSettings: GlobalConfig = {
       maxLength: 300,
       validate: validateHttpsUrl,
       admin: {
-        description: 'اختياري. رابط https لصفحة هيئة التحرير (masthead).',
+        description: 'رابط https كامل.',
       },
     },
   ]),

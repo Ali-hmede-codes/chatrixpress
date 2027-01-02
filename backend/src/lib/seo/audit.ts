@@ -163,7 +163,7 @@ export function auditArticle(
   if (!cover && !coverIsIdOnly) {
     add('cover', 'صورة الغلاف', 'error', 'صورة الغلاف مطلوبة للنشر.')
   } else if (cover && !collapseWhitespace(cover.alt)) {
-    add('cover', 'صورة الغلاف', 'error', 'النص البديل (alt) لصورة الغلاف مطلوب.')
+    add('cover', 'صورة الغلاف', 'error', 'وصف صورة الغلاف مطلوب.')
   } else {
     add('cover', 'صورة الغلاف', 'ok', 'صورة الغلاف جاهزة.')
   }
@@ -221,7 +221,7 @@ export function auditArticle(
         'og-image',
         'صورة المشاركة',
         'warning',
-        'لا توجد صورة مشاركة (OG). أضف صورة غلاف أو صورة OG افتراضية في إعدادات الموقع.',
+        'لا توجد صورة مشاركة (OG). أضف صورة غلاف أو صورة مشاركة في «معلومات الموقع».',
       )
     } else {
       add('og-image', 'صورة المشاركة', 'ok', 'صورة المشاركة متاحة.')

@@ -6,8 +6,10 @@ import {
   type AdminNavGroup,
   type AdminNavRole,
 } from './AdminNavClient'
+import { SETTINGS_HREF } from './settings-links'
 import { getAdminSiteBrand } from './site-brand.server'
 
+/** Daily work only. Every other screen is on the settings page (settings-links.ts). */
 const ADMIN_GROUPS: AdminNavGroup[] = [
   {
     links: [{ href: '/admin', label: 'لوحة التحكم', iconId: 'nav-dashboard' }],
@@ -15,19 +17,21 @@ const ADMIN_GROUPS: AdminNavGroup[] = [
   {
     label: 'المحتوى',
     links: [
+      { href: '/admin/collections/articles', label: 'المقالات', iconId: 'nav-articles' },
       {
-        href: '/admin/collections/articles',
-        label: 'المقالات',
-        iconId: 'nav-articles',
+        href: '/admin/globals/breaking-news',
+        label: 'الأخبار العاجلة',
+        iconId: 'nav-global-breaking-news',
       },
       { href: '/admin/collections/stories', label: 'القصص', iconId: 'nav-stories' },
-      { href: '/admin/collections/media', label: 'الوسائط', iconId: 'nav-media' },
+      { href: '/admin/collections/media', label: 'الصور', iconId: 'nav-media' },
       { href: '/admin/collections/videos', label: 'الفيديوهات', iconId: 'nav-videos' },
-      {
-        href: '/admin/collections/categories',
-        label: 'التصنيفات',
-        iconId: 'nav-categories',
-      },
+    ],
+  },
+  {
+    label: 'التنظيم',
+    links: [
+      { href: '/admin/collections/categories', label: 'التصنيفات', iconId: 'nav-categories' },
       { href: '/admin/collections/tags', label: 'الوسوم', iconId: 'nav-tags' },
       { href: '/admin/collections/pages', label: 'الصفحات', iconId: 'nav-pages' },
     ],
@@ -40,72 +44,13 @@ const ADMIN_GROUPS: AdminNavGroup[] = [
         label: 'الصفحة الرئيسية',
         iconId: 'nav-global-homepage',
       },
-      {
-        href: '/admin/globals/breaking-news',
-        label: 'الأخبار العاجلة',
-        iconId: 'nav-global-breaking-news',
-      },
-      {
-        href: '/admin/globals/news-brief',
-        label: 'موجز الأخبار',
-        iconId: 'nav-global-news-brief',
-      },
-      { href: '/admin/globals/header', label: 'الترويسة', iconId: 'nav-global-header' },
-      { href: '/admin/globals/footer', label: 'التذييل', iconId: 'nav-global-footer' },
-    ],
-  },
-  {
-    label: 'الإعلانات',
-    links: [
       { href: '/admin/collections/campaigns', label: 'إعلاناتي', iconId: 'nav-campaigns' },
       {
-        href: '/admin/globals/monetization',
-        label: 'إعدادات الإعلانات',
-        iconId: 'nav-global-monetization',
-      },
-    ],
-  },
-  {
-    label: 'الإعدادات',
-    links: [
-      {
-        href: '/admin/globals/site-settings',
-        label: 'إعدادات الموقع',
-        iconId: 'nav-global-site-settings',
-      },
-      {
-        href: '/admin/globals/design-settings',
-        label: 'إعدادات التصميم',
-        iconId: 'nav-global-design-settings',
-      },
-      {
-        href: '/admin/globals/feature-flags',
-        label: 'مزايا الموقع',
-        iconId: 'nav-global-feature-flags',
-      },
-    ],
-  },
-  {
-    label: 'الإدارة',
-    links: [
-      { href: '/admin/collections/users', label: 'المستخدمون', iconId: 'nav-users' },
-      { href: '/admin/collections/forms', label: 'النماذج', iconId: 'nav-forms' },
-      {
         href: '/admin/collections/form-submissions',
-        label: 'رسائل النماذج',
+        label: 'رسائل الزوار',
         iconId: 'nav-form-submissions',
       },
-      { href: '/admin/collections/search', label: 'فهرس البحث', iconId: 'nav-search' },
-      {
-        href: '/admin/collections/redirects',
-        label: 'التحويلات',
-        iconId: 'nav-redirects',
-      },
-      {
-        href: '/admin/collections/webhooks',
-        label: 'الربط الخارجي',
-        iconId: 'nav-webhooks',
-      },
+      { href: SETTINGS_HREF, label: 'كل الإعدادات', iconId: 'nav-settings' },
     ],
   },
 ]
@@ -122,8 +67,8 @@ type AdminNavProps = {
 }
 
 /**
- * Custom Payload admin navigation. Admins keep every content/settings tab,
- * grouped for scanning; authors get Articles, their stories (ADR-0039), and the two
+ * Custom Payload admin navigation. Admins get daily content plus one link to
+ * the settings page; authors get Articles, their stories (ADR-0039), and the two
  * self-service areas of ADR-0028 (breaking headlines and their own profile).
  */
 export async function AdminNav({ payload, user }: AdminNavProps) {

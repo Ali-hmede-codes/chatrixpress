@@ -3,10 +3,10 @@ export const HEADER_LOGO_ASPECTS = ['original', '1:1', '4:3', '16:9'] as const
 export type HeaderLogoAspect = (typeof HEADER_LOGO_ASPECTS)[number]
 
 export const HEADER_LOGO_ASPECT_OPTIONS: { label: string; value: HeaderLogoAspect }[] = [
-  { label: 'أبعاد الشعار الأصلية (تلقائي)', value: 'original' },
-  { label: 'مربع (1:1)', value: '1:1' },
-  { label: 'أفقي (4:3)', value: '4:3' },
-  { label: 'عريض (16:9)', value: '16:9' },
+  { label: 'كما هو', value: 'original' },
+  { label: 'مربع', value: '1:1' },
+  { label: 'أفقي', value: '4:3' },
+  { label: 'عريض', value: '16:9' },
 ]
 
 const PRESET_RATIOS: Record<Exclude<HeaderLogoAspect, 'original'>, string> = {

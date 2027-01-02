@@ -513,7 +513,10 @@ describe('author permissions', () => {
       expect(await publicTitle(id)).toBe('نشر مباشر من الكاتب')
       expect((await patch(id, { title: 'تعديل منشور', _status: 'published' })).status).toBe(200)
       expect(await publicTitle(id)).toBe('تعديل منشور')
-      expect((await patch(id, { _status: 'published', coverImage: null })).status).toBe(400)
+      const noPhoto = await patch(id, { _status: 'published', coverImage: null })
+      expect(noPhoto.status).toBe(400)
+      // The error belongs to the photo box, so the form can show it there.
+      expect(noPhoto.body?.errors?.[0]?.data?.errors?.map((error: Json) => error.path)).toEqual(['coverImage'])
 
       const draft = await create(authorA.token, { title: 'مسودة عادية' })
       expect(draft.body?.doc?._status).toBe('draft')

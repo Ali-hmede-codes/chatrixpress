@@ -8,7 +8,6 @@ import type {
 
 import { adminOnly, anyone, hiddenFromAuthors } from '../access'
 import {
-  FEATURE_FLAG_KEYS,
   FEATURE_FLAG_LABELS,
   resolveFeatureFlags,
   validateFeatureFlagDependencies,
@@ -36,13 +35,10 @@ export const purgeFlagsAfterChange: GlobalAfterChangeHook = async ({ doc }) => {
   return doc
 }
 
-const PRIMARY_FEATURE_FLAGS: FeatureFlagKey[] = [
-  'search',
-  'contactForm',
-  'tags',
-  'breaking',
-  'trending',
-  'stories',
+const FLAG_TABS: Array<{ label: string; flags: FeatureFlagKey[] }> = [
+  { label: 'الأخبار', flags: ['breaking', 'trending', 'trendingPage', 'stories'] },
+  { label: 'صفحة المقال', flags: ['shareButtons', 'relatedArticles', 'readingTime'] },
+  { label: 'الموقع', flags: ['search', 'contactForm', 'tags', 'tagPages'] },
 ]
 
 function flagField(key: FeatureFlagKey): Field {
@@ -57,33 +53,15 @@ function flagField(key: FeatureFlagKey): Field {
   }
 }
 
-function featureFlagFields(): Field[] {
-  const advanced = FEATURE_FLAG_KEYS.filter(
-    (key): key is FeatureFlagKey => !PRIMARY_FEATURE_FLAGS.includes(key),
-  )
-  return [
-    ...PRIMARY_FEATURE_FLAGS.map(flagField),
-    {
-      type: 'collapsible',
-      label: 'إعدادات إضافية',
-      admin: {
-        initCollapsed: true,
-        description: 'خيارات أقل استخدامًا. افتحها عند الحاجة فقط.',
-      },
-      fields: advanced.map(flagField),
-    },
-  ]
-}
-
 export const FeatureFlags: GlobalConfig = {
   slug: 'feature-flags',
-  label: 'مزايا الموقع',
+  label: 'تشغيل المزايا',
   admin: {
     hideAPIURL: true,
     hidden: hiddenFromAuthors,
     group: 'الإعدادات',
     description:
-      'مفاتيح تشغيل المزايا. إيقاف ميزة يخفيها من الموقع دون حذف بياناتها. الحقول الأكثر استخدامًا ظاهرة، وبقية الخيارات داخل «إعدادات إضافية».',
+      'إيقاف ميزة يخفيها من الموقع ولا يحذف بياناتها.',
   },
   access: {
     read: anyone,
@@ -93,7 +71,12 @@ export const FeatureFlags: GlobalConfig = {
     beforeChange: [validateFlagDependencies],
     afterChange: [purgeFlagsAfterChange],
   },
-  fields: featureFlagFields(),
+  fields: [
+    {
+      type: 'tabs',
+      tabs: FLAG_TABS.map(({ label, flags }) => ({ label, fields: flags.map(flagField) })),
+    },
+  ],
 }
 
 export { resolveFeatureFlags }

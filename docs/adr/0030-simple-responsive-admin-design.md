@@ -1,7 +1,7 @@
 # ADR-0030: One simple, responsive admin design
 
 - **Status:** Accepted
-- **Date:** 2026-12-25
+- **Date:** 2026-12-25 (menu, article form and dashboard changed by [ADR-0041](0041-easy-admin.md))
 - **Decision owners:** Owner / builder
 - **Related docs:** [`06-frontend-blueprint.md`](../06-frontend-blueprint.md), [`ADR-0020`](0020-custom-admin-shell-and-author-article-workspace.md), [`ADR-0022`](0022-admin-list-enhancements-and-media-gallery.md), [`backend/src/components/admin/README.md`](../../backend/src/components/admin/README.md)
 

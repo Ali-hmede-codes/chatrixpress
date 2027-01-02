@@ -1,6 +1,7 @@
 import type { Field } from 'payload'
 
 import { adminFieldOnly, adminOnlyCondition } from '../../access'
+import { choiceButtons } from '../../components/admin/field-components'
 import { normalizeTrendingMode, TRENDING_HOME_LIMIT, TRENDING_MODE_OPTIONS } from './lib/trending'
 
 /**
@@ -20,13 +21,14 @@ export const homepageTrendingFields: Field[] = [
   {
     name: 'trendingMode',
     type: 'select',
-    label: 'كيف تُختار الأخبار الرائجة؟',
+    label: 'من يختار الأخبار؟',
     required: true,
     defaultValue: TRENDING_MODE_OPTIONS[0].value,
     options: [...TRENDING_MODE_OPTIONS],
     admin: {
+      components: { Field: choiceButtons },
       description:
-        'يسري على قسم الرئيسية وصفحة «رائج الآن». يعتمد الاختيار التلقائي على حداثة الخبر والعاجل والمميز والمواضيع النشطة، لا على عدد المشاهدات.',
+        'الاختيار التلقائي يفضّل الأحدث والعاجل والمميز. يسري أيضًا على صفحة «رائج الآن».',
     },
   },
   {
@@ -34,7 +36,7 @@ export const homepageTrendingFields: Field[] = [
     type: 'relationship',
     relationTo: 'articles',
     hasMany: true,
-    label: 'مقالات مثبّتة',
+    label: 'اختياراتك',
     validate: (value: unknown) =>
       !Array.isArray(value) || value.length <= TRENDING_HOME_LIMIT
         ? true
@@ -55,7 +57,7 @@ export const trendingFields: Field[] = [
   {
     name: 'trending',
     type: 'checkbox',
-    label: 'إضافة إلى «رائج الآن»',
+    label: 'أضِفه إلى «رائج الآن»',
     defaultValue: false,
     index: true,
     access: {
@@ -68,7 +70,7 @@ export const trendingFields: Field[] = [
     admin: {
       condition: adminOnlyCondition,
       description:
-        'يضيف المقال يدويًا إلى «رائج الآن». لا أثر له إذا كان الاختيار «تلقائي فقط» في إعدادات الصفحة الرئيسية.',
+        'لا أثر له إذا كان الاختيار «تلقائي فقط» في إعدادات الصفحة الرئيسية.',
     },
   },
   {
@@ -84,7 +86,9 @@ export const trendingFields: Field[] = [
       beforeDuplicate: [() => null],
     },
     admin: {
-      condition: adminOnlyCondition,
+      condition: (data, siblingData, context) =>
+        Boolean(data?.trending || data?.trendingUntil) &&
+        adminOnlyCondition(data, siblingData, context),
       date: {
         pickerAppearance: 'dayAndTime',
       },

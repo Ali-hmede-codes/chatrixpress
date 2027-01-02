@@ -531,27 +531,31 @@ export const validateArticleRelations: CollectionBeforeChangeHook = async ({
 /* beforeChange: publish completeness validation                        */
 /* ------------------------------------------------------------------ */
 
+/** Every missing field is reported at once, with the error placed on its own box. */
 export const validateArticlePublish: CollectionBeforeChangeHook = async ({
+  collection,
   data,
   originalDoc,
+  req,
 }) => {
   if (!data) return data
   const original = (originalDoc ?? {}) as AnyRecord
   const merged: AnyRecord = { ...original, ...data }
   if (merged._status !== 'published') return data
 
-  const missing: string[] = []
-  if (!nonEmptyString(merged.title)) missing.push('العنوان')
-  if (!nonEmptyString(merged.slug)) missing.push('الرابط المختصر')
-  if (!relationId(merged.coverImage)) missing.push('صورة الغلاف')
-  if (!hasContentValue(merged.content)) missing.push('نص المقال')
-  if (!relationId(merged.category)) missing.push('التصنيف')
+  const errors: { path: string; label: string; message: string }[] = []
+  const missing = (path: string, label: string, message: string) =>
+    errors.push({ path, label, message })
+  if (!nonEmptyString(merged.title)) missing('title', 'العنوان', 'اكتب عنوان المقال.')
+  if (!nonEmptyString(merged.slug)) missing('slug', 'الرابط المختصر', 'اكتب الرابط المختصر.')
+  if (!relationId(merged.coverImage)) {
+    missing('coverImage', 'صورة الغلاف', 'الصورة مطلوبة. ارفع صورة للمقال.')
+  }
+  if (!hasContentValue(merged.content)) missing('content', 'نص المقال', 'اكتب نص المقال.')
+  if (!relationId(merged.category)) missing('category', 'التصنيف', 'اختر تصنيف المقال.')
 
-  if (missing.length > 0) {
-    throw new APIError(
-      `لا يمكن نشر المقال قبل استكمال الحقول المطلوبة: ${missing.join('، ')}.`,
-      400,
-    )
+  if (errors.length > 0) {
+    throw new ValidationError({ collection: collection.slug, errors, req }, req.t)
   }
   return data
 }

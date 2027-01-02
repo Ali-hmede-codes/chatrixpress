@@ -13,12 +13,7 @@ export function resolveMediaStaticDir(): string {
 export const MEDIA_MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 export const MEDIA_MIN_DIMENSION = 200
 export const MEDIA_MAX_DIMENSION = 10000
-export const MEDIA_ALLOWED_MIME_TYPES = [
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/avif',
-] as const
+export { MEDIA_ALLOWED_MIME_TYPES } from './media-types'
 
 export type ImageInspection =
   | { ok: true; format: 'jpeg' | 'png' | 'webp' | 'avif'; width: number; height: number }

@@ -21,8 +21,8 @@ export function useAdminList<T>() {
 type ListShellProps = {
   /** Accessible name and visible count, e.g. "الصفحات: 4". */
   summary: string
-  /** `media` uses larger picture tiles, `cards` uses compact records. */
-  layout?: 'cards' | 'media'
+  /** `media` uses larger picture tiles, `cards` compact records, `rows` one wide record per line. */
+  layout?: 'cards' | 'media' | 'rows'
   children: ReactNode
 }
 

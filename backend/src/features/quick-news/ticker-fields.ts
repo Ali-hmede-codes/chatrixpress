@@ -1,5 +1,6 @@
 import type { Field } from 'payload'
 
+import { choiceButtons } from '../../components/admin/field-components'
 import { normalizeHomepageTopLayout } from '../homepage-top/layouts'
 import { HOMEPAGE_TICKER_SOURCE_OPTIONS } from './sources'
 import {
@@ -19,13 +20,13 @@ export const tickerSettingsFields: Field[] = [
   {
     name: 'tickerEnabled',
     type: 'checkbox',
-    label: 'إظهار الشريط في الصفحة الرئيسية',
+    label: 'إظهار القائمة',
     defaultValue: true,
   },
   {
     name: 'tickerTitle',
     type: 'text',
-    label: 'عنوان الشريط',
+    label: 'العنوان',
     defaultValue: TICKER_TITLE_DEFAULT,
     maxLength: TICKER_TITLE_MAX_LENGTH,
     admin: {
@@ -36,11 +37,12 @@ export const tickerSettingsFields: Field[] = [
   {
     name: 'tickerStyle',
     type: 'select',
-    label: 'شكل الشريط',
+    label: 'الشكل',
     required: true,
     defaultValue: 'timeline',
     options: [...TICKER_STYLE_OPTIONS],
     admin: {
+      components: { Field: choiceButtons },
       // The three-column top has its own look for the list.
       condition: (data) =>
         whenEnabled(data) && normalizeHomepageTopLayout(data?.topLayout) !== 'threeColumns',
@@ -55,8 +57,8 @@ export const tickerSettingsFields: Field[] = [
     options: HOMEPAGE_TICKER_SOURCE_OPTIONS,
     admin: {
       condition: whenEnabled,
-      description:
-        '«الأخبار العاجلة» هي العناوين التي تضيفها من صفحة الأخبار العاجلة. إذا اخترتها وحدها ولم توجد عناوين نشطة يختفي الشريط.',
+      components: { Field: choiceButtons },
+      description: 'إذا اخترت العاجلة وحدها ولم يوجد خبر عاجل تختفي القائمة.',
     },
   },
   {
@@ -66,7 +68,7 @@ export const tickerSettingsFields: Field[] = [
     required: true,
     defaultValue: 'breakingFirst',
     options: [...TICKER_ORDER_OPTIONS],
-    admin: { condition: whenEnabled },
+    admin: { condition: whenEnabled, components: { Field: choiceButtons } },
   },
   {
     name: 'tickerLimit',
@@ -79,7 +81,7 @@ export const tickerSettingsFields: Field[] = [
     admin: {
       condition: whenEnabled,
       step: 1,
-      description: `من ${TICKER_LIMIT_MIN} إلى ${TICKER_LIMIT_MAX}. في تصميم الأعمدة الثلاثة تظهر كلها في الوسط، ويقل العدد إذا كانت مقالات الموقع قليلة. وفي التصميمين الآخرين تُمرَّر القائمة داخل الشريط على الكمبيوتر إذا كانت أطول من الأخبار بجانبها.`,
+      description: `من ${TICKER_LIMIT_MIN} إلى ${TICKER_LIMIT_MAX}.`,
     },
   },
   {

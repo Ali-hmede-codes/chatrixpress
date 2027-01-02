@@ -93,6 +93,15 @@ export default buildConfig({
             exportName: 'AdminHome',
           },
         },
+        settings: {
+          path: '/settings',
+          exact: true,
+          Component: {
+            path: '@/components/admin/SettingsHome',
+            exportName: 'SettingsHome',
+          },
+          meta: { title: 'كل الإعدادات' },
+        },
       },
     },
     meta: {
@@ -219,8 +228,20 @@ export default buildConfig({
     // Payload's Arabic pack misspells "create new" and words statuses as verbs.
     translations: {
       ar: {
-        general: { createNew: 'إنشاء جديد' },
-        version: { draft: 'مسودة', published: 'منشور' },
+        general: {
+          createNew: 'إضافة',
+          creating: 'إضافة',
+          filters: 'تصفية',
+          searchBy: 'ابحث في {{label}}',
+          dashboard: 'لوحة التحكم',
+        },
+        fields: { chooseFromExisting: 'اختر من المكتبة' },
+        version: {
+          draft: 'مسودة',
+          published: 'منشور',
+          publishChanges: 'نشر',
+          saveDraft: 'حفظ كمسودة',
+        },
       },
     },
   },

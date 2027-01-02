@@ -30,47 +30,47 @@ export type FeatureFlagLabels = Record<FeatureFlagKey, { label: string; descript
 export const FEATURE_FLAG_LABELS: FeatureFlagLabels = {
   search: {
     label: 'البحث في الموقع',
-    description: 'صفحة البحث /search وزر البحث في الترويسة.',
+    description: 'صفحة البحث وزر البحث أعلى الموقع.',
   },
   contactForm: {
     label: 'نموذج التواصل',
-    description: 'كتلة النموذج في الصفحات واستقبال الرسائل من الزوار.',
+    description: 'استقبال رسائل الزوار من صفحات الموقع.',
   },
   tags: {
-    label: 'الوسوم والكلمات المفتاحية',
-    description: 'وسوم # على المقالات والوسوم في البحث.',
+    label: 'الوسوم',
+    description: 'وسوم # على المقالات وفي البحث.',
   },
   tagPages: {
     label: 'صفحات الوسوم',
-    description: 'صفحات /tag/{slug} المفهرسة للوسوم التي تستوفي الشروط. تتطلب تفعيل الوسوم.',
+    description: 'صفحة لكل وسم تجمع مقالاته. تحتاج إلى تشغيل الوسوم.',
   },
   breaking: {
     label: 'الأخبار العاجلة',
-    description: 'وسم «عاجل» وإبراز الخبر العاجل الأحدث في شريط «على مدار الساعة» بالرئيسية.',
+    description: 'وسم «عاجل» والأخبار العاجلة في الصفحة الرئيسية.',
   },
   trending: {
     label: 'رائج الآن',
-    description: 'قسم «رائج الآن» في الرئيسية، تلقائي أو يدوي من إعدادات الصفحة الرئيسية، بلا عدّاد مشاهدات.',
+    description: 'قسم «رائج الآن» في الصفحة الرئيسية.',
   },
   trendingPage: {
     label: 'صفحة رائج الآن',
-    description: 'صفحة /trending. تتطلب تفعيل ميزة الرائج.',
+    description: 'صفحة كاملة للأخبار الرائجة. تحتاج إلى تشغيل «رائج الآن».',
   },
   relatedArticles: {
     label: 'المقالات ذات الصلة',
-    description: 'قسم المقالات ذات الصلة أسفل المقال.',
+    description: 'مقالات مشابهة أسفل المقال.',
   },
   shareButtons: {
     label: 'أزرار المشاركة',
-    description: 'روابط مشاركة مباشرة وزر نسخ الرابط في صفحة المقال.',
+    description: 'واتساب وفيسبوك وX وتيليجرام ونسخ الرابط.',
   },
   readingTime: {
     label: 'زمن القراءة',
-    description: 'سطر «قراءة في N دقائق» في صفحة المقال (يُحسب عند العرض).',
+    description: 'مثل «قراءة في 3 دقائق».',
   },
   stories: {
     label: 'القصص',
-    description: 'دوائر القصص في الصفحة الرئيسية وصفحة /stories.',
+    description: 'دوائر القصص في الصفحة الرئيسية وصفحة القصص.',
   },
 }
 
@@ -102,7 +102,7 @@ export function validateFeatureFlagDependencies(flagsInput: unknown): FlagDepend
     return {
       code: 'TAG_PAGES_REQUIRE_TAGS',
       message:
-        'تعارض في المزايا: صفحات الوسوم تتطلب تفعيل الوسوم. فعّل «الوسوم والكلمات المفتاحية» أولاً، أو عطّل «صفحات الوسوم».',
+        'تعارض في المزايا: صفحات الوسوم تتطلب تفعيل الوسوم. فعّل «الوسوم» أولاً، أو عطّل «صفحات الوسوم».',
     }
   }
   if (flags.trendingPage && !flags.trending) {
