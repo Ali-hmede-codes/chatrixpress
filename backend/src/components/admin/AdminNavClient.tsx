@@ -13,10 +13,9 @@ import {
   UserRound,
   X,
 } from 'lucide-react'
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useNav } from '@payloadcms/ui'
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { Link, useNav, useRouteTransition } from '@payloadcms/ui'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { isSettingsPath, SETTINGS_HREF } from './settings-links'
 
@@ -101,6 +100,10 @@ export function AdminNavClient({
   const pathname = usePathname() || '/admin'
   const { hydrated, navOpen, setNavOpen } = useNav()
   const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false)
+  const { isTransitioning } = useRouteTransition()
+  // Lights up the clicked entry at once, before its page is there.
+  const [clicked, setClicked] = useState('')
+  const isPending = (href: string) => isTransitioning && clicked === href
   const closeRef = useRef<HTMLButtonElement>(null)
   const navRef = useRef<HTMLElement>(null)
 
@@ -215,8 +218,12 @@ export function AdminNavClient({
                     id={link.iconId}
                     href={link.href}
                     prefetch={false}
-                    onClick={closeDrawer}
+                    onClick={() => {
+                      setClicked(link.href)
+                      closeDrawer()
+                    }}
                     aria-current={active ? 'page' : undefined}
+                    data-pending={isPending(link.href)}
                     className="cp-nav__link"
                     title={collapsed ? link.label : undefined}
                   >
@@ -300,7 +307,9 @@ export function AdminNavClient({
               key={tab.href}
               href={tab.href}
               prefetch={false}
+              onClick={() => setClicked(tab.href)}
               aria-current={active ? 'page' : undefined}
+              data-pending={isPending(tab.href)}
               className={`cp-tabbar__item${tab.primary ? ' cp-tabbar__item--primary' : ''}`}
             >
               <span className="cp-tabbar__icon" aria-hidden="true">

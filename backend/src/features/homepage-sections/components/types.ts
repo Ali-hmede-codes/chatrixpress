@@ -28,6 +28,8 @@ export type HomepageSectionSubcategory = {
 export type HomepageSectionData = {
   id: string
   layout: HomepageSectionLayoutKey
+  /** The admin's own heading, or the category's name. */
+  title: string
   category: HomepageSectionCategory
   articles: AnyDoc[]
   chips: HomepageSectionChip[]

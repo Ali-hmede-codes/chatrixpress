@@ -1363,6 +1363,59 @@ describe('editorial homepage', () => {
     }
   })
 
+  it('renders the open story designs and restores the original sections', async () => {
+    const originalResponse = await api('/api/globals/homepage?depth=0')
+    expect(originalResponse.status).toBe(200)
+    const original = originalResponse.body as Json
+    const layouts = [
+      'storyCards',
+      'storySlider',
+      'cardSlider',
+      'specialFile',
+      'opinion',
+      'storyRows',
+      'longReads',
+      'videoStage',
+      'numberedList',
+      'newsGrid',
+    ]
+    try {
+      // The homepage shows eight sections at most, so the ten take two rounds.
+      let text = ''
+      for (const round of [layouts.slice(0, 5), layouts.slice(5)]) {
+        const update = await api('/api/globals/homepage', {
+          method: 'POST',
+          token: admin.token,
+          body: { sections: round.map((layout) => ({ category: 1, layout, limit: 2 })) },
+        })
+        expect(update.status).toBe(200)
+        const page = await html('/')
+        expect(page.status).toBe(200)
+        text += page.text
+      }
+      for (const layout of layouts) {
+        expect(text.includes(`data-section-layout="${layout}"`), layout).toBe(true)
+      }
+      for (const markup of [
+        'class="open-story"',
+        'class="card-slider-rail"',
+        'class="open-story-writer"',
+        'section-band-dark',
+        'numbered-list',
+        'class="news-grid"',
+      ]) {
+        expect(text.includes(markup), markup).toBe(true)
+      }
+    } finally {
+      const restore = await api('/api/globals/homepage', {
+        method: 'POST',
+        token: admin.token,
+        body: { sections: original.sections },
+      })
+      expect(restore.status).toBe(200)
+    }
+  })
+
   it('renders all six selectable homepage section designs and restores the original layout', async () => {
     const originalResponse = await api('/api/globals/homepage?depth=0')
     expect(originalResponse.status).toBe(200)
@@ -1581,10 +1634,12 @@ describe('manual breaking headlines', () => {
       const shown = await top()
       expect(shown).toContain('data-home-top-layout="threeColumns"')
       expect(shown).toContain('لحظة بلحظة')
-      const firstRow = shown.split('class="top-clock-list"')[1]?.match(/<article .*?<\/article>/s)?.[0]
-      expect(firstRow).toContain(headline)
-      expect(firstRow).toContain('is-highlighted')
-      expect(firstRow).toContain('top-story-flag')
+      const breaking = shown.match(/<section class="breaking-now".*?<\/section>/s)?.[0]
+      expect(breaking).toContain('عاجل')
+      expect(breaking).toMatch(new RegExp(`class="is-highlighted">.*${headline}`, 's'))
+      // A new headline says how long ago it came, not only the hour.
+      expect(breaking).toContain('>الآن</time>')
+      expect(shown.split('class="top-clock-list"')[1]).not.toContain(headline)
       // Every story has one title link, and no story appears twice.
       const links = [...shown.matchAll(/class="top-story-title"><a [^>]*href="([^"]+)"/g)].map(
         (match) => match[1],
@@ -1596,6 +1651,7 @@ describe('manual breaking headlines', () => {
       await save({ tickerEnabled: false })
       const plain = await top()
       expect(plain).not.toContain('top-clock-heading')
+      expect(plain).not.toContain('breaking-now')
       expect(plain).not.toContain(headline)
       expect(plain).toContain('top-clock-list')
     } finally {

@@ -4,6 +4,7 @@ import {
   homepageColumnsPoolSize,
   isLargeSideStory,
   largeMiddleIndex,
+  leadingBreakingCount,
   middleArticleCount,
   selectSideColumns,
   sideColumnLength,
@@ -69,6 +70,14 @@ describe('three-column homepage top', () => {
     expect(largeMiddleIndex([true, true, true, true, false, true, true])).toBe(5)
   })
 
+  it('counts only the breaking news that opens the list', () => {
+    const list = (...flags: boolean[]) => flags.map((breaking) => ({ breaking }))
+    expect(leadingBreakingCount([])).toBe(0)
+    expect(leadingBreakingCount(list(false, true))).toBe(0)
+    expect(leadingBreakingCount(list(true, true, false, true))).toBe(2)
+    expect(leadingBreakingCount(list(true, true))).toBe(2)
+  })
+
   it('makes the side columns longer when the middle is longer', () => {
     const lengths = [0, 3, 5, 8, 12].map(sideColumnLength)
     expect(lengths).toEqual([...lengths].sort((a, b) => a - b))
@@ -84,6 +93,13 @@ describe('three-column homepage top', () => {
     expect(count).toBeLessThan(8)
     expect(count + 2 * sideColumnLength(count)).toBeLessThanOrEqual(19)
     expect(middleArticleCount(0, 8)).toBe(3)
+  })
+
+  it('takes fewer articles and longer sides when headlines fill the middle', () => {
+    expect(middleArticleCount(60, 8, 3)).toBe(5)
+    expect(middleArticleCount(60, 8, 8)).toBe(3)
+    expect(middleArticleCount(19, 8, 4)).toBeLessThanOrEqual(middleArticleCount(19, 8))
+    expect(sideColumnLength(4, 1)).toBeGreaterThanOrEqual(sideColumnLength(4))
   })
 
   it('deals the unused stories to both sides without repeating one', () => {

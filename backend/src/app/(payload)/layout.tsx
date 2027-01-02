@@ -2,6 +2,7 @@ import type { ServerFunctionClient } from 'payload'
 
 import config from '@payload-config'
 import '@payloadcms/next/css'
+import '@fontsource-variable/alexandria'
 import '@fontsource-variable/noto-kufi-arabic'
 import '@fontsource-variable/noto-sans-arabic'
 import { handleServerFunctions, RootLayout } from '@payloadcms/next/layouts'

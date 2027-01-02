@@ -8,10 +8,11 @@ import {
   homepageSectionArticleCount,
   normalizeHomepageSectionLayout,
 } from '../../src/features/homepage-sections/layouts'
+import { SKETCHES } from '../../src/components/admin/LayoutSketch'
 import { getCategoryChipNodes, type CategoryNode } from '../../src/lib/categories'
 
 describe('homepage section layouts', () => {
-  it('keeps the default grid plus six distinct reference designs', () => {
+  it('keeps the default grid, the six reference designs and the ten open story designs', () => {
     expect(HOMEPAGE_SECTION_LAYOUT_KEYS).toEqual([
       'cards',
       'featureListCards',
@@ -20,6 +21,16 @@ describe('homepage section layouts', () => {
       'videoMosaic',
       'documentary',
       'podcastCarousel',
+      'storyCards',
+      'storySlider',
+      'cardSlider',
+      'specialFile',
+      'opinion',
+      'storyRows',
+      'longReads',
+      'videoStage',
+      'numberedList',
+      'newsGrid',
     ])
     const labels = HOMEPAGE_SECTION_LAYOUT_KEYS.map((key) => HOMEPAGE_SECTION_LAYOUTS[key].labelAr)
     expect(new Set(labels).size).toBe(labels.length)
@@ -46,7 +57,15 @@ describe('homepage section layouts', () => {
       HOMEPAGE_SECTION_LAYOUT_KEYS.slice(1).map(
         (key) => HOMEPAGE_SECTION_LAYOUTS[key].autoItems,
       ),
-    ).toEqual([8, 8, 6, 5, 4, 5])
+    ).toEqual([8, 8, 6, 5, 4, 5, 5, 9, 8, 5, 4, 4, 5, 8, 8, 9])
+  })
+})
+
+describe('homepage section design pictures', () => {
+  it('draws every design for the admin picker', () => {
+    for (const key of HOMEPAGE_SECTION_LAYOUT_KEYS) {
+      expect(SKETCHES.sectionLayout?.[key]?.length, key).toBeGreaterThan(0)
+    }
   })
 })
 

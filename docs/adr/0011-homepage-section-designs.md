@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-19
 - **Decision owners:** Owner / builder
-- **Supersedes / superseded by:** amended by ADR-0015 (3D cyclic podcast carousel) and ADR-0016 (subcategory targeting and chip visibility)
+- **Supersedes / superseded by:** amended by ADR-0015 (3D cyclic podcast carousel) and ADR-0016 (subcategory targeting and chip visibility) and [ADR-0042](0042-open-story-section-designs.md) (ten more designs)
 - **Related docs:** [`04-data-model.md`](../04-data-model.md), [`06-frontend-blueprint.md`](../06-frontend-blueprint.md), [`22-design-and-editorial-tools.md`](../22-design-and-editorial-tools.md), [`23-implementation-review.md`](../23-implementation-review.md)
 
 ## Context

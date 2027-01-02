@@ -91,7 +91,7 @@ export const tickerSettingsFields: Field[] = [
     defaultValue: true,
     admin: {
       condition: whenEnabled,
-      description: 'يظهر أحدث خبر عاجل بخط أكبر وخلفية ملوّنة خفيفة.',
+      description: 'يظهر أحدث خبر عاجل بخط أكبر من غيره.',
     },
   },
   {
@@ -101,7 +101,7 @@ export const tickerSettingsFields: Field[] = [
     defaultValue: true,
     admin: {
       condition: whenEnabled,
-      description: 'الساعة لأخبار اليوم، والتاريخ للأخبار الأقدم.',
+      description: 'مثل «منذ 8 دقائق»، ويتجدد وحده. بعد 24 ساعة يظهر التاريخ.',
     },
   },
 ]

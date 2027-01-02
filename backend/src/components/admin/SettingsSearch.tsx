@@ -1,7 +1,7 @@
 'use client'
 
+import { Link } from '@payloadcms/ui'
 import { ChevronLeft, Search } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 
 import { normalizeArabic } from '@/lib/arabic'

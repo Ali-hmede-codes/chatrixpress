@@ -27,7 +27,8 @@ These are the latest versions observed in official registries on the plan date. 
 | `tailwindcss` | `4.3.5` | MIT | Template starts around 4.1.x; upgrade deliberately and verify shadcn/Tailwind v4 integration |
 | `shadcn` CLI | `4.24.1` | MIT | Dev tool only, not a runtime dependency. Used for `migrate rtl` and adding components |
 | `sharp` | `0.35.6` | Apache-2.0 | Image resizing for Payload and Next optimizer. Use one version; verify Payload compatibility |
-| `@fontsource-variable/noto-sans-arabic` | `5.3.1` | OFL-1.1 | Default body/headings font; self-hosted font files bundled into CSS; no runtime third-party font request |
+| `@fontsource-variable/alexandria` | `5.3.1` | OFL-1.1 | Default font of titles, labels and menus; self-hosted like the others |
+| `@fontsource-variable/noto-sans-arabic` | `5.3.1` | OFL-1.1 | Font of article text and the admin; self-hosted font files bundled into CSS; no runtime third-party font request |
 | `@fontsource-variable/noto-kufi-arabic` | `5.3.1` | OFL-1.1 | Headings font for the optional `kufiHeadings` pairing; self-hosted; verify Alpine build size/loading; drop the option if it misses the performance budget |
 | `npm` | workspace `10.9.2`; Docker Node 24.22.3 image ships `11.19.1` | Artistic-2.0 | Package manager is `npm`; lockfile is `package-lock.json` |
 | `vitest` | `5.1.2` | MIT | Unit/integration tests |

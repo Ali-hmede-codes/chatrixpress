@@ -667,6 +667,13 @@
   grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
 }
 
+/* Always two per row on phones: one per row makes a very long list. */
+@media (max-width: 480px) {
+  .cp-choice__options--picture {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .cp-choice__options--text {
   display: flex;
   flex-wrap: wrap;
@@ -762,8 +769,22 @@
   fill: var(--admin-dark);
 }
 
-.cp-sketch__accent {
+.cp-sketch__accent,
+.cp-sketch__face {
   fill: #e3a29b;
+}
+
+.cp-sketch__dark {
+  fill: var(--admin-dark);
+}
+
+.cp-sketch__tint {
+  fill: var(--color-base-150);
+}
+
+/* A dark video cannot be seen on a dark band. */
+.cp-sketch > g:has(.cp-sketch__dark) ~ g .cp-sketch__play {
+  fill: var(--admin-primary);
 }
 
 .cp-sketch__outline {
@@ -781,7 +802,7 @@
   aspect-ratio: auto;
   min-height: 84px;
   place-items: center;
-  font-family: var(--font-body);
+  font-family: "Alexandria Variable", var(--font-body);
   font-size: 30px;
   font-weight: 700;
 }
@@ -799,6 +820,14 @@
 
 .cp-sections__add {
   margin-top: 22px;
+}
+
+.cp-sections__add :is(.cp-chips, p) + h3 {
+  margin-top: 26px;
+}
+
+.cp-sections__add p + .cp-chips {
+  margin-top: 12px;
 }
 
 .cp-sections__add h3 {

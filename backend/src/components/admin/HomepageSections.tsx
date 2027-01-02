@@ -10,7 +10,31 @@ import {
 } from '@/features/homepage-sections/layouts'
 import { MAX_HOMEPAGE_SECTIONS } from '@/features/homepage-sections/limits'
 import { LayoutSketch } from './LayoutSketch'
-import { relationIdOf, useCategories } from './useCategories'
+import { relationIdOf, useCategories, type AdminCategory } from './useCategories'
+
+function AddChips({
+  categories,
+  onAdd,
+}: {
+  categories: AdminCategory[]
+  onAdd: (id: AdminCategory['id']) => void
+}) {
+  return (
+    <div className="cp-chips">
+      {categories.map((category) => (
+        <button
+          key={category.id}
+          type="button"
+          className="cp-chip cp-chip--add"
+          onClick={() => onAdd(category.id)}
+        >
+          <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
+          {category.title}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 /**
  * The homepage's category sections: Payload's list, with the categories that
@@ -20,19 +44,27 @@ export const HomepageSectionsField: ArrayFieldClientComponent = (props) => {
   const { path, schemaPath, readOnly } = props
   const { addFieldRow } = useForm()
   const { categories } = useCategories()
-  // One string, so typing elsewhere in the form does not redraw the list.
+  // One string, so typing elsewhere in the form does not redraw the list. A
+  // category can have a news section and an opinion section at the same time.
   const usedKey = useFormFields(([fields]) =>
     (fields?.[path]?.rows ?? [])
-      .map((_, index) => relationIdOf(fields?.[`${path}.${index}.category`]?.value) ?? '')
+      .map((_, index) => {
+        const row = `${path}.${index}`
+        const kind = fields?.[`${row}.layout`]?.value === 'opinion' ? 'opinion' : 'news'
+        return `${kind}:${relationIdOf(fields?.[`${row}.category`]?.value) ?? ''}`
+      })
       .join(','),
   )
   const count = useFormFields(([fields]) => fields?.[path]?.rows?.length ?? 0)
 
   const used = new Set(usedKey.split(','))
-  const available = (categories ?? []).filter((category) => !used.has(String(category.id)))
+  const without = (kind: 'news' | 'opinion') =>
+    (categories ?? []).filter((category) => !used.has(`${kind}:${category.id}`))
+  const available = without('news')
+  const availableForOpinion = without('opinion')
   const full = count >= MAX_HOMEPAGE_SECTIONS
 
-  const add = (categoryId: number | string) => {
+  const add = (categoryId: number | string, opinion = false) => {
     const field = (value: unknown) => ({ value, initialValue: value, valid: true })
     addFieldRow({
       path,
@@ -40,7 +72,8 @@ export const HomepageSectionsField: ArrayFieldClientComponent = (props) => {
       subFieldState: {
         category: field(categoryId),
         visible: field(true),
-        layout: field('cards'),
+        layout: field(opinion ? 'opinion' : 'cards'),
+        ...(opinion ? { title: field('مقالات رأي') } : {}),
         limit: field(4),
         showSubcategories: field(true),
       },
@@ -62,19 +95,16 @@ export const HomepageSectionsField: ArrayFieldClientComponent = (props) => {
               {categories ? 'كل التصنيفات موجودة في الصفحة.' : 'جارٍ تحميل التصنيفات…'}
             </p>
           ) : (
-            <div className="cp-chips">
-              {available.map((category) => (
-                <button
-                  key={category.id}
-                  type="button"
-                  className="cp-chip cp-chip--add"
-                  onClick={() => add(category.id)}
-                >
-                  <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
-                  {category.title}
-                </button>
-              ))}
-            </div>
+            <AddChips categories={available} onAdd={(id) => add(id)} />
+          )}
+          {full || availableForOpinion.length === 0 ? null : (
+            <>
+              <h3>أضف قسم مقالات رأي</h3>
+              <p className="cp-muted">
+                مقال كبير مع كاتبه، ثم 3 مقالات بصور كتّابها. اختر أي تصنيف، حتى لو كان له قسم.
+              </p>
+              <AddChips categories={availableForOpinion} onAdd={(id) => add(id, true)} />
+            </>
           )}
         </div>
       )}
@@ -84,7 +114,11 @@ export const HomepageSectionsField: ArrayFieldClientComponent = (props) => {
 
 /** One section's row: its design, its name, and buttons to hide or move it. */
 export function HomepageSectionRowLabel() {
-  const { data, path, rowNumber = 0 } = useRowLabel<{ category?: unknown; layout?: unknown }>()
+  const { data, path, rowNumber = 0 } = useRowLabel<{
+    category?: unknown
+    layout?: unknown
+    title?: unknown
+  }>()
   const { moveFieldRow } = useForm()
   const { categories } = useCategories()
   const { value: visible, setValue: setVisible } = useField<boolean>({ path: `${path}.visible` })
@@ -93,9 +127,12 @@ export function HomepageSectionRowLabel() {
 
   const layout = normalizeHomepageSectionLayout(data?.layout)
   const categoryId = relationIdOf(data?.category)
-  const title =
+  const categoryTitle =
     categories?.find((category) => String(category.id) === categoryId)?.title ||
     (categoryId ? 'قسم' : 'قسم جديد')
+  const ownTitle = typeof data?.title === 'string' ? data.title.trim() : ''
+  const title = ownTitle || categoryTitle
+  const design = HOMEPAGE_SECTION_LAYOUTS[layout].labelAr
   const shown = visible !== false
   const move = (to: number) =>
     moveFieldRow({ path: listPath, moveFromIndex: rowNumber, moveToIndex: to })
@@ -105,7 +142,7 @@ export function HomepageSectionRowLabel() {
       <LayoutSketch kind="sectionLayout" value={layout} />
       <span className="cp-section-row__copy">
         <strong>{title}</strong>
-        <small>{shown ? HOMEPAGE_SECTION_LAYOUTS[layout].labelAr : 'مخفي عن القرّاء'}</small>
+        <small>{!shown ? 'مخفي عن القرّاء' : ownTitle ? `${categoryTitle} · ${design}` : design}</small>
       </span>
       <span className="cp-section-row__actions">
         <button

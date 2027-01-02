@@ -128,12 +128,17 @@ export async function findPublicAuthorById(
 
 export type StaffByline = {
   name: string
+  jobTitle: string
+  bio: string
   avatar: AnyDoc | null
   /** Null when this person has no public page: no published article yet. */
   href: string | null
 }
 
-/** Names and pictures for a list of staff ids, also without published articles. */
+/**
+ * Names, pictures and short profiles for a list of staff ids, also without
+ * published articles. An article's own `author` is only an id on public pages.
+ */
 export async function findStaffBylines(
   ids: Array<string | number>,
 ): Promise<Map<string, StaffByline>> {
@@ -144,8 +149,11 @@ export async function findStaffBylines(
   const entries = await Promise.all(
     users.map(async (user) => {
       const author = toPublicAuthor(user, await countPublishedByAuthor(user.id))
-      const { name, avatar, publishedCount, href } = author
-      return [String(user.id), { name, avatar, href: publishedCount > 0 ? href : null }] as const
+      const { name, jobTitle, bio, avatar, publishedCount, href } = author
+      return [
+        String(user.id),
+        { name, jobTitle, bio, avatar, href: publishedCount > 0 ? href : null },
+      ] as const
     }),
   )
   return new Map(entries)

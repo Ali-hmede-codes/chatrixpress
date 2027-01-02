@@ -4,6 +4,8 @@ import { cache, Fragment } from 'react'
 import { ArticleCard } from '@/components/ArticleCard'
 import { AuthorsSection } from '@/components/AuthorsSection'
 import { EmptyState } from '@/components/EmptyState'
+import { HomeMotion } from '@/components/HomeMotion'
+import { SectionDots } from '@/components/SectionDots'
 import { JsonLd } from '@/components/JsonLd'
 import { LeadStory } from '@/components/LeadStory'
 import { NewsTicker } from '@/components/NewsTicker'
@@ -17,6 +19,7 @@ import { HomepageSectionDesign } from '@/features/homepage-sections/components/S
 import { SectionViews } from '@/features/homepage-sections/components/SectionViews'
 import {
   homepageColumnsPoolSize,
+  leadingBreakingCount,
   middleArticleCount,
   selectSideColumns,
 } from '@/features/homepage-top/columns'
@@ -138,6 +141,10 @@ type HomepageSectionDef = {
   chipCategories: CategoryNode[]
   sideCategoryIds: Array<string | number>
   showSubcategories: boolean
+  /** The admin's own heading, or the category's name. */
+  title: string
+  /** Only articles whose type is «رأي». */
+  opinionOnly: boolean
 }
 
 type PublishedArticlesResult = Awaited<ReturnType<typeof findPublishedArticles>>
@@ -151,10 +158,13 @@ function emptyArticleResult(): PublishedArticlesResult {
  * the same subcategory can appear in several sections.
  */
 const findCategoryArticles = cache(
-  async (categoryId: string | number, limit: number): Promise<AnyDoc[]> => {
+  async (categoryId: string | number, limit: number, opinionOnly = false): Promise<AnyDoc[]> => {
     const ids = getCategoryAndDescendantIds(categoryId, await getAllCategories())
     const res = await findPublishedArticles({
-      where: { category: { in: ids } },
+      where: {
+        category: { in: ids },
+        ...(opinionOnly ? { articleType: { equals: 'opinion' } } : {}),
+      },
       limit,
       sort: '-publishedAt',
       depth: 2,
@@ -184,12 +194,12 @@ async function loadHomepageSections(
           )
         : []
       const [articles, subcategories, sidePanelsRaw] = await Promise.all([
-        findCategoryArticles(section.node.id, section.articleCount),
+        findCategoryArticles(section.node.id, section.articleCount, section.opinionOnly),
         Promise.all(
           visibleSubcategories.map(
             async (child): Promise<HomepageSectionSubcategory> => ({
               category: sectionCategory(child, allCategories),
-              articles: await findCategoryArticles(child.id, section.articleCount),
+              articles: await findCategoryArticles(child.id, section.articleCount, section.opinionOnly),
             }),
           ),
         ),
@@ -228,6 +238,7 @@ async function loadHomepageSections(
       const view: HomepageSectionData = {
         id: section.rowId,
         layout: section.layout,
+        title: section.title,
         category: {
           id: section.node.id,
           title: section.categoryTitle,
@@ -262,7 +273,7 @@ function CardsSection({
     >
       <SectionHeader
         id={headingId}
-        title={section.category.title}
+        title={section.title}
         titleHref={section.category.href}
         href={section.category.href}
       />
@@ -378,6 +389,8 @@ export default async function HomePage() {
       chipCategories,
       sideCategoryIds,
       showSubcategories,
+      title: (typeof raw?.title === 'string' && raw.title.trim()) || categoryTitle,
+      opinionOnly: layout === 'opinion' && raw?.opinionOnly === true,
     })
   }
   const sectionsPromise = loadHomepageSections(sectionDefs, allCategories)
@@ -464,7 +477,12 @@ export default async function HomePage() {
 
   function buildColumns(lead: AnyDoc, articles: AnyDoc[]) {
     const { limit, order, enabled } = tickerSettings
-    const articleCount = middleArticleCount(articles.length, limit)
+    // Headlines make the middle longer, so it takes fewer of the articles.
+    const articleCount = middleArticleCount(
+      articles.length,
+      limit,
+      enabled ? Math.min(railHeadlines.length, limit) : 0,
+    )
     const clock = enabled
       ? selectTickerEntries({
           headlines: railHeadlines,
@@ -497,6 +515,7 @@ export default async function HomePage() {
         articles,
         middleArticles.map((article) => article.id),
         entries.length,
+        clock.length > 0 ? leadingBreakingCount(entries) : 0,
       ),
     }
   }
@@ -526,7 +545,6 @@ export default async function HomePage() {
       <NewsTicker
         entries={railEntries}
         settings={tickerSettings}
-        now={now}
         timeZone={timeZone}
       />
     ) : null
@@ -684,6 +702,8 @@ export default async function HomePage() {
 
         {publicAuthors.length > 0 ? <AuthorsSection authors={publicAuthors} /> : null}
       </main>
+      <SectionDots />
+      <HomeMotion />
     </>
   )
 }

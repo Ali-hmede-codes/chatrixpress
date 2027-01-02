@@ -1,7 +1,7 @@
 'use client'
 
+import { Link } from '@payloadcms/ui'
 import { ImageOff } from 'lucide-react'
-import Link from 'next/link'
 
 import { formatDateTime } from '@/lib/format'
 import { ListShell, useAdminList } from './ListShell'

@@ -14,6 +14,8 @@ npm run seed                # dev/test only; refuses NODE_ENV=production
 npm run dev                 # http://localhost:3000 and /admin
 ```
 
+`npm run dev` is for changing code: it builds each page at its first visit, so that click takes seconds, and it uses several GB of memory. To use the site or write in the admin, stop it and run `npm run fast` (a production build and server on the same address and database). Run it again after a code change.
+
 The seed creates the local staff accounts, categories, tags, images, articles, pages, contact form, and one pending scheduled-publish job. Seed credentials are for local development only; create real staff accounts in admin on a fresh deployed database.
 
 ## Checks

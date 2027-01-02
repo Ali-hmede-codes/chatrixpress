@@ -8,6 +8,16 @@ import { PodcastCarouselSection } from './PodcastCarouselSection'
 import { PressPanelsSection } from './PressPanelsSection'
 import { SectionHeading } from './SectionHeading'
 import { SectionViews } from './SectionViews'
+import {
+  CardSliderSection,
+  LongReadsSection,
+  NewsGridSection,
+  NumberedListSection,
+  OpinionSection,
+  StoryCardsSection,
+  StoryRowsSection,
+  StorySliderSection,
+} from './StoryDesigns'
 import { VideoMosaicSection } from './VideoMosaicSection'
 import type { HomepageSectionData } from './types'
 
@@ -28,11 +38,21 @@ const DESIGNS: Record<DesignKey, { className: string; Body: DesignBody }> = {
   videoMosaic: { className: 'section-design-video', Body: VideoMosaicSection },
   documentary: { className: 'section-design-documentary', Body: DocumentarySection },
   podcastCarousel: { className: 'section-design-podcast', Body: PodcastCarouselSection },
+  storyCards: { className: 'section-design-story', Body: StoryCardsSection },
+  storySlider: { className: 'section-design-story', Body: StorySliderSection },
+  cardSlider: { className: 'section-design-slider', Body: CardSliderSection },
+  specialFile: { className: 'section-design-special', Body: StoryCardsSection },
+  opinion: { className: 'section-design-opinion', Body: OpinionSection },
+  storyRows: { className: 'section-band section-band-tint', Body: StoryRowsSection },
+  longReads: { className: 'section-band section-band-dark', Body: LongReadsSection },
+  videoStage: { className: 'section-band section-band-dark', Body: StorySliderSection },
+  numberedList: { className: 'section-design-numbered', Body: NumberedListSection },
+  newsGrid: { className: 'section-design-grid', Body: NewsGridSection },
 }
 
 /**
- * Shared frame (heading, subcategory chips) around one of the six owner
- * reference designs; `cards` is rendered by the homepage itself.
+ * Shared frame (heading, subcategory chips) around every design except `cards`,
+ * which the homepage renders itself.
  */
 export function HomepageSectionDesign({
   section,
@@ -50,7 +70,7 @@ export function HomepageSectionDesign({
       data-section-layout={section.layout}
       aria-labelledby={headingId}
     >
-      <SectionHeading id={headingId} title={section.category.title} href={section.category.href} />
+      <SectionHeading id={headingId} title={section.title} href={section.category.href} />
       <SectionViews
         section={section}
         renderBody={(view) => <Body section={view} timeZone={timeZone} />}

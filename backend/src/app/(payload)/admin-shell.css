@@ -197,6 +197,28 @@
   font-weight: 700;
 }
 
+/* Clicked, and its page is on the way. */
+:is(.cp-nav__link, .cp-tabbar__item)[data-pending="true"] {
+  background: var(--admin-primary-soft);
+  color: var(--admin-primary-strong);
+  animation: cp-nav-pending 0.9s ease-in-out 0.25s infinite alternate;
+}
+
+@keyframes cp-nav-pending {
+  to {
+    opacity: 0.55;
+  }
+}
+
+/* Payload's line while the next page loads: easier to see. */
+.progress-bar {
+  height: 3px;
+}
+
+.progress-bar .progress-bar__progress {
+  background-color: var(--admin-primary);
+}
+
 .cp-nav__text {
   overflow: hidden;
   text-overflow: ellipsis;

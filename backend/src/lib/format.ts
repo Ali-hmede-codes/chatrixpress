@@ -136,6 +136,26 @@ export function formatListTime(
   return year === calendarDayKey(now, timeZone).slice(0, 4) ? day : `${day} ${year}`
 }
 
+/** "دقيقة واحدة" grammar: one, two, 3 to 10, and the rest. */
+function countedUnit(n: number, [one, two, few, many]: [string, string, string, string]): string {
+  if (n === 1) return one
+  if (n === 2) return two
+  return `${n} ${n <= 10 ? few : many}`
+}
+
+/** "الآن", "منذ 8 دقائق" or "منذ 3 ساعات"; '' from a day on, where a date is clearer. */
+export function formatTimeAgo(value: unknown, now: Date = new Date()): string {
+  const date = toDate(value)
+  if (!date) return ''
+  const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000)
+  if (minutes < 1) return 'الآن'
+  if (minutes < 60) {
+    return `منذ ${countedUnit(minutes, ['دقيقة', 'دقيقتين', 'دقائق', 'دقيقة'])}`
+  }
+  const hours = Math.floor(minutes / 60)
+  return hours < 24 ? `منذ ${countedUnit(hours, ['ساعة', 'ساعتين', 'ساعات', 'ساعة'])}` : ''
+}
+
 /** Edits in the first minutes are usually typo fixes, not news. */
 const UPDATE_NOTICE_MS = 10 * 60_000
 

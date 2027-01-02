@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { Link } from '@payloadcms/ui'
 import { useEffect, useState } from 'react'
 
 import { AD_PAGE_LABELS, AD_POSITIONS, isAdPositionKey } from '@/features/ads/lib/positions'

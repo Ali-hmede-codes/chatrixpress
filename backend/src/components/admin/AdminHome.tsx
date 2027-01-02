@@ -1,3 +1,4 @@
+import { Link } from '@payloadcms/ui'
 import {
   ChevronLeft,
   CirclePlay,
@@ -9,7 +10,6 @@ import {
   Plus,
   Radio,
 } from 'lucide-react'
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import type { AdminViewServerProps } from 'payload'
 

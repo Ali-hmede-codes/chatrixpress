@@ -8,9 +8,12 @@ const MIDDLE_LARGE_AFTER = 4
 
 /** Usual heights on a desktop, in pixels; they only balance the columns. */
 const HEIGHT = {
-  leadAndTitle: 494,
-  middleRow: 127,
-  middleLarge: 490,
+  leadAndTitle: 475,
+  middleRow: 104,
+  middleLarge: 324,
+  /** Frame, label and larger first headline of the «عاجل» block. */
+  breakingBlock: 160,
+  breakingRow: 70,
   sideRow: 137,
   sideLarge: 292,
 }
@@ -26,13 +29,20 @@ export function largeMiddleIndex(hasPicture: boolean[]): number {
   return hasPicture.findIndex((value, index) => index >= MIDDLE_LARGE_AFTER && value)
 }
 
+/** How many rows at the start of the list are breaking news. */
+export function leadingBreakingCount(entries: Array<{ breaking: boolean }>): number {
+  const index = entries.findIndex((entry) => !entry.breaking)
+  return index === -1 ? entries.length : index
+}
+
 /** Stories a side column needs to end near the end of the middle column. */
-export function sideColumnLength(middleCount: number): number {
-  const hasLarge = middleCount > MIDDLE_LARGE_AFTER
+export function sideColumnLength(middleCount: number, breakingCount = 0): number {
+  const hasLarge = middleCount > Math.max(MIDDLE_LARGE_AFTER, breakingCount)
   let left =
     HEIGHT.leadAndTitle +
-    middleCount * HEIGHT.middleRow +
-    (hasLarge ? HEIGHT.middleLarge - HEIGHT.middleRow : 0)
+    (middleCount - breakingCount) * HEIGHT.middleRow +
+    (hasLarge ? HEIGHT.middleLarge - HEIGHT.middleRow : 0) +
+    (breakingCount > 0 ? HEIGHT.breakingBlock + breakingCount * HEIGHT.breakingRow : 0)
   let length = 0
   for (;;) {
     const next = isLargeSideStory(length) ? HEIGHT.sideLarge : HEIGHT.sideRow
@@ -51,10 +61,16 @@ export function homepageColumnsPoolSize(middleLimit: number): number {
 /**
  * How many articles the middle list may take: up to the limit, but fewer on a
  * site with few articles, so the side columns can still be as long as the middle.
+ * Manual headlines stand in the same list and use up part of its length.
  */
-export function middleArticleCount(available: number, limit: number): number {
+export function middleArticleCount(available: number, limit: number, headlines = 0): number {
   let count = Math.min(limit, MIDDLE_MIN)
-  while (count < limit && count + 1 + 2 * sideColumnLength(count + 1) <= available) count += 1
+  while (
+    count + headlines < limit &&
+    count + 1 + 2 * sideColumnLength(count + 1 + headlines) <= available
+  ) {
+    count += 1
+  }
   return count
 }
 
@@ -63,11 +79,12 @@ export function selectSideColumns<T extends IdentifiedArticle>(
   articles: T[],
   usedIds: Iterable<string | number>,
   middleCount: number,
+  breakingCount = 0,
 ): { first: T[]; second: T[] } {
   const used = new Set(Array.from(usedIds, String))
   const first: T[] = []
   const second: T[] = []
-  const max = 2 * sideColumnLength(middleCount)
+  const max = 2 * sideColumnLength(middleCount, breakingCount)
   for (const article of articles) {
     if (first.length + second.length >= max) break
     const key = String(article.id)

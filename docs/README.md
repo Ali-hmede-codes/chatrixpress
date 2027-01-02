@@ -140,3 +140,5 @@ Do not silently change a **Decided** item. Add an ADR that supersedes the old on
 - [`adr/0039-stories.md`](adr/0039-stories.md)
 - [`adr/0040-article-panel.md`](adr/0040-article-panel.md)
 - [`adr/0041-easy-admin.md`](adr/0041-easy-admin.md)
+- [`adr/0042-open-story-section-designs.md`](adr/0042-open-story-section-designs.md)
+- [`adr/0043-breaking-news-look.md`](adr/0043-breaking-news-look.md)

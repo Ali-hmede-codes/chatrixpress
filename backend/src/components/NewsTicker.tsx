@@ -3,9 +3,10 @@ import type { ReactNode } from 'react'
 
 import type { QuickNewsItem } from '@/features/quick-news/lib'
 import type { TickerEntry, TickerSettings } from '@/features/quick-news/ticker'
-import { formatClockTime, formatDayMonth, toIsoString } from '@/lib/format'
+import { toIsoString } from '@/lib/format'
 import type { AnyDoc } from '@/lib/public'
 import { articlePath } from '@/lib/urls'
+import { LiveDot, NewsTime } from './NewsTime'
 import { quickNewsMediaLabel, quickNewsMediaView, QuickNewsThumb } from './QuickNewsMedia'
 import { QuickNewsMediaButton, type QuickNewsMediaView } from './QuickNewsMediaButton'
 
@@ -41,28 +42,23 @@ function toRow(entry: TickerEntry<AnyDoc>): TickerRow {
   }
 }
 
-/** Clock time for today's news; the date for older news, where an hour alone misleads. */
-function timeLabel(iso: string, now: Date, timeZone?: string): string {
-  const day = formatDayMonth(iso, { timeZone })
-  return day === formatDayMonth(now, { timeZone }) ? formatClockTime(iso, { timeZone }) : day
-}
-
 function TickerRowContent({
   row,
-  time,
+  showTime,
+  timeZone,
 }: {
   row: TickerRow
-  time: string | null
+  showTime: boolean
+  timeZone?: string
 }) {
+  const time = showTime ? row.iso : null
   return (
     <>
       {time || row.breaking ? (
         <span className="news-ticker-meta">
           {row.breaking ? <span className="news-ticker-flag">عاجل</span> : null}
-          {row.iso && time ? (
-            <time className="news-ticker-time" dateTime={row.iso}>
-              {time}
-            </time>
+          {time ? (
+            <NewsTime value={time} timeZone={timeZone} className="news-ticker-time" />
           ) : null}
         </span>
       ) : null}
@@ -115,12 +111,10 @@ function TickerRowBody({ row, children }: { row: TickerRow; children: ReactNode 
 export function NewsTicker({
   entries,
   settings,
-  now,
   timeZone,
 }: {
   entries: Array<TickerEntry<AnyDoc>>
   settings: TickerSettings
-  now: Date
   timeZone?: string
 }) {
   const rows = entries.map(toRow)
@@ -138,6 +132,7 @@ export function NewsTicker({
     >
       <div className="news-ticker-head">
         <h2 id="news-ticker-heading" className="news-ticker-title">
+          <LiveDot />
           {settings.title}
         </h2>
         <p className="news-ticker-kicker">
@@ -154,12 +149,7 @@ export function NewsTicker({
             }${row.media ? ' has-media' : ''}`}
           >
             <TickerRowBody row={row}>
-              <TickerRowContent
-                row={row}
-                time={
-                  settings.showTime && row.iso ? timeLabel(row.iso, now, timeZone) : null
-                }
-              />
+              <TickerRowContent row={row} showTime={settings.showTime} timeZone={timeZone} />
             </TickerRowBody>
           </li>
         ))}

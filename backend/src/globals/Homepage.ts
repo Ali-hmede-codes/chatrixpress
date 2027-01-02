@@ -80,6 +80,13 @@ const sectionFields: Field[] = [
     admin: { allowCreate: false, allowEdit: false },
   },
   {
+    name: 'title',
+    type: 'text',
+    label: 'عنوان القسم (اختياري)',
+    maxLength: 60,
+    admin: { description: 'اتركه فارغًا ليظهر اسم التصنيف.' },
+  },
+  {
     name: 'visible',
     type: 'checkbox',
     label: 'إظهار القسم للقرّاء',
@@ -96,6 +103,17 @@ const sectionFields: Field[] = [
     options: HOMEPAGE_SECTION_LAYOUT_OPTIONS,
     admin: {
       components: { Field: pictureChoices('sectionLayout') },
+    },
+  },
+  {
+    name: 'opinionOnly',
+    type: 'checkbox',
+    label: 'مقالات الرأي فقط',
+    defaultValue: false,
+    admin: {
+      condition: layoutIs('opinion'),
+      description:
+        'يعرض فقط المقالات التي نوعها «رأي». يختفي القسم إن لم يوجد منها شيء في التصنيف.',
     },
   },
   {

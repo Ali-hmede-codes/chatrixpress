@@ -4,15 +4,26 @@ import type { ChoiceKind } from './field-components'
 
 /** x, y, width, height on a 96×64 page, and what the block is. */
 type Block = [number, number, number, number, Tone?]
-/** `main` lead story, `image` picture, `line` text, `play` video, `accent` highlighted. */
-type Tone = 'main' | 'image' | 'line' | 'play' | 'accent'
+/**
+ * `main` lead story, `image` picture, `line` text, `play` video, `accent`
+ * highlighted, `face` writer. `dark` and `tint` are the background.
+ */
+type Tone = 'main' | 'image' | 'line' | 'play' | 'accent' | 'face' | 'dark' | 'tint'
 
 /** Evenly spaced copies of one block, down or across. */
 const repeat = (count: number, [x, y, w, h, tone]: Block, dx: number, dy: number): Block[] =>
   Array.from({ length: count }, (_, index) => [x + dx * index, y + dy * index, w, h, tone])
 
+/** A large picture on the right with its title and summary beside it. */
+const OPEN_STORY: Block[] = [
+  [50, 4, 42, 30, 'main'],
+  ...repeat(3, [14, 9, 32, 3, 'line'], 0, 7),
+]
+const SLIDER_DOTS: Block[] = repeat(3, [41, 58, 3, 3, 'face'], 5.5, 0)
+const SLIDER: Block[] = [...repeat(4, [4, 40, 19, 14, 'image'], 23, 0), ...SLIDER_DOTS]
+
 /** Drawn as readers see the page: the first story is on the right. */
-const SKETCHES: Partial<Record<ChoiceKind, Record<string, Block[]>>> = {
+export const SKETCHES: Partial<Record<ChoiceKind, Record<string, Block[]>>> = {
   topLayout: {
     threeColumns: [
       [32, 4, 32, 28, 'main'],
@@ -76,6 +87,57 @@ const SKETCHES: Partial<Record<ChoiceKind, Record<string, Block[]>>> = {
       [4, 16, 22, 32, 'image'],
       [70, 16, 22, 32, 'image'],
       [31, 6, 34, 52, 'main'],
+    ],
+    storyCards: [...OPEN_STORY, ...repeat(4, [4, 39, 19, 14, 'image'], 23, 0), ...repeat(4, [4, 56, 19, 3, 'line'], 23, 0)],
+    storySlider: [...OPEN_STORY, ...SLIDER],
+    cardSlider: [
+      ...repeat(4, [4, 14, 19, 22, 'image'], 23, 0),
+      ...repeat(4, [4, 40, 19, 3, 'line'], 23, 0),
+      ...SLIDER_DOTS,
+    ],
+    specialFile: [
+      [4, 4, 88, 12, 'accent'],
+      [50, 20, 42, 22, 'main'],
+      ...repeat(3, [14, 23, 32, 3, 'line'], 0, 6),
+      ...repeat(4, [4, 46, 19, 14, 'image'], 23, 0),
+    ],
+    opinion: [
+      ...OPEN_STORY,
+      ...repeat(3, [84, 44, 9, 9, 'face'], -31, 0),
+      ...repeat(3, [66, 45, 16, 3, 'line'], -31, 0),
+      ...repeat(3, [71, 51, 11, 2, 'line'], -31, 0),
+    ],
+    storyRows: [
+      [0, 0, 96, 64, 'tint'],
+      ...OPEN_STORY,
+      ...repeat(3, [80, 44, 12, 10, 'image'], -31, 0),
+      ...repeat(3, [66, 46, 12, 3, 'line'], -31, 0),
+    ],
+    longReads: [
+      [0, 0, 96, 64, 'dark'],
+      ...OPEN_STORY,
+      ...repeat(4, [4, 38, 19, 23, 'image'], 23, 0),
+    ],
+    videoStage: [
+      [0, 0, 96, 64, 'dark'],
+      [42, 4, 50, 32, 'play'],
+      ...repeat(3, [8, 9, 30, 3, 'line'], 0, 7),
+      ...SLIDER,
+    ],
+    numberedList: [
+      ...repeat(4, [88, 6, 4, 8, 'accent'], 0, 14.5),
+      ...repeat(4, [66, 8, 19, 3, 'line'], 0, 14.5),
+      ...repeat(4, [52, 4, 11, 10, 'image'], 0, 14.5),
+      ...repeat(4, [40, 6, 4, 8, 'accent'], 0, 14.5),
+      ...repeat(4, [18, 8, 19, 3, 'line'], 0, 14.5),
+      ...repeat(4, [4, 4, 11, 10, 'image'], 0, 14.5),
+    ],
+    newsGrid: [
+      ...repeat(3, [4, 4, 26, 18, 'image'], 31, 0),
+      ...repeat(3, [4, 25, 26, 3, 'line'], 31, 0),
+      ...repeat(3, [4, 34, 26, 18, 'image'], 31, 0),
+      ...repeat(3, [4, 55, 26, 3, 'line'], 31, 0),
+      ...repeat(2, [32.2, 4, 0.6, 54, 'line'], 31, 0),
     ],
   },
   headerStyle: {
@@ -175,7 +237,7 @@ export function LayoutSketch({ kind, value }: { kind: ChoiceKind; value: string 
               y={y}
               width={width}
               height={height}
-              rx={tone === 'line' ? 1 : 2}
+              rx={tone === 'line' ? 1 : tone === 'face' ? width / 2 : 2}
             />
             {tone === 'play' ? <PlayMark block={block} /> : null}
           </g>

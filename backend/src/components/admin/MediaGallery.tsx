@@ -1,7 +1,7 @@
 'use client'
 
-import Link from 'next/link'
 
+import { Link } from '@payloadcms/ui'
 import { ListShell, useAdminList } from './ListShell'
 
 type MediaSize = {

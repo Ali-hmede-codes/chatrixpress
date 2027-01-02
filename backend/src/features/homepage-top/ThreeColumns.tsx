@@ -2,6 +2,7 @@ import Link from 'next/link'
 
 import { AuthorAvatar } from '@/components/AuthorAvatar'
 import { MediaImage } from '@/components/MediaImage'
+import { LiveDot, NewsTime } from '@/components/NewsTime'
 import {
   quickNewsMediaLabel,
   quickNewsMediaView,
@@ -15,11 +16,15 @@ import type { QuickNewsItem } from '@/features/quick-news/lib'
 import type { TickerEntry } from '@/features/quick-news/ticker'
 import { formatReadingTime } from '@/features/reading-time/lib/readingTime'
 import { ShareButton } from '@/features/share-buttons/components/ShareButton'
+import { findStaffBylines } from '@/lib/authors'
 import { toIsoString } from '@/lib/format'
-import { relationDoc, type AnyDoc } from '@/lib/public'
+import { relationDoc, relationId, type AnyDoc } from '@/lib/public'
 import { articleTypeLabel } from '@/lib/seo/effective'
 import { absoluteUrl, articleShortPath } from '@/lib/urls'
-import { isLargeSideStory, largeMiddleIndex } from './columns'
+import { isLargeSideStory, largeMiddleIndex, leadingBreakingCount } from './columns'
+
+const entryId = (entry: TickerEntry<AnyDoc>): string =>
+  String(entry.kind === 'headline' ? entry.item.id : entry.article.id)
 
 /** Null when share buttons are switched off. */
 type ShareBase = string | null
@@ -86,11 +91,12 @@ function Share({
 }
 
 /** «مقال رأي بقلم» line with the writer's picture. */
-function OpinionByline({ article }: { article: AnyDoc }) {
+async function OpinionByline({ article }: { article: AnyDoc }) {
   if (article.articleType !== 'opinion') return null
-  const author = relationDoc(article.author)
+  const id = relationId(article.author)
+  const author = id === null ? undefined : (await findStaffBylines([id])).get(String(id))
   const name =
-    (typeof author?.name === 'string' && author.name.trim()) ||
+    author?.name ||
     (typeof article.authorName === 'string' ? article.authorName.trim() : '')
   if (!name) return null
   return (
@@ -237,6 +243,12 @@ function HeadlineRow({
         </div>
       ) : null}
       <div className="top-story-copy">
+        {item.breaking || (showTime && item.addedAt) ? (
+          <div className="top-story-meta">
+            {item.breaking ? <BreakingFlag /> : null}
+            {showTime ? <NewsTime value={item.addedAt} timeZone={timeZone} /> : null}
+          </div>
+        ) : null}
         <h3 className="top-story-title">
           {item.href ? (
             <Link href={item.href} dir="auto">
@@ -246,12 +258,6 @@ function HeadlineRow({
             <span dir="auto">{item.title}</span>
           )}
         </h3>
-        {item.breaking || (showTime && item.addedAt) ? (
-          <div className="top-story-meta">
-            {item.breaking ? <BreakingFlag /> : null}
-            {showTime ? <When value={item.addedAt} timeZone={timeZone} /> : null}
-          </div>
-        ) : null}
       </div>
     </article>
   )
@@ -290,18 +296,18 @@ function MiddleArticle({
         preferredSize={large ? 'large' : 'small'}
       />
       <div className="top-story-copy">
+        {breaking || showTime || shareBase ? (
+          <div className="top-story-meta">
+            {breaking ? <BreakingFlag /> : null}
+            {showTime ? <NewsTime value={article.publishedAt} timeZone={timeZone} /> : null}
+            <Share article={article} base={shareBase} />
+          </div>
+        ) : null}
         <h3 className="top-story-title">
           <Link href={href} dir="auto">
             {title}
           </Link>
         </h3>
-        {breaking || showTime || shareBase ? (
-          <div className="top-story-meta">
-            {breaking ? <BreakingFlag /> : null}
-            {showTime ? <When value={article.publishedAt} timeZone={timeZone} /> : null}
-            <Share article={article} base={shareBase} />
-          </div>
-        ) : null}
       </div>
       <StoryPreview
         article={article}
@@ -310,6 +316,65 @@ function MiddleArticle({
         timeZone={timeZone}
       />
     </article>
+  )
+}
+
+/** «عاجل» news that opens the list: short lines on a tinted block, newest largest. */
+function BreakingNow({
+  entries,
+  highlightId,
+  showTime,
+  timeZone,
+}: {
+  entries: Array<TickerEntry<AnyDoc>>
+  highlightId: string | null
+  showTime: boolean
+  timeZone?: string
+}) {
+  return (
+    <section className="breaking-now" aria-labelledby="breaking-now-heading">
+      <h3 id="breaking-now-heading" className="breaking-label">
+        <LiveDot />
+        عاجل
+      </h3>
+      <ol className="breaking-now-list">
+        {entries.map((entry) => {
+          const item = entry.kind === 'headline' ? entry.item : null
+          const { title, href } =
+            entry.kind === 'headline' ? entry.item : articleCopy(entry.article)
+          const view = item ? quickNewsMediaView(item) : null
+          const id = entryId(entry)
+          return (
+            <li key={id} className={id === highlightId ? 'is-highlighted' : undefined}>
+              {showTime ? (
+                <NewsTime
+                  value={entry.kind === 'headline' ? entry.item.addedAt : entry.article.publishedAt}
+                  timeZone={timeZone}
+                />
+              ) : null}
+              <h4 className="breaking-now-title">
+                {href ? (
+                  <Link href={href} dir="auto">
+                    {title}
+                  </Link>
+                ) : (
+                  <span dir="auto">{title}</span>
+                )}
+              </h4>
+              {item && view ? (
+                <QuickNewsMediaButton
+                  view={view}
+                  className="breaking-now-media"
+                  label={`${quickNewsMediaLabel(view)}: ${item.title}`}
+                >
+                  <QuickNewsThumb item={item} />
+                </QuickNewsMediaButton>
+              ) : null}
+            </li>
+          )
+        })}
+      </ol>
+    </section>
   )
 }
 
@@ -345,35 +410,46 @@ export function HomepageTopThreeColumns({
   timeZone?: string
 }) {
   const lead = articleCopy(main)
-  const largeIndex = largeMiddleIndex(
-    entries.map((entry) => entry.kind === 'article' && Boolean(articleCopy(entry.article).cover)),
-  )
   // The newest breaking row, whichever order the list uses.
-  const highlightIndex = highlightBreaking ? entries.findIndex((entry) => entry.breaking) : -1
+  const highlighted = highlightBreaking ? entries.find((entry) => entry.breaking) : undefined
+  const highlightId = highlighted ? entryId(highlighted) : null
+  // Breaking news at the start gets its own block; later ones stay in the order of time.
+  const breakingCount = title ? leadingBreakingCount(entries) : 0
+  const largeIndex = largeMiddleIndex(
+    entries.map(
+      (entry, index) =>
+        index >= breakingCount &&
+        entry.kind === 'article' &&
+        Boolean(articleCopy(entry.article).cover),
+    ),
+  )
 
-  const rows = entries.map((entry, index) =>
-    entry.kind === 'headline' ? (
+  const rows = entries.map((entry, index) => {
+    if (index < breakingCount) return null
+    const id = entryId(entry)
+    return entry.kind === 'headline' ? (
       <HeadlineRow
-        key={entry.item.id}
+        key={id}
         item={entry.item}
-        highlighted={index === highlightIndex}
+        highlighted={id === highlightId}
         showTime={showTime}
         timeZone={timeZone}
       />
     ) : (
       <MiddleArticle
-        key={String(entry.article.id)}
+        key={id}
         article={entry.article}
         large={index === largeIndex}
         breaking={entry.breaking}
-        highlighted={index === highlightIndex}
+        highlighted={id === highlightId}
         showTime={showTime}
         shareBase={shareBase}
         showReadingTime={showReadingTime}
         timeZone={timeZone}
       />
-    ),
-  )
+    )
+  })
+  const newest = Math.max(0, ...entries.map(({ time }) => time).filter((time) => time <= Date.now()))
 
   return (
     <section
@@ -400,10 +476,32 @@ export function HomepageTopThreeColumns({
         {rows.length > 0 ? (
           title ? (
             <section className="top-clock" aria-labelledby="top-clock-heading">
-              <h2 id="top-clock-heading" className="top-clock-title">
-                {title}
-              </h2>
-              <div className="top-clock-list">{rows}</div>
+              <div className="top-clock-head">
+                <h2 id="top-clock-heading" className="top-clock-title">
+                  <LiveDot />
+                  {title}
+                </h2>
+                {showTime && newest > 0 ? (
+                  <NewsTime
+                    value={newest}
+                    timeZone={timeZone}
+                    prefix="آخر تحديث "
+                    className="top-clock-updated"
+                    recentOnly
+                  />
+                ) : null}
+              </div>
+              {breakingCount > 0 ? (
+                <BreakingNow
+                  entries={entries.slice(0, breakingCount)}
+                  highlightId={highlightId}
+                  showTime={showTime}
+                  timeZone={timeZone}
+                />
+              ) : null}
+              {breakingCount < entries.length ? (
+                <div className="top-clock-list">{rows}</div>
+              ) : null}
             </section>
           ) : (
             <div className="top-clock-list">{rows}</div>

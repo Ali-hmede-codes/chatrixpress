@@ -1,7 +1,7 @@
 'use client'
 
+import { Link } from '@payloadcms/ui'
 import { Play } from 'lucide-react'
-import Link from 'next/link'
 
 import { ListShell, useAdminList } from './ListShell'
 

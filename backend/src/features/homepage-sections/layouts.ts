@@ -1,7 +1,8 @@
 /**
  * Homepage category-section designs (owner reference designs, 19 Dec 2026).
- * The existing `cards` grid stays the default; the six new keys map one-to-one
- * to the reference screenshots and can be selected per section in the homepage
+ * The existing `cards` grid stays the default; the next six keys map one-to-one
+ * to the reference screenshots, and the ten from `storyCards` on are the open
+ * story designs (ADR-0042). Each can be selected per section in the homepage
  * global. Keep this registry free of server/Payload imports.
  */
 
@@ -13,6 +14,16 @@ export const HOMEPAGE_SECTION_LAYOUT_KEYS = [
   'videoMosaic',
   'documentary',
   'podcastCarousel',
+  'storyCards',
+  'storySlider',
+  'cardSlider',
+  'specialFile',
+  'opinion',
+  'storyRows',
+  'longReads',
+  'videoStage',
+  'numberedList',
+  'newsGrid',
 ] as const
 
 export type HomepageSectionLayoutKey = (typeof HOMEPAGE_SECTION_LAYOUT_KEYS)[number]
@@ -73,6 +84,66 @@ export const HOMEPAGE_SECTION_LAYOUTS: Record<
     descriptionAr:
       'شريط بودكاست دائري ثلاثي الأبعاد ببطاقة مركزية مضيئة وبطاقات جانبية مائلة باهتة وأسهم مربعة للتنقّل. يعرض 5 مقالات تلقائيًا من التصنيف وتصنيفاته الفرعية؛ لظهور ثلاث بطاقات يلزم 3 مقالات منشورة على الأقل.',
     autoItems: 5,
+  },
+  storyCards: {
+    key: 'storyCards',
+    labelAr: 'قصة و4 بطاقات',
+    descriptionAr: 'صورة كبيرة بجانبها العنوان والمقتطف، وتحتها 4 بطاقات. يعرض 5 مقالات تلقائيًا.',
+    autoItems: 5,
+  },
+  storySlider: {
+    key: 'storySlider',
+    labelAr: 'قصة وشريط',
+    descriptionAr: 'صورة كبيرة بجانبها العنوان والمقتطف، وتحتها شريط بطاقات يتحرك بالأسهم. يعرض 9 مقالات تلقائيًا.',
+    autoItems: 9,
+  },
+  cardSlider: {
+    key: 'cardSlider',
+    labelAr: 'شريط بطاقات',
+    descriptionAr: 'صف واحد من البطاقات يتحرك بالأسهم أو باللمس. يعرض 8 مقالات تلقائيًا.',
+    autoItems: 8,
+  },
+  specialFile: {
+    key: 'specialFile',
+    labelAr: 'ملف خاص',
+    descriptionAr: 'العنوان على لافتة عريضة بلون الموقع، ثم قصة كبيرة و4 بطاقات. يعرض 5 مقالات تلقائيًا.',
+    autoItems: 5,
+  },
+  opinion: {
+    key: 'opinion',
+    labelAr: 'مقالات رأي',
+    descriptionAr: 'مقال كبير مع كاتبه، ثم 3 مقالات بصور كتّابها. يعرض 4 مقالات تلقائيًا.',
+    autoItems: 4,
+  },
+  storyRows: {
+    key: 'storyRows',
+    labelAr: 'قصة على خلفية هادئة',
+    descriptionAr: 'قصة كبيرة و3 أخبار صغيرة على خلفية ملوّنة بهدوء. مناسب للرياضة. يعرض 4 مقالات تلقائيًا.',
+    autoItems: 4,
+  },
+  longReads: {
+    key: 'longReads',
+    labelAr: 'قراءات طويلة',
+    descriptionAr: 'خلفية داكنة، وقصة كبيرة، و4 صور طويلة. يعرض 5 مقالات تلقائيًا.',
+    autoItems: 5,
+  },
+  videoStage: {
+    key: 'videoStage',
+    labelAr: 'فيديو على خلفية داكنة',
+    descriptionAr: 'خلفية داكنة، وفيديو كبير، وشريط بطاقات يتحرك بالأسهم. يعرض 8 مقالات تلقائيًا.',
+    autoItems: 8,
+  },
+  numberedList: {
+    key: 'numberedList',
+    labelAr: 'قائمة مرقّمة',
+    descriptionAr: '8 أخبار مرقّمة في عمودين. يعرض 8 مقالات تلقائيًا.',
+    autoItems: 8,
+  },
+  newsGrid: {
+    key: 'newsGrid',
+    labelAr: 'ثلاثة أعمدة',
+    descriptionAr: '9 أخبار في ثلاثة أعمدة بينها خطوط رفيعة. يعرض 9 مقالات تلقائيًا.',
+    autoItems: 9,
   },
 }
 

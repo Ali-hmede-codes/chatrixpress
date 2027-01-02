@@ -1,8 +1,7 @@
 'use client'
 
-import { useConfig, useListQuery } from '@payloadcms/ui'
+import { Link, useConfig, useListQuery } from '@payloadcms/ui'
 import { LayoutGrid, Rows3 } from 'lucide-react'
-import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
 
 /** Documents on the current list page plus the admin route for edit links. */

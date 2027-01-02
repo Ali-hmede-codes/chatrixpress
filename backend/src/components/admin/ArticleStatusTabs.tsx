@@ -1,7 +1,6 @@
 'use client'
 
-import { useListQuery } from '@payloadcms/ui'
-import Link from 'next/link'
+import { Link, useListQuery } from '@payloadcms/ui'
 
 import { articleListHref, type ArticleStatus } from './article-links'
 

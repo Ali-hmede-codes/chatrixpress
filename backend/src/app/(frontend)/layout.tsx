@@ -1,11 +1,13 @@
+import '@fontsource-variable/alexandria'
 import '@fontsource-variable/noto-sans-arabic'
 import '@fontsource-variable/noto-kufi-arabic'
 import './globals.css'
 
-import type { CSSProperties, ReactNode } from 'react'
+import { Suspense, type CSSProperties, type ReactNode } from 'react'
 import type { Metadata, Viewport } from 'next'
 import { draftMode } from 'next/headers'
 
+import { NavProgress } from '@/components/NavProgress'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { AdNetworkScripts } from '@/features/ads/components/AdNetworkScripts'
@@ -141,6 +143,9 @@ export default async function FrontendLayout({
         />
         {adNetwork ? <AdNetworkScripts {...adNetwork} /> : null}
         {panel}
+        <Suspense>
+          <NavProgress />
+        </Suspense>
       </body>
     </html>
   )

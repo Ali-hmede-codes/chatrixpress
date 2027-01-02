@@ -9,13 +9,23 @@
 
 :root {
   color-scheme: light;
-  --font-heading: "Noto Sans Arabic Variable", "Segoe UI", Tahoma, sans-serif;
-  /* Titles on article cards, story rows and the trending lead. Section headings stay bold. */
-  --card-title-weight: 400;
+  /* Long article text. Noto Sans Arabic is easier to read over many lines. */
+  --font-reading: "Noto Sans Arabic Variable", "Segoe UI", Tahoma, sans-serif;
+  /* Everything else: titles, labels, menus and buttons. */
+  --font-body: "Alexandria Variable", var(--font-reading);
+  --font-heading: var(--font-body);
+  /* Titles on article cards, story rows and the trending lead. Section headings are bolder. */
+  --card-title-weight: 600;
+  /* The page's own colours, for a section that changes the ones above for itself. */
+  --page-bg: var(--color-bg);
+  --page-text: var(--color-text);
+  --page-primary: var(--color-primary);
+  --page-accent: var(--color-accent);
 }
 
-/* kufiHeadings font pairing (docs/22): headings use Noto Kufi Arabic, body stays Noto Sans Arabic. */
+/* kufiHeadings font pairing (docs/22): headings use Noto Kufi Arabic, the rest Noto Sans Arabic. */
 html[data-font-pairing="kufiHeadings"] {
+  --font-body: var(--font-reading);
   --font-heading: "Noto Kufi Arabic Variable", "Noto Sans Arabic Variable", "Segoe UI", Tahoma, sans-serif;
 }
 
@@ -27,7 +37,7 @@ html {
 body {
   background-color: var(--color-bg);
   color: var(--color-text);
-  font-family: "Noto Sans Arabic Variable", "Segoe UI", Tahoma, sans-serif;
+  font-family: var(--font-body);
   font-size: 1rem;
   line-height: var(--body-line-height, 1.8);
   text-rendering: optimizeLegibility;
@@ -42,11 +52,28 @@ h4,
 h5,
 h6,
 .font-heading {
-  font-family: var(--font-heading, "Noto Sans Arabic Variable", "Segoe UI", Tahoma, sans-serif);
+  font-family: var(--font-heading);
   line-height: 1.35;
   font-weight: 700;
   color: var(--color-text);
   overflow-wrap: anywhere;
+  /* Lines of similar length, so no word stands alone on the last one. */
+  text-wrap: balance;
+}
+
+/* Beside a picture there is room for two or three words: fill each line. */
+.top-story-row .top-story-title,
+.media-row-title {
+  text-wrap: pretty;
+}
+
+/* Cut titles hide what is outside their box; this leaves room for the tails of ى, ي and ج. */
+.article-card-title,
+.media-card-title,
+.media-overlay-title,
+.video-facade-title,
+.story-title {
+  padding-block-end: 0.2em;
 }
 
 a {
@@ -114,7 +141,7 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.375rem;
   color: var(--color-text);
   text-decoration: none;
@@ -324,7 +351,7 @@ a {
 
 .section-heading {
   font-size: 1.35rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .section-more {
@@ -344,7 +371,7 @@ a {
 .article-title {
   font-size: clamp(1.6rem, 1.25rem + 1.6vw, 2.5rem);
   line-height: 1.3;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .article-excerpt {
@@ -547,6 +574,7 @@ a {
 /* ---------- Article body (Lexical output) ---------- */
 
 .prose-rtl {
+  font-family: var(--font-reading);
   font-size: 1.075rem;
   line-height: 1.95;
   color: var(--color-text);
@@ -1004,8 +1032,8 @@ a {
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: clamp(1.3rem, 1.15rem + 0.62vw, 1.65rem);
-  font-family: var(--font-heading, "Noto Sans Arabic Variable", "Segoe UI", Tahoma, sans-serif);
-  font-weight: 800;
+  font-family: var(--font-heading);
+  font-weight: 700;
   line-height: 1.25;
 }
 
@@ -1212,7 +1240,7 @@ a {
   border: 0;
   color: var(--color-text);
   font-size: 0.88rem;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
 }
 
@@ -1289,7 +1317,7 @@ a {
 
 .mobile-menu-heading {
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .icon-button {
@@ -1427,7 +1455,7 @@ a {
   gap: 0.5rem;
   min-height: 44px;
   color: var(--color-primary);
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
 }
 
@@ -1566,8 +1594,8 @@ a {
 .footer-brand {
   color: inherit;
   font-size: 1.6rem;
-  font-family: var(--font-heading, "Noto Sans Arabic Variable", "Segoe UI", Tahoma, sans-serif);
-  font-weight: 800;
+  font-family: var(--font-heading);
+  font-weight: 700;
   line-height: 1.4;
   overflow-wrap: anywhere;
   text-decoration: none;
@@ -1634,7 +1662,7 @@ a {
   border-block-end: 1px solid color-mix(in srgb, var(--color-surface) 30%, transparent);
   color: inherit;
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .footer-link-list {
@@ -1730,7 +1758,7 @@ a {
   align-items: center;
   margin: 0;
   font-size: clamp(1.25rem, 1.1rem + 0.55vw, 1.55rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.3;
 }
 
@@ -1754,7 +1782,7 @@ a {
   gap: 0.3rem;
   color: var(--color-primary);
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -1775,7 +1803,7 @@ a {
   gap: 0.4rem;
   color: var(--color-primary);
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.6;
   text-decoration: none;
 }
@@ -1864,7 +1892,7 @@ a {
 .lead-story-title {
   margin: 0;
   font-size: clamp(1.9rem, 1.4rem + 2vw, 3rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.25;
 }
 
@@ -2234,7 +2262,7 @@ a {
 .article-title {
   font-size: clamp(1.8rem, 1.3rem + 2vw, 2.9rem);
   line-height: 1.3;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .article-excerpt {
@@ -2294,7 +2322,7 @@ a {
 .share-label {
   color: var(--color-muted);
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .share-actions {
@@ -2364,11 +2392,17 @@ a {
 }
 
 .news-ticker-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   margin: 0;
-  color: var(--color-accent);
   font-size: 1.4rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.4;
+}
+
+.news-ticker-title .live-dot {
+  color: var(--color-accent);
 }
 
 .news-ticker-kicker {
@@ -2419,7 +2453,7 @@ a {
   gap: 0.5rem;
   margin-block-end: 0.15rem;
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.6;
 }
 
@@ -2428,7 +2462,6 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-.news-ticker-flag,
 .is-breaking .news-ticker-time {
   color: var(--color-accent);
 }
@@ -2450,7 +2483,7 @@ a {
 
 .news-ticker-row.is-highlighted .news-ticker-headline {
   font-size: 1.02rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* A headline with an image or video: small picture at the end of the row. */
@@ -2638,7 +2671,7 @@ html:has(.quick-media-dialog[open]) {
   background-color: var(--color-accent);
 }
 
-[data-ticker-style="box"] :is(.news-ticker-title, .news-ticker-kicker) {
+[data-ticker-style="box"] :is(.news-ticker-title, .news-ticker-title .live-dot, .news-ticker-kicker) {
   color: var(--color-surface);
 }
 
@@ -2725,7 +2758,7 @@ html:has(.quick-media-dialog[open]) {
   margin: 0;
   color: var(--color-accent);
   font-size: clamp(1.4rem, 1.2rem + 0.8vw, 1.85rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.4;
 }
 
@@ -2911,29 +2944,59 @@ html:has(.quick-media-dialog[open]) {
 .news-ticker-bar {
   width: 100%;
   margin-block: 0.15rem 0;
-  overflow: hidden;
-  border: 0;
-  border-radius: 0;
-  background-color: transparent;
 }
 
 .news-ticker-bar-inner {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
+  gap: 0.5rem;
   min-height: 3rem;
-  padding-inline: 0.65rem 0.5rem;
+  padding: 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background-color: var(--color-surface);
 }
 
-.news-ticker-bar-label {
+/* «عاجل» on the accent colour, the same everywhere. */
+.breaking-label {
+  display: inline-flex;
   flex-shrink: 0;
-  padding: 0;
-  background-color: transparent;
-  color: var(--color-accent);
-  font-size: 0.74rem;
-  font-weight: 800;
-  line-height: 1.55;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.3rem 0.95rem;
+  border-radius: 999px;
+  background-color: var(--color-accent);
+  color: var(--color-surface);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.7;
   white-space: nowrap;
+}
+
+/* Ordinary news: the accent colour is kept for breaking news. */
+.news-ticker-bar-label {
+  background-color: var(--color-text);
+  color: var(--color-bg);
+}
+
+.live-dot {
+  flex-shrink: 0;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin: 0.2rem;
+  border-radius: 50%;
+  outline: 1.5px solid color-mix(in srgb, currentColor 55%, transparent);
+  outline-offset: 2px;
+  background-color: currentColor;
+  animation: live-beat 1.8s ease-in-out infinite;
+}
+
+@keyframes live-beat {
+  50% {
+    outline-color: color-mix(in srgb, currentColor 12%, transparent);
+    outline-offset: 4px;
+  }
 }
 
 .news-ticker-bar-viewport {
@@ -2941,6 +3004,8 @@ html:has(.quick-media-dialog[open]) {
   min-width: 0;
   overflow: hidden;
   direction: ltr;
+  /* Headlines fade at both ends instead of being cut. */
+  mask-image: linear-gradient(to right, transparent, #000 1.25rem calc(100% - 1.25rem), transparent);
 }
 
 .news-ticker-bar-track {
@@ -2969,12 +3034,11 @@ html:has(.quick-media-dialog[open]) {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding-block: 0.7rem;
-  padding-inline: 0.85rem;
+  padding: 0.35rem 1rem;
   color: var(--color-text);
   direction: rtl;
-  font-size: 0.86rem;
-  font-weight: 700;
+  font-size: 0.9rem;
+  font-weight: 600;
   line-height: 1.6;
   text-decoration: none;
   white-space: nowrap;
@@ -3001,14 +3065,17 @@ button.news-ticker-bar-link {
   text-underline-offset: 3px;
 }
 
+.top-story-flag,
+.news-ticker-flag,
 .news-ticker-bar-urgent {
-  display: inline;
-  padding: 0;
-  background-color: transparent;
-  color: var(--color-accent);
-  font-size: 0.62rem;
-  font-weight: 800;
-  line-height: 1.5;
+  display: inline-block;
+  padding: 0.05rem 0.55rem;
+  border-radius: 999px;
+  background-color: var(--color-accent);
+  color: var(--color-surface);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.7;
   white-space: nowrap;
 }
 
@@ -3018,19 +3085,18 @@ button.news-ticker-bar-link {
 }
 
 .news-ticker-bar-time {
-  color: var(--color-accent);
-  font-size: 0.72rem;
-  font-weight: 800;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .news-ticker-bar-sep {
-  width: 0.28rem;
-  height: 0.28rem;
+  width: 1px;
+  height: 1.1rem;
   flex-shrink: 0;
-  border-radius: 50%;
-  background-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-border));
+  background-color: var(--color-border);
 }
 
 .news-ticker-bar-viewport:hover .news-ticker-bar-track,
@@ -3049,6 +3115,7 @@ button.news-ticker-bar-link {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .live-dot,
   .news-ticker-bar-track {
     animation: none;
   }
@@ -3154,13 +3221,17 @@ button.news-ticker-bar-link {
   }
 
   .news-ticker-bar-inner {
-    gap: 0.45rem;
-    padding-inline: 0.45rem 0.35rem;
+    gap: 0.25rem;
+  }
+
+  .news-ticker-bar-inner .breaking-label {
+    padding-inline: 0.75rem;
+    font-size: 0.78rem;
   }
 
   .news-ticker-bar-link {
-    padding-inline: 0.65rem;
-    font-size: 0.82rem;
+    padding-inline: 0.75rem;
+    font-size: 0.84rem;
   }
 }
 
@@ -3268,9 +3339,13 @@ button.news-ticker-bar-link {
 
 .top-story-title {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 0.97rem;
+  font-weight: 600;
   line-height: 1.6;
+}
+
+.top-story-large .top-story-title {
+  font-weight: 700;
 }
 
 .top-story-title a {
@@ -3286,8 +3361,8 @@ button.news-ticker-bar-link {
 }
 
 .top-columns-middle .top-story-large .top-story-title {
-  font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.7rem);
-  line-height: 1.5;
+  font-size: clamp(1.25rem, 1.05rem + 0.65vw, 1.55rem);
+  line-height: 1.55;
 }
 
 .top-story-lead {
@@ -3319,34 +3394,6 @@ button.news-ticker-bar-link {
   color: var(--color-muted);
   font-size: 0.78rem;
   line-height: 1.5;
-}
-
-.top-story-flag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--color-accent);
-  font-weight: 700;
-}
-
-.top-story-flag::before {
-  content: "";
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background-color: currentColor;
-  animation: breaking-pulse 1.8s ease-out infinite;
-}
-
-@keyframes breaking-pulse {
-  from {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 50%, transparent);
-  }
-
-  70%,
-  to {
-    box-shadow: 0 0 0 0.45rem transparent;
-  }
 }
 
 .top-story.is-highlighted .top-story-title {
@@ -3382,13 +3429,249 @@ button.news-ticker-bar-link {
   height: 1rem;
 }
 
+.top-clock-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+  padding-block: 1.35rem 1.1rem;
+}
+
 .top-clock-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   margin: 0;
-  padding-block: 1.35rem 0;
-  color: var(--color-accent);
   font-size: 1.4rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.4;
+}
+
+.top-clock-title .live-dot {
+  color: var(--color-accent);
+}
+
+.top-clock-updated {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+/* The list is a line in time: a dot for each story, its time, then the headline. */
+.top-clock .top-clock-list {
+  display: block;
+}
+
+.top-clock-list > .top-story {
+  --dot-space: 1.4rem;
+}
+
+.top-clock .top-clock-list > .top-story {
+  padding-block: 0 1.5rem;
+  padding-inline-start: var(--dot-space);
+  border-block-end: 0;
+}
+
+.top-clock .top-clock-list > .top-story:last-child {
+  padding-block-end: 0.5rem;
+}
+
+.top-clock .top-story::before,
+.breaking-now li::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.62rem auto;
+  inset-inline-start: 0.1rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 0;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--color-text) 38%, var(--color-bg));
+}
+
+.top-clock .top-story:not(:last-child)::after,
+.breaking-now li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-block: 1.45rem -0.3rem;
+  inset-inline-start: 0.32rem;
+  border-inline-start: 1px solid color-mix(in srgb, var(--color-text) 20%, var(--color-bg));
+}
+
+.top-columns .top-clock .top-story-row {
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.top-clock .top-story-row .top-story-media {
+  flex: 0 0 7.5rem;
+}
+
+.top-clock .top-story-row .top-story-copy {
+  flex: 1 1 0;
+}
+
+.top-clock .top-story-meta {
+  margin-block-start: 0;
+}
+
+.top-clock .top-story:has(.top-story-flag)::before {
+  background-color: var(--color-accent);
+}
+
+/* One story on the whole picture. */
+.top-clock .top-story-large .top-story-media {
+  aspect-ratio: 16 / 10;
+  margin: 0;
+}
+
+.top-clock .top-story-large .top-story-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(0 0 0 / 0) 35%, rgb(0 0 0 / 0.45) 62%, rgb(0 0 0 / 0.86));
+  pointer-events: none;
+}
+
+.top-clock .top-story-large .top-story-copy {
+  position: absolute;
+  inset-block-end: 2.4rem;
+  inset-inline: calc(var(--dot-space) + 1.1rem) 1.1rem;
+  color: #fff;
+  pointer-events: none;
+}
+
+.top-clock .top-story-large:last-child .top-story-copy {
+  inset-block-end: 1.4rem;
+}
+
+.top-clock .top-story-large :is(.top-story-title, .top-story-meta, .share-one-btn) {
+  color: inherit;
+}
+
+.top-clock .top-story-large :is(.top-story-copy a, .share-one) {
+  pointer-events: auto;
+}
+
+/* «عاجل» block at the start of the list. */
+.breaking-now {
+  /* A little darker than the accent, to stay readable on the tint. */
+  --breaking-ink: color-mix(in srgb, var(--color-accent) 86%, var(--color-text));
+  margin-block-end: 1.6rem;
+  padding: 0.9rem 1rem 1.1rem;
+  border-block-start: 2px solid var(--color-accent);
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--color-accent) 10%, var(--color-bg)),
+    color-mix(in srgb, var(--color-accent) 2%, var(--color-bg))
+  );
+}
+
+.breaking-now-list {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breaking-now li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 0.7rem;
+  padding-inline-start: 1.4rem;
+}
+
+.breaking-now li::before {
+  background-color: var(--color-accent);
+}
+
+.breaking-now li:not(:last-child)::after {
+  inset-block-end: -1.35rem;
+  border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-bg));
+}
+
+.breaking-now time {
+  color: var(--breaking-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.75rem;
+  white-space: nowrap;
+}
+
+.breaking-now-title {
+  grid-column: 2;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.75rem;
+  text-wrap: pretty;
+}
+
+.breaking-now-title:first-child {
+  grid-column: 1 / 3;
+}
+
+.breaking-now .is-highlighted > :is(time, .breaking-now-title) {
+  grid-column: 1 / 3;
+}
+
+.breaking-now .is-highlighted .breaking-now-title {
+  font-size: clamp(1.15rem, 1rem + 0.5vw, 1.35rem);
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.breaking-now-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.breaking-now-title a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.breaking-now-media {
+  display: grid;
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  overflow: hidden;
+  width: 5.25rem;
+  aspect-ratio: 3 / 2;
+  margin-block-start: 0.25rem;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: calc(var(--radius) + 0.1rem);
+  background-color: var(--color-text);
+  color: var(--color-bg);
+  cursor: pointer;
+}
+
+.breaking-now-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.breaking-now-media .icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+/* Narrow: the time above the headline, as in the rest of the list. */
+@media (max-width: 479px) {
+  .breaking-now li > :is(time, .breaking-now-title) {
+    grid-column: 1 / 3;
+  }
+
+  .top-clock .top-story-row .top-story-media {
+    flex-basis: 6.25rem;
+  }
 }
 
 .top-preview {
@@ -3449,7 +3732,7 @@ button.news-ticker-bar-link {
   }
 
   .top-columns-side .top-story-title {
-    font-size: 0.95rem;
+    font-size: 0.9rem;
   }
 
   :is(.top-columns-side, .top-clock-list) > .top-story:last-child {
@@ -3611,24 +3894,90 @@ button.news-ticker-bar-link {
   }
 }
 
-/* Stories and sections rise into place while the reader scrolls to them.
-   Browsers without scroll animations show them in place. */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .top-story:not(.top-story-lead),
-    .home-page > .section-block {
-      animation: story-rise ease-out both;
-      animation-timeline: view();
-      animation-range: entry 0% entry min(100%, 14rem);
-    }
+/* ---------- Homepage section frame ----------
+   One look for every section: a line that curves down at both ends, in the
+   brand colour above the title, and a dot of the same colour before the title.
+   components/HomeMotion.tsx draws the line when the reader arrives. */
+
+.home-page > :is(.section-block, .home-secondary) {
+  --frame-round: 1.25rem;
+  --frame-out: 0.5rem;
+  position: relative;
+  padding-block-start: 1.6rem;
+}
+
+.home-page > :is(.section-block, .home-secondary)::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: calc(-1 * var(--frame-out));
+  height: calc(var(--frame-round) + 1rem);
+  padding: 1.5px 1.5px 0;
+  border-radius: var(--frame-round) var(--frame-round) 0 0;
+  /* The page is right to left: the colour starts above the title. */
+  background: linear-gradient(
+    to left,
+    var(--color-primary) 3rem,
+    color-mix(in srgb, var(--color-text) 20%, var(--color-bg)) 15rem
+  );
+  /* Keeps only the edge of the box, and lets its two ends fade out. */
+  mask:
+    linear-gradient(#000 30%, transparent 94%) no-repeat border-box,
+    linear-gradient(#000 0 0) no-repeat content-box,
+    linear-gradient(#000 0 0) no-repeat border-box;
+  mask-composite: intersect, exclude;
+  /* Rounding can leave a trace of the lower edge. HomeMotion.tsx starts from the same value. */
+  clip-path: inset(0 0 2px 0);
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .home-page > :is(.section-block, .home-secondary) {
+    --frame-round: 2rem;
+    --frame-out: 1rem;
+    padding-block-start: 1.9rem;
   }
 }
 
-@keyframes story-rise {
-  from {
-    opacity: 0.2;
-    transform: translateY(1.5rem);
-  }
+/* The line above replaces the rules under and beside the title. */
+.home-page > :is(.section-block, .home-secondary) > .section-heading-row {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+.home-page > :is(.section-block, .home-secondary) > .section-heading-row::after {
+  content: none;
+}
+
+.home-page > .section-block > .section-media-heading > .section-media-heading-rule {
+  background-color: transparent;
+}
+
+.home-page
+  > :is(.section-block, .home-secondary)
+  > :is(.section-heading-row, .section-media-heading)
+  h2,
+.home-page .news-brief-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.home-page
+  > :is(.section-block, .home-secondary)
+  > :is(.section-heading-row, .section-media-heading)
+  h2::before,
+.home-page .news-brief-title::before {
+  content: "";
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background-color: var(--color-primary);
+}
+
+.home-page > .section-block .section-subtitle {
+  padding-inline-start: 1.2rem;
 }
 
 /* ---------- Homepage while loading ----------
@@ -3791,9 +4140,9 @@ button.news-ticker-bar-link {
 
 .trending-lead-title {
   margin-block: 0.2rem 0;
-  font-size: clamp(1.35rem, 1.1rem + 1vw, 1.9rem);
-  font-weight: var(--card-title-weight);
-  line-height: 1.4;
+  font-size: clamp(1.25rem, 1.05rem + 0.75vw, 1.6rem);
+  font-weight: 700;
+  line-height: 1.5;
 }
 
 .trending-lead-title a,
@@ -3828,7 +4177,7 @@ button.news-ticker-bar-link {
   font-family: var(--font-heading);
   font-size: 1.9rem;
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
 }
 
@@ -3866,7 +4215,7 @@ button.news-ticker-bar-link {
 }
 
 .trending-row .media-row-title {
-  font-size: clamp(1rem, 0.95rem + 0.2vw, 1.12rem);
+  font-size: clamp(0.95rem, 0.9rem + 0.15vw, 1.02rem);
 }
 
 .trending-page-header {
@@ -3954,7 +4303,7 @@ button.news-ticker-bar-link {
   min-width: 0;
   margin: 0;
   font-size: clamp(1.25rem, 1.05rem + 0.65vw, 1.65rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.35;
 }
 
@@ -4065,8 +4414,8 @@ button.section-chip:not(.section-chip-active):hover {
   align-items: center;
   gap: 0.2rem 0.45rem;
   color: var(--color-muted);
-  font-size: 0.73rem;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 500;
   line-height: 1.55;
 }
 
@@ -4187,7 +4536,7 @@ button.section-chip:not(.section-chip-active):hover {
   margin: 0;
   overflow: hidden;
   color: var(--color-text);
-  font-size: clamp(0.98rem, 0.92rem + 0.22vw, 1.1rem);
+  font-size: clamp(0.95rem, 0.9rem + 0.15vw, 1.02rem);
   font-weight: var(--card-title-weight);
   line-height: 1.5;
   -webkit-box-orient: vertical;
@@ -4261,7 +4610,7 @@ button.section-chip:not(.section-chip-active):hover {
   margin: 0;
   overflow: hidden;
   color: var(--color-surface);
-  font-size: clamp(1.05rem, 0.92rem + 0.4vw, 1.4rem);
+  font-size: clamp(1rem, 0.9rem + 0.35vw, 1.3rem);
   font-weight: var(--card-title-weight);
   line-height: 1.45;
   text-shadow: 0 1px 6px rgb(0 0 0 / 0.28);
@@ -4307,7 +4656,7 @@ button.section-chip:not(.section-chip-active):hover {
 
 .media-row-title {
   margin: 0;
-  font-size: clamp(0.9rem, 0.86rem + 0.18vw, 1rem);
+  font-size: clamp(0.88rem, 0.85rem + 0.12vw, 0.95rem);
   font-weight: var(--card-title-weight);
   line-height: 1.55;
 }
@@ -4369,7 +4718,7 @@ button.section-chip:not(.section-chip-active):hover {
 }
 
 .layout-feature-list-feature .media-overlay-title {
-  font-size: clamp(1.25rem, 1.05rem + 0.75vw, 1.85rem);
+  font-size: clamp(1.15rem, 1rem + 0.6vw, 1.6rem);
 }
 
 .layout-feature-list-side {
@@ -4416,7 +4765,7 @@ button.section-chip:not(.section-chip-active):hover {
 }
 
 .layout-mixed-wide .media-overlay-title {
-  font-size: clamp(1.25rem, 1.05rem + 0.65vw, 1.75rem);
+  font-size: clamp(1.15rem, 1rem + 0.5vw, 1.5rem);
 }
 
 .layout-mixed-bottom {
@@ -4549,6 +4898,17 @@ button.section-chip:not(.section-chip-active):hover {
   bottom: 0.65rem;
 }
 
+/* The title ends before the play button. */
+.media-play-overlay + .media-overlay-copy {
+  inset-inline-end: 4.1rem;
+}
+
+@media (max-width: 699px) {
+  .media-play-overlay + .media-overlay-copy .media-overlay-title {
+    -webkit-line-clamp: 4;
+  }
+}
+
 .layout-video-mosaic-tile .media-overlay-media {
   aspect-ratio: 16 / 10;
 }
@@ -4600,6 +4960,588 @@ button.section-chip:not(.section-chip-active):hover {
 
 .layout-documentary-single .layout-documentary-feature {
   grid-column: 1 / -1;
+}
+
+/* ---------- Side dots: one per homepage section (SectionDots.tsx) ---------- */
+
+.section-dots {
+  display: none;
+}
+
+.home-page > :is(.section-block, .home-secondary) {
+  scroll-margin-block-start: 1rem;
+}
+
+@media (min-width: 1024px) {
+  .section-dots {
+    position: fixed;
+    inset-block-start: 50%;
+    inset-inline-start: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    translate: 0 -50%;
+  }
+
+  .section-dots button {
+    position: relative;
+    display: grid;
+    width: 1.25rem;
+    height: 1.75rem;
+    padding: 0;
+    place-items: center;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  /* The light ring keeps a dot visible on the dark bands. */
+  .section-dots button::before {
+    content: "";
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--color-text) 45%, var(--color-bg));
+    box-shadow: 0 0 0 2px var(--color-bg);
+    transition:
+      height 0.3s ease,
+      background-color 0.3s ease;
+  }
+
+  .section-dots button:hover::before {
+    background-color: var(--color-primary);
+  }
+
+  .section-dots button[aria-current]::before {
+    height: 1.2rem;
+    background-color: var(--color-primary);
+  }
+
+  .section-dots-label {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 100%;
+    padding: 0.3rem 0.8rem;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background-color: var(--color-surface);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
+    color: var(--color-text);
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    translate: 0.4rem -50%;
+    transition:
+      opacity 0.2s ease,
+      translate 0.2s ease;
+  }
+
+  .section-dots button:is(:hover, :focus-visible) .section-dots-label {
+    opacity: 1;
+    translate: 0 -50%;
+  }
+}
+
+@media (min-width: 1320px) {
+  .section-dots {
+    inset-inline-start: 0.75rem;
+  }
+}
+
+@media print {
+  .section-dots {
+    display: none;
+  }
+}
+
+/* ---------- Open story designs (ADR-0042) ----------
+   A large picture with its text beside it, and a quiet group of small stories. */
+
+.story-design {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+}
+
+.open-story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
+}
+
+.open-story-media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: calc(var(--radius) + 0.55rem);
+  background-color: color-mix(in srgb, var(--color-primary) 16%, var(--color-border));
+}
+
+.open-story-media > a {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.open-story-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.open-story:hover .open-story-media img {
+  transform: scale(1.03);
+}
+
+.open-story-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.open-story-title {
+  margin: 0;
+  font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.7rem);
+  line-height: 1.55;
+}
+
+.open-story-title a,
+.writer-story a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.open-story-title a:hover,
+.writer-story a:hover,
+.writer-name:is(a):hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+.open-story-excerpt {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: clamp(0.95rem, 0.9rem + 0.2vw, 1.08rem);
+  line-height: 1.85;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.open-story-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.3rem 1.1rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.open-story-button:hover {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.open-story-button .icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  transition: translate 0.2s ease;
+}
+
+.open-story-button:hover .icon {
+  translate: -0.2rem 0;
+}
+
+.open-story-writer {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-start: 0.3rem;
+}
+
+.open-story-by {
+  font-weight: 600;
+}
+
+.open-story-time {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.open-story-actions {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  margin-block-start: 0.4rem;
+}
+
+.open-story-actions .share-one-btn {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--color-border);
+}
+
+.open-story-writer p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.writer-name {
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.story-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 1rem;
+}
+
+.story-cards-tall .media-card-media {
+  aspect-ratio: 3 / 4;
+}
+
+.story-thirds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.1rem 1.75rem;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--color-border);
+}
+
+/* Each writer under a thin line of its own. */
+.writer-stories {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 1.75rem;
+}
+
+/* Like the trending rows: text first, the picture at the outer edge. */
+.story-thirds .media-row {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+
+.story-thirds .media-row-thumb {
+  flex-basis: 6.5rem;
+  width: 6.5rem;
+}
+
+.writer-story {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  min-width: 0;
+  padding-block: 1.15rem;
+  border-block-start: 1px solid var(--color-border);
+}
+
+.writer-story .writer-name:is(a) {
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+.writer-story .writer-name:is(a):hover {
+  color: var(--color-primary);
+}
+
+.writer-story-by {
+  margin: 0.3rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+@media (min-width: 768px) {
+  .open-story {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 1.75rem;
+  }
+
+  .story-thirds,
+  .writer-stories {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .story-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* A row of cards that slides sideways (CardSlider.tsx). */
+
+.card-slider {
+  min-width: 0;
+}
+
+.card-slider-rail {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.card-slider-rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* The far edge fades while there is more to see. */
+.card-slider-rail[data-more] {
+  mask-image: linear-gradient(to left, #000 90%, rgb(0 0 0 / 0.25));
+}
+
+.card-slider-rail > li {
+  flex: 0 0 72%;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.card-slider-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-block-start: 0.9rem;
+}
+
+.card-slider-arrow {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.card-slider-arrow:not([aria-disabled="true"]):hover {
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.card-slider-arrow[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.card-slider-arrow .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.card-slider-arrow-prev .icon {
+  transform: scaleX(-1);
+}
+
+.card-slider-dots {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.card-slider-dots > span {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--color-text) 25%, var(--color-bg));
+  transition:
+    width 0.25s ease,
+    background-color 0.25s ease;
+}
+
+.card-slider-dots > span[data-current] {
+  width: 1.2rem;
+  background-color: var(--color-primary);
+}
+
+@media (min-width: 640px) {
+  .card-slider-rail > li {
+    flex-basis: calc((100% - 2rem) / 3);
+  }
+}
+
+@media (min-width: 1024px) {
+  .card-slider-rail > li {
+    flex-basis: calc((100% - 3rem) / 4);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-slider-rail {
+    scroll-behavior: smooth;
+  }
+}
+
+/* «ملف خاص»: the title stands on a wide banner in the brand colour. */
+
+.home-page > .section-design-special > .section-media-heading {
+  position: relative;
+  min-height: clamp(5.5rem, 4rem + 5vw, 8.5rem);
+  align-items: flex-end;
+  margin-block-end: 1.5rem;
+  padding: 1rem 1.25rem;
+  overflow: hidden;
+  border-radius: calc(var(--radius) + 0.55rem);
+  background:
+    radial-gradient(circle at 12% 130%, transparent 38%, rgb(255 255 255 / 0.1) 38.3% 52%, transparent 52.3%),
+    radial-gradient(circle at 12% 130%, rgb(255 255 255 / 0.08) 24%, transparent 24.3%),
+    linear-gradient(to left, rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.42)),
+    var(--color-primary);
+  color: #fff;
+}
+
+.home-page > .section-design-special > .section-media-heading h2 {
+  color: #fff;
+  font-size: clamp(1.35rem, 1.1rem + 1.2vw, 2rem);
+}
+
+.home-page > .section-design-special > .section-media-heading h2::before {
+  background-color: #fff;
+}
+
+.home-page > .section-design-special > .section-media-heading a:hover {
+  color: #fff;
+}
+
+.home-page > .section-design-special .section-media-heading-arrow {
+  border-color: rgb(255 255 255 / 0.5);
+  background-color: transparent;
+  color: #fff;
+}
+
+.home-page > .section-design-special .section-media-heading-arrow:hover {
+  background-color: rgb(255 255 255 / 0.18);
+}
+
+/* Bands: the section's background reaches both edges of the window. */
+
+.home-page > .section-band {
+  padding-block: 3.1rem 2.5rem;
+  background-color: var(--color-bg);
+  box-shadow: 0 0 0 100vmax var(--color-bg);
+  clip-path: inset(0 -100vmax);
+  color: var(--color-text);
+}
+
+.home-page > .section-band::before {
+  inset-block-start: 1.2rem;
+}
+
+/* Two bands overlap by a pixel, or the page shows as a thin line between them. */
+.home-page > .section-band + .section-band {
+  margin-block-start: -1px;
+}
+
+.home-page > .section-band-tint {
+  --color-bg: color-mix(in srgb, var(--page-text) 6%, var(--page-bg));
+  --color-border: color-mix(in srgb, var(--page-text) 16%, var(--page-bg));
+}
+
+/* The page's two main colours change places; the brand colours get lighter. */
+.home-page > .section-band-dark {
+  --color-bg: color-mix(in srgb, var(--page-text) 96%, #000);
+  --color-surface: color-mix(in srgb, var(--page-text) 88%, var(--page-bg));
+  --color-text: var(--page-bg);
+  --color-muted: color-mix(in srgb, var(--page-bg) 72%, var(--page-text));
+  --color-border: color-mix(in srgb, var(--page-bg) 24%, var(--page-text));
+  --color-primary: color-mix(in srgb, var(--page-primary) 50%, #fff);
+  --color-accent: color-mix(in srgb, var(--page-accent) 50%, #fff);
+  --skeleton: color-mix(in srgb, var(--page-bg) 16%, var(--page-text));
+  --skeleton-shine: color-mix(in srgb, var(--page-bg) 26%, var(--page-text));
+}
+
+/* «قائمة مرقّمة»: reads down the right column, then down the left one. */
+
+@media (min-width: 768px) {
+  .numbered-list {
+    grid-template-rows: repeat(var(--rows), auto);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: column;
+    column-gap: 3rem;
+  }
+
+  .numbered-list > :nth-child(1),
+  .numbered-list .trending-row {
+    border-block-start-width: 0;
+    border-block-end: 1px solid var(--color-border);
+  }
+}
+
+/* «ثلاثة أعمدة». */
+
+.news-grid {
+  --grid-gap: 1rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem calc(2 * var(--grid-gap));
+  overflow-x: clip;
+}
+
+.news-grid > .media-card {
+  position: relative;
+}
+
+/* The rule before the first column falls outside and is clipped. */
+.news-grid > .media-card::before {
+  content: "";
+  position: absolute;
+  inset-block: 0 -1.5rem;
+  inset-inline-start: calc(-1 * var(--grid-gap));
+  border-inline-start: 1px solid var(--color-border);
+}
+
+/* Two columns: the ninth card would stand alone. */
+@media (max-width: 767px) {
+  .news-grid > :nth-child(9) {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .news-grid {
+    --grid-gap: 1.25rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 /* Design 6: cyclic 3D podcast coverflow. */
@@ -4722,8 +5664,8 @@ button.section-chip:not(.section-chip-active):hover {
 
 .podcast-card-meta {
   color: color-mix(in srgb, var(--color-surface) 82%, transparent);
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
 .podcast-card-title {
@@ -4911,7 +5853,7 @@ button.section-chip:not(.section-chip-active):hover {
   border-radius: 50%;
   background-color: color-mix(in srgb, var(--color-primary) 9%, var(--color-surface));
   color: var(--color-primary);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -5005,7 +5947,7 @@ button.section-chip:not(.section-chip-active):hover {
   margin: 0.18rem 0 0;
   color: var(--color-primary);
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.6;
 }
 
@@ -5039,7 +5981,7 @@ button.section-chip:not(.section-chip-active):hover {
 .author-card-link {
   color: var(--color-primary);
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
 }
 
@@ -5057,7 +5999,7 @@ button.section-chip:not(.section-chip-active):hover {
 .author-profile-name {
   margin: 0;
   font-size: clamp(1.9rem, 1.4rem + 1.8vw, 2.8rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.3;
 }
 
@@ -5087,7 +6029,7 @@ button.section-chip:not(.section-chip-active):hover {
   margin: 0.35rem 0 0;
   color: var(--color-primary);
   font-size: 0.92rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.6;
 }
 
@@ -5321,7 +6263,7 @@ button.section-chip:not(.section-chip-active):hover {
 .article-body-wrap .prose-rtl :is(h2, h3) {
   /* Room for the topics bar when a link opens the page here. */
   scroll-margin-block-start: 5rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .article-body-wrap .prose-rtl h2 { font-size: calc(1.6rem * var(--reader-scale)); }
@@ -5396,7 +6338,7 @@ button.section-chip:not(.section-chip-active):hover {
 .article-suggest .article-suggest-heading {
   margin-block-end: 0.7rem;
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .article-suggest-list {
@@ -5538,7 +6480,7 @@ button.section-chip:not(.section-chip-active):hover {
   color: var(--color-text);
   font-family: inherit;
   font-size: 0.95rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -6048,7 +6990,7 @@ button.video-big-play:hover {
   background-color: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
   color: var(--color-accent);
   font-size: 0.66rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.55;
   white-space: nowrap;
 }
@@ -6341,7 +7283,7 @@ button.video-big-play:hover {
 .author-card-name {
   margin: 0;
   font-size: 1.16rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.5;
 }
 
@@ -6359,7 +7301,7 @@ button.video-big-play:hover {
   background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface));
   color: var(--color-primary);
   font-size: 0.74rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.65;
 }
 
@@ -6402,7 +7344,7 @@ button.video-big-play:hover {
   gap: 0.3rem;
   color: var(--color-primary);
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
 }
 
@@ -6470,7 +7412,7 @@ button.video-big-play:hover {
   gap: 0.45rem;
   color: var(--color-primary);
   font-size: 0.77rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.7;
 }
 
@@ -6488,7 +7430,7 @@ button.video-big-play:hover {
 .author-profile-name {
   margin: 0;
   font-size: clamp(2.25rem, 1.55rem + 2.1vw, 3.35rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.25;
 }
 
@@ -6520,7 +7462,7 @@ button.video-big-play:hover {
   background: var(--color-surface);
   color: var(--color-primary);
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.7;
 }
 
@@ -6671,7 +7613,7 @@ button.video-big-play:hover {
   background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface));
   color: var(--color-primary);
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.65;
 }
 
@@ -6693,7 +7635,7 @@ button.video-big-play:hover {
   background: var(--color-surface);
   color: var(--color-primary);
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
   transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
 }
@@ -6838,7 +7780,7 @@ button.video-big-play:hover {
 .site-nav__more-heading {
   color: var(--color-text);
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .mobile-menu-chevron {
@@ -6893,7 +7835,7 @@ button.video-big-play:hover {
   background: transparent;
   color: var(--color-primary);
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .author-card-footer {
@@ -6979,7 +7921,7 @@ button.video-big-play:hover {
   background: transparent;
   color: var(--color-primary);
   font-size: 0.9rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .author-profile-bio {
@@ -7059,7 +8001,7 @@ button.video-big-play:hover {
 .category-header h1 {
   margin: 0;
   font-size: clamp(2rem, 1.55rem + 1.8vw, 3rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.3;
 }
 
@@ -8023,4 +8965,82 @@ html:has(.article-panel[open]) {
 
 @keyframes article-panel-wait {
   to { opacity: 0.45; }
+}
+
+/* ---------- News cards: a click anywhere opens the article ----------
+   The link of the headline covers its card. Other links and buttons of the
+   card stay above it. */
+
+.top-story,
+.breaking-now li,
+.media-card,
+.media-row,
+.article-card,
+.lead-story,
+.story-row,
+.story-rows-item,
+.trending-lead,
+.open-story,
+.writer-story {
+  position: relative;
+}
+
+:is(
+    .top-story-title,
+    .breaking-now-title,
+    .media-card-title,
+    .media-row-title,
+    .lead-story-title,
+    .story-title,
+    .story-rows-title,
+    .trending-lead-title,
+    .open-story-title,
+    .article-card :is(h2, h3)
+  )
+  > a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+:is(.article-card, .lead-story, .story-row, .story-rows-item, .open-story, .writer-story)
+  :is(.story-category, .meta-author, .writer-name, .open-story-button),
+.top-story :is(.share-one, .top-story-media-button),
+.breaking-now-media {
+  position: relative;
+  z-index: 2;
+}
+
+/* ---------- Line at the top while the next page loads ---------- */
+
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  /* Over the header; the article panel is above every page layer. */
+  z-index: 200;
+  height: 3px;
+  background-color: var(--color-accent);
+  transform-origin: right;
+  pointer-events: none;
+  /* Quick pages never show it, and it gives up when a page does not come. */
+  animation:
+    nav-progress-grow 12s cubic-bezier(0.1, 0.75, 0.2, 1) 0.12s both,
+    nav-progress-end 0.4s linear 20s forwards;
+}
+
+@keyframes nav-progress-grow {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(0.94);
+  }
+}
+
+@keyframes nav-progress-end {
+  to {
+    opacity: 0;
+  }
 }

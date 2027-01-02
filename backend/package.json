@@ -11,6 +11,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "fast": "next build && next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:unit": "vitest run",
@@ -26,6 +27,7 @@
     "seed": "tsx src/seed.ts"
   },
   "dependencies": {
+    "@fontsource-variable/alexandria": "5.3.1",
     "@fontsource-variable/noto-kufi-arabic": "5.3.1",
     "@fontsource-variable/noto-sans-arabic": "5.3.1",
     "@payloadcms/db-postgres": "3.97.0",
